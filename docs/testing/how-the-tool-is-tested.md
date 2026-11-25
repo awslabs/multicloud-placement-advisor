@@ -60,6 +60,7 @@ The Python suite's areas:
 | **Unlinked factor answers** | An answer the AI did not link adds nothing to the factor and keeps its reason, you can link it yourself, and it is carried unchanged through Accept | `tests/engine/test_factor_not_linked.py`, `tests/backend/test_factor_not_linked_roundtrip.py` |
 | **Prompt rule numbering** | Every AI prompt's rules are numbered without gaps or letter suffixes, and every reference to a rule points to one that exists | `tests/backend/test_prompt_rule_numbering.py` |
 | **Deploy, cleanup and run-local scripts** | `scripts/deploy.py`, `scripts/cleanup.py` and `scripts/run_local.py` with a fake command runner: argument rules, no AWS mutation before identity/confirmation/preflight, the exact AWS/pip/npm commands, Cognito user handling, cleanup's exact-target guards and batched emptying, that deploy uploads every `data/*.json` file to the config bucket under `base/` right after the stack deploys, and that run-local binds loopback only, clears the AWS resource variables and stops both servers | `tests/lifecycle/test_deploy.py`, `tests/lifecycle/test_cleanup.py`, `tests/lifecycle/test_run_local.py` |
+| **Pull request description check** | The check that a pull request's description fills in the pull request template: a summary, at least one type of change, every part of "Every pull request", and every field of each ticked type's section, read from the real template | `tests/github/test_check_pr_description.py` |
 | **AI eval harness (offline)** | The eval harness's own code: fixture integrity, judges, consensus, run ids, retries, reports, the oracle value grammar and the findings checks (see [Findings checks in the analysis eval](#findings-checks-in-the-analysis-eval)). No Bedrock calls | `tests/ai/shared/`, `tests/ai/questioning/`, `tests/ai/analysis/` (tests without the `live_eval` marker) |
 
 ### What is not tested
@@ -97,6 +98,7 @@ tests/
 ├── e2e/                        # End-to-end scoring scenarios + reference-scenario golden scores
 ├── property/                   # Hypothesis property-based mathematical invariant tests
 ├── lifecycle/                  # deploy.py, cleanup.py and run_local.py with a fake command runner
+├── github/                     # The pull request description check (.github/scripts/)
 ├── scenarios/                  # Reference scenarios: complete/<name>/{scenario.json, oracle.md},
 │                               #   incomplete/<name>/{scenario.json, expectation.md}
 ├── ai/                         # AI eval harness: offline unit tests (run by default) and live_eval

@@ -163,6 +163,10 @@ deploy it to your own AWS account before you ask for review:
    - **One section for each type you ticked,** with the evidence that type needs: eval run ids and results, the
      effect on results, or the deployment you checked. Delete the sections for the types you did not tick.
    - **Checklist:** tick each item that is true.
+
+   The **Pull request description** check fails until the summary, a type of change, every part of "Every pull
+   request" and every field of each type you ticked are filled in. It runs again each time you edit the
+   description; its message lists what is missing.
 4. Respond to review with new commits.
 
 We review every pull request and want to help it land. A pull request that is out of scope or doesn't follow these

@@ -1,0 +1,24 @@
+# Checks that a pull request's description fills in the pull request template
+# (.github/pull_request_template.md). It runs again whenever the description is edited.
+name: Pull request description
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Pull request description
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The check comes from the base branch, so a pull request cannot change the check it is judged by.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - name: Check the description
+        run: python3 .github/scripts/check_pr_description.py

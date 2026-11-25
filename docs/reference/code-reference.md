@@ -1762,6 +1762,25 @@ These files deploy the app to an AWS account, remove it, run it on a developer m
 - **Before you change it:**
   - It adds the repository root, `src` and `app/backend` to `sys.path` to import the backend. Keep the validation rules in `app/backend/app/config_validation.py`, not here, so the script and the app cannot disagree.
 
+### Pull request description check (`.github/`)
+
+#### `.github/scripts/check_pr_description.py`
+
+- **Language:** Python 3 (standard library only).
+- **What it does:** Checks that a pull request's description fills in `.github/pull_request_template.md`. `problems` returns one message for each gap: no summary, no type of change ticked, an empty part of "Every pull request" (`EVERY_PR_PARTS`), or a ticked type whose section is missing or has an empty `- **Field:**` line. HTML comments do not count as content, and the section of a type that is not ticked is ignored. `main` reads the body from the GitHub Actions event payload (`GITHUB_EVENT_PATH`), prints an `::error::` line per problem and exits 1 when there is any.
+- **Used by:** `.github/workflows/pr-description.yml`. Tested by `tests/github/test_check_pr_description.py`.
+- **Before you change it:**
+  - `TYPE_SECTIONS` maps the start of each type-of-change label in the template to the heading of its section. When you add, rename or remove a type or section in the template, change `TYPE_SECTIONS` too; the tests read the real template and fail when the two disagree.
+
+#### `.github/workflows/pr-description.yml`
+
+- **Language:** GitHub Actions workflow (YAML).
+- **What it does:** Runs `check_pr_description.py` on every pull request when it is opened, edited, reopened or updated, as the **Pull request description** check. It checks out the base branch, so a pull request is judged by the check already on `main`, not by its own copy. It has read-only access to the repository contents.
+- **Used by:** GitHub, on every pull request.
+- **Before you change it:**
+  - A branch rule that requires the check names it by its job name, `Pull request description`. Renaming the job means updating that rule.
+  - `actions/checkout` is pinned to a commit. Update the pin and its version comment together.
+
 ### AI eval sweep drivers (`tests/ai/`)
 
 These files run the live AI evals as a sweep: many scenarios, several at a time, in one run folder. They are the only files under `tests/` this page lists, because they are tools you run, not tests. They use only the Python standard library, the AWS CLI and the current Python interpreter, so they run the same on Windows, macOS and Linux. How to run them: [Running the Tests](../testing/running-the-tests.md#running-the-live-ai-evals).

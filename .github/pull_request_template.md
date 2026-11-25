@@ -1,6 +1,7 @@
 <!--
 Fill in "Every pull request", then tick the types of change below and fill in the section for each one you
-ticked. Delete the sections you did not tick. The contributing guidelines explain each requirement:
+ticked. Delete the sections you did not tick. The "Pull request description" check lists anything still
+empty, and runs again when you edit this description. The contributing guidelines explain each requirement:
 https://github.com/awslabs/multicloud-placement-advisor/blob/main/CONTRIBUTING.md
 -->
 
