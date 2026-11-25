@@ -47,7 +47,7 @@ To try the app on your own computer without deploying, see [Run locally](#run-lo
 | pip | Installed; no repository minimum | Lambda dependency packaging |
 | `uvicorn` | 0.38.0 pinned in `app/backend/requirements-dev.txt` | Local API server for [Run locally](#run-locally) only |
 | Pango | Current from Homebrew or your package manager | The audit PDF renderer's system library, for [Run locally](#run-locally) only (a deployment gets it from the Lambda layer). On macOS the run-local script installs it with Homebrew |
-| `pytest` | 8.3.5 pinned in `app/backend/requirements-dev.txt` | The Python tests, before you deploy a change |
+| `pytest` | 9.1.1 pinned in `app/backend/requirements-dev.txt` | The Python tests, before you deploy a change |
 | `pip-audit` | Separately installed; unpinned | Audit of the deployed Python dependencies, before you deploy a change |
 
 Enable or obtain access to the selected Bedrock inference profile in the destination account and region. Use a dedicated least-privilege deployment role/profile rather than long-lived administrator credentials. Scope CloudFormation, S3, Lambda, API Gateway, CloudFront, KMS, IAM, Logs/CloudWatch, DynamoDB, Bedrock, Cognito, CodeBuild and STS permissions to the intended account, region, stack, and naming prefix where possible.

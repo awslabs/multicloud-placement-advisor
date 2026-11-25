@@ -228,7 +228,7 @@ bundles these into the built JavaScript and CSS.
 | ace-builds | 1.44.0 | BSD-3-Clause |
 | agent-base | 6.0.2 | MIT |
 | asynckit | 0.4.0 | MIT |
-| axios | 1.19.0 | MIT |
+| axios | 1.21.1 | MIT |
 | bail | 2.0.2 | MIT |
 | call-bind-apply-helpers | 1.0.2 | MIT |
 | ccount | 2.0.1 | MIT |
@@ -262,7 +262,7 @@ bundles these into the built JavaScript and CSS.
 | estree-util-is-identifier-name | 3.0.0 | MIT |
 | extend | 3.0.2 | MIT |
 | fastparse | 1.1.2 | MIT |
-| follow-redirects | 1.16.0 | MIT |
+| follow-redirects | 1.16.3 | MIT |
 | form-data | 4.0.6 | MIT |
 | function-bind | 1.1.2 | MIT |
 | get-intrinsic | 1.3.0 | MIT |
@@ -380,7 +380,7 @@ bundles these into the built JavaScript and CSS.
 | pluggy | 1.7.0 | MIT | https://github.com/pytest-dev/pluggy |
 | Pygments | 2.21.0 | BSD-2-Clause | https://pygments.org |
 | pypdf | 7.1.0 | BSD-3-Clause | https://github.com/py-pdf/pypdf |
-| pytest | 8.3.5 | MIT | https://docs.pytest.org/en/latest/ |
+| pytest | 9.1.1 | MIT | https://docs.pytest.org/en/latest/ |
 | pytest-cov | 7.1.0 | MIT | https://github.com/pytest-dev/pytest-cov |
 | PyYAML | 6.0.3 | MIT | https://github.com/yaml/pyyaml |
 | sortedcontainers | 2.4.0 | Apache 2.0 | http://www.grantjenks.com/docs/sortedcontainers/ |
@@ -486,19 +486,19 @@ platform-specific binary packages of esbuild and Rollup, which install only on t
 | @types/node | 22.14.1 | MIT |
 | @types/react-dom | 18.3.7 | MIT |
 | @vitejs/plugin-react | 4.7.0 | MIT |
-| @vitest/expect | 4.1.11 | MIT |
-| @vitest/mocker | 4.1.11 | MIT |
-| @vitest/pretty-format | 4.1.11 | MIT |
-| @vitest/runner | 4.1.11 | MIT |
-| @vitest/snapshot | 4.1.11 | MIT |
-| @vitest/spy | 4.1.11 | MIT |
-| @vitest/utils | 4.1.11 | MIT |
+| @vitest/expect | 4.1.12 | MIT |
+| @vitest/mocker | 4.1.12 | MIT |
+| @vitest/pretty-format | 4.1.12 | MIT |
+| @vitest/runner | 4.1.12 | MIT |
+| @vitest/snapshot | 4.1.12 | MIT |
+| @vitest/spy | 4.1.12 | MIT |
+| @vitest/utils | 4.1.12 | MIT |
 | agent-base | 7.1.4 | MIT |
 | assertion-error | 2.0.1 | MIT |
 | baseline-browser-mapping | 2.11.18 | Apache-2.0 |
 | browserslist | 4.28.8 | MIT |
 | caniuse-lite | 1.0.30001809 | CC-BY-4.0 |
-| chai | 6.2.2 | MIT |
+| chai | 6.3.0 | MIT |
 | convert-source-map | 2.0.0 | MIT |
 | cssstyle | 4.6.0 | MIT |
 | data-urls | 5.0.0 | MIT |
@@ -540,14 +540,14 @@ platform-specific binary packages of esbuild and Rollup, which install only on t
 | saxes | 6.0.0 | ISC |
 | semver | 6.3.1 | ISC |
 | siginfo | 2.0.0 | ISC |
-| source-map-js | 1.2.1 | BSD-3-Clause |
+| source-map-js | 1.2.4 | BSD-3-Clause |
 | stackback | 0.0.2 | MIT |
 | std-env | 4.2.0 | MIT |
 | symbol-tree | 3.2.4 | MIT |
 | tinybench | 2.9.0 | MIT |
 | tinyexec | 1.3.0 | MIT |
 | tinyglobby | 0.2.17 | MIT |
-| tinyrainbow | 3.1.1 | MIT |
+| tinyrainbow | 3.2.0 | MIT |
 | tldts | 6.1.86 | MIT |
 | tldts-core | 6.1.86 | MIT |
 | tough-cookie | 5.1.2 | BSD-3-Clause |
@@ -555,8 +555,8 @@ platform-specific binary packages of esbuild and Rollup, which install only on t
 | typescript | 5.9.3 | Apache-2.0 |
 | undici-types | 6.21.0 | MIT |
 | update-browserslist-db | 1.3.1 | MIT |
-| vite | 6.4.3 | MIT |
-| vitest | 4.1.11 | MIT |
+| vite | 6.4.6 | MIT |
+| vitest | 4.1.12 | MIT |
 | w3c-xmlserializer | 5.0.0 | MIT |
 | webidl-conversions | 7.0.0 | BSD-2-Clause |
 | whatwg-encoding | 3.1.1 | MIT |

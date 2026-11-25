@@ -5,7 +5,7 @@
 # boto3, and numpy. Installing this file alone must be enough to run all tests.
 -r requirements.txt
 
-pytest==8.3.5
+pytest==9.1.1
 httpx==0.28.1
 # Local development server: python scripts/run_local.py (or python -m uvicorn app.main:app).
 uvicorn==0.38.0
