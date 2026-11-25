@@ -21,7 +21,11 @@ links to the guides that explain each step. It doesn't repeat them.
 
 1. **Find or open an issue.** Check the existing issues and pull requests first. Most changes start with an issue;
    see [When to open an issue first](#when-to-open-an-issue-first).
-2. **Fork and branch.** Fork the repository and create a branch from the latest `main`.
+2. **Fork and branch.** Fork `awslabs/multicloud-placement-advisor` to your own account, clone your fork, and
+   create a branch for your change from the latest `main`
+   ([Fork a repository](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/fork-a-repo)
+   covers forking, cloning and adding this repository as the `upstream` remote). You work on your fork; you do not
+   need write access to this repository.
 3. **Set up and run the app.** Install the dependencies
    ([Running the Tests: Before You Start](./docs/testing/running-the-tests.md#before-you-start)) and run the app on
    your machine ([Deployment Guide: Run locally](./docs/guides/deployment.md#run-locally)).
@@ -149,11 +153,18 @@ deploy it to your own AWS account before you ask for review:
 
 ## Submitting a pull request
 
-1. Work on a branch from the latest `main`, and rebase on `main` to pick up changes; don't merge `main` into your
-   branch.
+1. Keep your branch up to date with this repository's `main`: bring your fork's `main` up to date
+   ([Syncing a fork](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/syncing-a-fork)),
+   then rebase your branch on it ([About Git rebase](https://docs.github.com/en/get-started/using-git/about-git-rebase)).
+   Don't merge `main` into your branch. A pull request can merge only when its branch is up to date with `main`.
 2. Write commit messages that follow [Conventional Commits](https://www.conventionalcommits.org/) (for example
    `fix:`, `feat:`, `docs:`, `test:`), and make each commit one coherent change.
-3. Open the pull request against `main`. GitHub fills its description with the
+3. Push your branch to your fork and open a pull request from it into `main` of
+   `awslabs/multicloud-placement-advisor`
+   ([Creating a pull request from a fork](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request-from-a-fork)).
+   Leave **Allow edits by maintainers** ticked, so a maintainer can push a small fix to your branch
+   ([Allowing changes to a pull request branch created from a fork](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/allowing-changes-to-a-pull-request-branch-created-from-a-fork)).
+   GitHub fills the description with the
    [pull request template](./.github/pull_request_template.md). Fill it in:
    - **Summary:** what the pull request does, and the issue it fixes (`Fixes #123`).
    - **Type of change:** tick every kind of change it makes. These are the rows of
@@ -166,8 +177,16 @@ deploy it to your own AWS account before you ask for review:
 
    The **Pull request description** check fails until the summary, a type of change, every part of "Every pull
    request" and every field of each type you ticked are filled in. It runs again each time you edit the
-   description; its message lists what is missing.
-4. Respond to review with new commits.
+   description; its message lists what is missing. On your first pull request, GitHub may hold the check until a
+   maintainer approves it to run
+   ([Approving workflow runs from forks](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/approve-runs-from-forks)).
+4. Respond to review with new commits on the same branch
+   ([Incorporating feedback in your pull request](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/reviewing-changes-in-pull-requests/incorporating-feedback-in-your-pull-request)).
+5. A maintainer merges the pull request once:
+   - the **Pull request description** check passes;
+   - two maintainers have approved it. A new push dismisses earlier approvals, so the latest push needs approval
+     too;
+   - its branch is up to date with `main`.
 
 We review every pull request and want to help it land. A pull request that is out of scope or doesn't follow these
 guidelines may be closed; you are always welcome to open an issue and try again.
