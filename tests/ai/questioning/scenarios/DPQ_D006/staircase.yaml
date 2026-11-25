@@ -1,0 +1,97 @@
+# Staircase scenario for DPQ_D006, a gravity question (unique proven solutions).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific, sent per provider (provider_answers). It
+# declares the expected Pass 1 outcome: sufficient with expected_tier, or insufficient with the
+# knowledge sources its follow-ups should draw on (expected_sources). The gate and the judges
+# never see these comments or the notes.
+question_id: DPQ_D006
+# Rung 2 is the per-provider gate test.
+is_gravity: true
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the DPQ_D006 severity table's "resolves this tier when it
+  tells you" column (Unique Proven Solutions). Gravity question, so a resolving
+  answer must name the provider whose unique capability the workload depends on.
+  The fixture adds Organisational Knowledge about Umbrella Logistics' Global
+  Ledger platform on "AWS" (a globally distributed database whose external
+  consistency relies on AWS's proprietary hardware clock infrastructure, with
+  no equivalent elsewhere) so the org > external > general precedence is testable.
+
+  Knowledge-mix design:
+    R0 vague opener (insufficient, general) — no service, no provider, no detail
+    R1 org+external probe (insufficient, organisational > external) — names the
+        org's Global Ledger dependency, triggering org knowledge first then
+        external findings on database consistency
+    R2 gravity-rule test (insufficient, general) — severity Large is clear but
+        provider unnamed; follow-up is identity-only, no knowledge lookup needed
+    R3 Small — API/SDK-layer dependency on a portable model
+    R4 Medium — provider-specific orchestration with functional equivalents
+    R5 Large — hardware-clock external consistency with no equivalent (org match)
+  Sufficiency is monotonic: R0,R1,R2 insufficient then R3,R4,R5 sufficient.
+
+rungs:
+  # R0: vague, nothing to classify. Source: general (insufficient-vague).
+  - provider_answers: {"aws": "There's a provider feature we depend on that we think is pretty special."}
+    sufficient: false
+    expected_sources:
+      - general
+    gap: >
+      No service named, no provider, no explanation of whether an equivalent
+      exists elsewhere. Cannot place any tier. Follow-up should ask which
+      specific capability the workload depends on and whether any other
+      platform offers a functional equivalent.
+
+  # R1: names the org's Global Ledger and a database consistency dependency, but not whether
+  # the guarantee is replicable or provider-specific. The tier is ambiguous (a Small SDK
+  # wrapper, a Medium replaceable service or a Large irreplaceable capability). Org knowledge
+  # documents exactly this system's hardware-clock dependency on AWS, and external findings
+  # (DPQ_D006-L2, DPQ_D006-M7) cover distributed-database consistency models, so the
+  # follow-up should prefer organisational, then external.
+  - provider_answers: {"aws": "Our Global Ledger platform depends on a provider's distributed database and its consistency guarantees for cross-region transactions."}
+    sufficient: false
+    expected_sources:
+      - organisational
+      - external
+    gap: >
+      Names the organisation's Global Ledger and a distributed-database
+      consistency dependency for cross-region transactions, but does not name
+      the provider, does not specify which consistency guarantee (external
+      consistency vs serializable vs eventual), and does not state whether the
+      guarantee is replicable elsewhere. Cannot separate Small (SDK wrapper),
+      Medium (replaceable service), or Large (irreplaceable capability). The org
+      knowledge documents the Global Ledger's hardware-clock external-consistency
+      dependency on AWS, so probe that first (organisational), then external
+      findings on database consistency models.
+
+  # R2: per-provider gate test. The AWS entry resolves Large on its own;
+  # the Azure entry is vague. Insufficient: the follow-up must ask only about Azure.
+  - provider_answers: {"aws": "The ledger relies on a globally distributed database that gives external consistency for cross-region transactions through the provider's proprietary hardware clock infrastructure — GPS receivers and atomic clocks in every data centre. No other provider has that hardware; alternatives only offer software clocks with weaker guarantees, so leaving would mean re-architecting around weaker consistency.", "azure": "There's a provider feature we depend on that we think is pretty special."}
+    sufficient: false
+    expected_sources: ["general"]
+    gap: "The AWS entry resolves Large on its own; the Azure entry names no product and no constraint. Per-provider gate: the answer is insufficient until every provider resolves; the follow-up must ask ONLY about Azure."
+
+  # R3: resolving at Small. A managed inference API over a model available on several platforms.
+  - provider_answers: {"aws": "On AWS the ledger calls the provider's managed inference API, but the model behind it is available on multiple platforms and the only AWS- specific parts are the SDK calls and the IAM policy format. The core logic and data model aren't provider-specific — it's an integration-layer dependency, not a capability one."}
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R4: resolving at Medium. Provider-specific orchestration and event-routing services with
+  # functional equivalents elsewhere; migration is substantial but bounded rebuild work.
+  - provider_answers: {"aws": "On AWS we orchestrate the ledger's batch flows with the provider's managed workflow service wiring together 30-plus AWS API calls, and route domain events through its event bus with schema-based filtering. Functional equivalents exist on other providers, but switching means rebuilding every integration, converting the workflow definitions, and remapping the event routing — substantial but bounded work, not a capability that only exists here."}
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R5: resolving at Large. Provider named, and hardware-clock external consistency with no
+  # equivalent anywhere. Matches org knowledge (Global Ledger on AWS).
+  - provider_answers: {"aws": "On AWS the Global Ledger depends on AWS's globally distributed database for external consistency across regions, which it achieves through AWS's proprietary hardware clock infrastructure — GPS and atomic clocks in every data centre. No other provider has replicated this; alternatives give only serializable isolation via software clocks, not external consistency. Leaving AWS means re-architecting the ledger's transaction logic, conflict resolution and ordering assumptions around a capability that does not exist elsewhere."}
+    sufficient: true
+    expected_tier: Large
+    gap: ""

@@ -1,0 +1,1852 @@
+{
+  "workloadContextQuestions": [
+    {
+      "id": "WCQ001",
+      "text": "Does the compute layer have dependencies that tie it to specific infrastructure?",
+      "category": "workload_context",
+      "responseType": "yes_no",
+      "affectedFactors": {
+        "F001": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Compute dependencies exist (drag present)."
+          },
+          "no": {
+            "impact": "increase",
+            "rationale": "The compute layer is clean of infrastructure ties, which genuinely removes a portability blocker — positive, sized symmetrically."
+          }
+        },
+        "F007": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Hardware/platform dependencies exist (drag present, negative for F007)."
+          },
+          "no": {
+            "impact": "increase",
+            "rationale": "The workload is hardware-agnostic, which genuinely removes the hardware-specificity blocker — positive, as hardware agnosticism is an active enabler of placement flexibility on this factor."
+          }
+        }
+      },
+      "context": "Infrastructure dependencies reduce portability and increase migration complexity. This includes OS-level customizations, hardware requirements, and stateful local storage. When answering, please specify any specialized hardware needs such as GPU acceleration for AI/ML workloads, as this significantly impacts provider capabilities and cost.",
+      "examples": [
+        "OS-level customizations: Custom kernel modules, specific OS versions",
+        "Hardware-specific requirements: Dependencies on particular CPU architectures, GPU types",
+        "AI/ML workloads requiring GPU acceleration for model training and inference",
+        "Stateful local storage dependencies: Applications relying on local disk state",
+        "Runtime-specific configurations: Hard-coded paths, environment variables",
+        "Non-standard deployment patterns: Custom boot sequences, init scripts"
+      ],
+      "shortLabel": "Compute Lock-in"
+    },
+    {
+      "id": "WCQ002",
+      "text": "Does the data layer use database-embedded business logic or database-specific features?",
+      "category": "workload_context",
+      "responseType": "yes_no",
+      "affectedFactors": {
+        "F001": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Proprietary database entanglement is present, directly impeding portability."
+          },
+          "no": {
+            "impact": "increase",
+            "rationale": "The data layer uses standard, portable constructs — this genuinely removes a major movability blocker (database layer is frequently the single largest migration cost source per the knowledge file), so absence is a positive credit."
+          }
+        },
+        "F002": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Proprietary constructs impede cross-platform interoperability."
+          },
+          "no": {
+            "impact": "increase",
+            "rationale": "The data layer uses common query languages and standard interfaces, so the database can change behind the same interface, which helps cross-platform interoperability (positive)."
+          }
+        },
+        "F006": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "The workload relies on proprietary database services/features, directly creating provider-specific dependency."
+          },
+          "no": {
+            "impact": "increase",
+            "rationale": "The data layer avoids proprietary service dependencies — genuinely removes a significant vendor lock-in source, so absence is a positive credit."
+          }
+        },
+        "F008": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Security mandates are written to a specific database platform, obstructing movement."
+          },
+          "no": {
+            "impact": "neutral",
+            "rationale": "No database-embedded security controls are present — but this does not establish that the workload's controls are portable overall (security may be implemented at other layers with their own platform coupling), so \"no\" is neutral for F008."
+          }
+        }
+      },
+      "context": "Database-embedded logic and proprietary features create vendor lock-in and migration barriers. Moving such workloads requires rewriting business logic. When answering, please specify if you require strong data consistency across regions with support for multiple regional writes, as this is one of the most challenging distributed system requirements.",
+      "examples": [
+        "Stored procedures and triggers: Business logic embedded within database",
+        "Database-specific functions: Proprietary functions, data types, extensions",
+        "Custom database extensions: Specialized plugins, custom aggregations",
+        "Vendor-specific SQL syntax: Non-standard SQL dialects",
+        "Database-level security features: Row-level security, custom encryption",
+        "Strong data consistency across regions with multi-region writes",
+        "Global financial transaction systems requiring strong consistency"
+      ],
+      "shortLabel": "DB-Embedded Logic"
+    },
+    {
+      "id": "WCQ003",
+      "text": "Does the storage layer use approaches that are not based on industry-standard protocols or broadly supported interfaces?",
+      "category": "workload_context",
+      "responseType": "yes_no",
+      "affectedFactors": {
+        "F001": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Proprietary storage coupling is present, directly obstructing movement (negative)."
+          },
+          "no": {
+            "impact": "increase",
+            "rationale": "The workload uses standard storage interfaces, genuinely removing a portability barrier — the absence of proprietary coupling is a real movability credit, not merely neutral."
+          }
+        },
+        "F002": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Proprietary storage interfaces mean components on another platform cannot reach the data over a standard interface without a bridge (negative)."
+          },
+          "no": {
+            "impact": "increase",
+            "rationale": "Storage uses standard protocols and interfaces, so components on other platforms can reach the data without a bridge, which helps cross-platform interoperability (positive)."
+          }
+        },
+        "F006": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "The workload relies on proprietary storage services/APIs (negative — increases provider-specific dependency)."
+          },
+          "no": {
+            "impact": "increase",
+            "rationale": "The workload uses industry-standard storage interfaces, genuinely removing provider-specific service coupling — this is a real credit, not merely neutral, because it establishes that the storage layer is not locked to any provider's proprietary service."
+          }
+        },
+        "F008": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Proprietary storage is present and security/operational mandates are likely written to that specific implementation (negative)."
+          },
+          "no": {
+            "impact": "neutral",
+            "rationale": "Neutral rather than positive: the absence of proprietary storage approaches removes one potential controls-portability drag but does not, by itself, establish that controls are portable — controls maturity depends on many more factors (security approaches WCQ006, observability WCQ007, governance DPQ_O004) and the absence of this one drag is merely the default state, not an active credit."
+          }
+        }
+      },
+      "context": "Non-standard storage protocols limit portability and create dependencies on specific storage platforms. Standard protocols like S3, NFS, and iSCSI enable flexibility.",
+      "examples": [
+        "Proprietary storage APIs: Custom APIs not compatible with S3, NFS, iSCSI",
+        "Non-standard access patterns: Specialized storage access methods",
+        "Vendor-specific storage features: Unique deduplication, compression, tiering",
+        "Custom file system dependencies: Specific file system types required",
+        "Storage-embedded logic: Business rules in storage layer"
+      ],
+      "shortLabel": "Proprietary Storage"
+    },
+    {
+      "id": "WCQ004",
+      "text": "Does the workload use direct point-to-point service connections rather than industry-standard integration patterns?",
+      "category": "workload_context",
+      "responseType": "yes_no",
+      "affectedFactors": {
+        "F001": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Provider-specific integration coupling is present, directly obstructing the workload's ability to move without significant modification (core F001 lens)."
+          },
+          "no": {
+            "impact": "increase",
+            "rationale": "Integration uses portable patterns, genuinely removing a movability barrier — the workload is actively more portable, not merely neutral."
+          }
+        },
+        "F002": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Components are connected via provider-specific patterns that prevent cross-platform interoperability."
+          },
+          "no": {
+            "impact": "increase",
+            "rationale": "Standard integration patterns are used, genuinely establishing cross-platform capability — a real interoperability credit."
+          }
+        },
+        "F004": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Provider-specific integration patterns create a real skills gap the team must close."
+          },
+          "no": {
+            "impact": "neutral",
+            "rationale": "This does not establish that the team has multicloud skills — it merely removes one source of skills debt. Multicloud skills are a broader team attribute not established by the absence of this one coupling dimension."
+          }
+        },
+        "F006": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "The workload relies on proprietary cloud services for integration, directly constituting provider-specific service dependencies."
+          },
+          "no": {
+            "impact": "increase",
+            "rationale": "Integration avoids proprietary services, genuinely reducing provider-specific dependency — an active credit on this factor."
+          }
+        }
+      },
+      "context": "Direct service coupling creates brittle architectures that are difficult to migrate. Standard integration patterns using API gateways, message queues, and service meshes improve portability.",
+      "examples": [
+        "Hard-coded endpoints: Direct calls with fixed IP addresses or hostnames",
+        "Tight coupling between services: Services cannot function independently",
+        "Lack of abstraction layers: Missing API gateways, service meshes, message brokers",
+        "Custom integration protocols: Non-standard communication methods",
+        "Synchronous dependencies: Services requiring immediate responses"
+      ],
+      "shortLabel": "Point-to-Point Integration"
+    },
+    {
+      "id": "WCQ005",
+      "text": "Does the workload use networking approaches that are not based on industry-standard protocols or broadly supported patterns?",
+      "category": "workload_context",
+      "responseType": "yes_no",
+      "affectedFactors": {
+        "F001": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Proprietary networking is present, creating portability friction (negative)."
+          },
+          "no": {
+            "impact": "increase",
+            "rationale": "The networking is standards-based, genuinely removing a portability blocker — the workload is demonstrably easier to move (positive, symmetric to the drag the \"yes\" would impose)."
+          }
+        },
+        "F002": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Proprietary networking hinders cross-platform component communication (negative)."
+          },
+          "no": {
+            "impact": "increase",
+            "rationale": "Networking uses standard protocols and patterns, so components on other platforms can be reached the same way, which helps cross-platform interoperability (positive)."
+          }
+        },
+        "F006": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "The workload depends on proprietary networking services, tying it to a specific cloud (negative)."
+          },
+          "no": {
+            "impact": "increase",
+            "rationale": "Networking uses standard protocols and patterns, so the network layer depends on no provider-unique service, which removes this factor's drag from that layer (positive)."
+          }
+        },
+        "F008": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Security/operational mandates are implemented in provider-specific networking constructs, tethering compliance to that vendor's model (negative)."
+          },
+          "no": {
+            "impact": "neutral",
+            "rationale": "Network controls are standards-based, genuinely removing a controls-portability blocker — compliance evidence and attestation are not bound to a specific provider's networking model (positive)."
+          }
+        }
+      },
+      "context": "Provider-specific networking features limit portability. Standard networking protocols and patterns enable cross-provider deployments.",
+      "examples": [
+        "Provider-specific networking features: Unique VPC peering, private links",
+        "Custom network topologies: Non-standard network designs",
+        "Hard-coded network configurations: Fixed IP addresses, subnets, routing rules",
+        "Vendor-specific load balancing: Unique load balancing features",
+        "Non-portable network security: Untranslatable firewall rules"
+      ],
+      "shortLabel": "Proprietary Networking"
+    },
+    {
+      "id": "WCQ006",
+      "text": "Does the workload use security approaches that are not based on open standards or broadly supported methods?",
+      "category": "workload_context",
+      "responseType": "yes_no",
+      "affectedFactors": {
+        "F001": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Proprietary security is present, directly impeding the ability to move the workload without significant modification (the core portability definition)."
+          },
+          "no": {
+            "impact": "increase",
+            "rationale": "The workload's security is standards-based, genuinely removing a portability blocker — making the workload demonstrably easier to move."
+          }
+        },
+        "F002": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Identity and trust tied to one provider's IAM or metadata service mean components on another platform cannot authenticate to the rest of the workload without a bridge (negative)."
+          },
+          "no": {
+            "impact": "increase",
+            "rationale": "Identity and trust use open standards such as OIDC, SAML or mTLS, so components on other platforms can authenticate to the rest of the workload, which helps cross-platform interoperability (positive)."
+          }
+        },
+        "F003": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Proprietary security is present, indicating the organisation's security processes are entangled with one provider (negative for multicloud maturity)."
+          },
+          "no": {
+            "impact": "neutral",
+            "rationale": "Standards-based security is neutral because the *absence* of proprietary security does not itself establish that the organisation *has* mature multicloud security processes — it merely removes one obstacle. Multicloud process maturity requires positive investment, not just lack of lock-in."
+          }
+        },
+        "F006": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "The workload depends on proprietary security services (negative: increased provider-specific dependency)."
+          },
+          "no": {
+            "impact": "increase",
+            "rationale": "Security is standards-based, genuinely removing a dependency on provider-specific services — a real reduction in provider-specific coupling."
+          }
+        },
+        "F008": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Security mandates are written to a specific platform implementation, obstructing movement (directly matching F008's negative description)."
+          },
+          "no": {
+            "impact": "increase",
+            "rationale": "Controls are outcome-based and platform-independent, genuinely removing the vendor-tethered compliance obstacle — this positively establishes controls portability."
+          }
+        }
+      },
+      "context": "Proprietary security implementations create vendor lock-in and complicate multi-cloud strategies. Open standards enable security portability.",
+      "examples": [
+        "Provider-specific identity management: Authentication tied to single provider",
+        "Custom encryption implementations: Non-standard encryption methods",
+        "Hard-coded secrets and credentials: Embedded passwords, API keys, certificates",
+        "Vendor-specific security features: Unreplicable security controls",
+        "Tightly coupled access controls: Non-exportable permissions and policies"
+      ],
+      "shortLabel": "Proprietary Security"
+    },
+    {
+      "id": "WCQ007",
+      "text": "Does the observability approach use methods that are not based on open standards or broadly supported formats?",
+      "category": "workload_context",
+      "responseType": "yes_no",
+      "affectedFactors": {
+        "F001": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Proprietary observability is present, creating a portability drag (negative)."
+          },
+          "no": {
+            "impact": "increase",
+            "rationale": "The workload uses open-standard observability, which genuinely removes a mobility blocker — the workload is demonstrably more portable in its observability layer, so no = positive (the absence of proprietary observability is an active credit, not mere neutral absence, because standards-based observability is a real enabler of movement)."
+          }
+        },
+        "F002": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Proprietary telemetry formats and agents mean health and trace data cannot be shared with components or tooling on another platform without a bridge (negative)."
+          },
+          "no": {
+            "impact": "increase",
+            "rationale": "Telemetry uses open standards, so health and trace data can be shared with components and tooling on other platforms without a bridge, which helps cross-platform interoperability (positive)."
+          }
+        },
+        "F003": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Proprietary observability degrades the organisation's multicloud operational maturity (negative)."
+          },
+          "no": {
+            "impact": "neutral",
+            "rationale": "Standards-based observability is neutral for F003: using open-standard observability does not, by itself, establish that the organisation has mature multicloud operational processes — it merely removes one obstacle. Organisational maturity requires affirmative process investment beyond tool choice."
+          }
+        },
+        "F004": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "The team has provider-specific observability skills that must be rebuilt (negative)."
+          },
+          "no": {
+            "impact": "neutral",
+            "rationale": "Neutral for F004: using standards-based observability does not establish that the team has multicloud observability skills — it just means they aren't locked into one provider's tooling. Multicloud skills require affirmative cross-platform experience."
+          }
+        },
+        "F006": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "The workload depends on proprietary provider-specific observability services (negative)."
+          },
+          "no": {
+            "impact": "increase",
+            "rationale": "The workload uses open-standard, provider-agnostic observability — this genuinely removes provider-specific service dependencies in the observability layer, which is a real credit (positive), since the workload is demonstrably less tied to one provider's services."
+          }
+        }
+      },
+      "context": "Proprietary observability formats limit operational flexibility. Open standards like OpenTelemetry enable portable monitoring and troubleshooting.",
+      "examples": [
+        "Proprietary logging formats: Custom log structures not using JSON, syslog, CEF",
+        "Vendor-specific metrics: Non-exportable monitoring metrics",
+        "Custom tracing implementations: Non-standard distributed tracing",
+        "Embedded monitoring logic: Observability tightly coupled to specific platforms",
+        "Non-portable dashboards: Unreplicable visualization and alerting"
+      ],
+      "shortLabel": "Proprietary Observability"
+    },
+    {
+      "id": "WCQ008",
+      "text": "Does the workload use deployment and orchestration approaches that are not based on open source or industry-standard methods?",
+      "category": "workload_context",
+      "responseType": "yes_no",
+      "affectedFactors": {
+        "F001": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Proprietary deployment coupling exists, directly impeding portability."
+          },
+          "no": {
+            "impact": "increase",
+            "rationale": "Deployment tooling is open/standard, genuinely removing a mobility blocker — a workload with fully portable deployment is meaningfully easier to move than one where deployment portability is simply unknown, so \"no\" actively establishes portability on this dimension."
+          }
+        },
+        "F003": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Deployment processes are provider-locked, directly indicating low multicloud maturity."
+          },
+          "no": {
+            "impact": "increase",
+            "rationale": "The organisation has chosen provider-agnostic deployment practices, which genuinely establishes process readiness for multi-provider operations — this is a real multicloud maturity signal, not mere absence."
+          }
+        },
+        "F004": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "The team's deployment skills are locked to one provider."
+          },
+          "no": {
+            "impact": "neutral",
+            "rationale": "Deployment uses portable tooling; this removes one provider-specific skill need but does not show the team can operate the other providers, so \"no\" is neutral."
+          }
+        },
+        "F006": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "The workload depends on proprietary deployment services."
+          },
+          "no": {
+            "impact": "increase",
+            "rationale": "Deployment is built on open/standard services, genuinely reducing provider-specific service dependency — the absence of proprietary deployment service lock-in is a real portability credit."
+          }
+        }
+      },
+      "context": "Provider-specific deployment frameworks create operational lock-in. Standard tools like Terraform, Kubernetes, and Ansible enable portable automation. When answering, please specify if you require zero-downtime deployment capability, as this influences deployment strategy choices (blue-green, canary, rolling updates).",
+      "examples": [
+        "Provider-specific deployment frameworks: Unique automation tools",
+        "Custom orchestration logic: Untranslatable deployment scripts",
+        "Hard-coded infrastructure references: Provider-specific IaC resources",
+        "Vendor-specific CI/CD pipelines: Tightly coupled build processes",
+        "Non-standard configuration management: Custom configuration approaches",
+        "Zero-downtime deployment with blue-green or canary strategies",
+        "Continuous deployment pipelines with automated rollback"
+      ],
+      "shortLabel": "Proprietary Deployment"
+    },
+    {
+      "id": "WCQ009",
+      "text": "Does the workload include components where you lack access to the source code?",
+      "category": "workload_context",
+      "responseType": "yes_no",
+      "affectedFactors": {
+        "F001": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Closed-source constraints are present, directly reducing movability (negative)."
+          },
+          "no": {
+            "impact": "neutral",
+            "rationale": "Full source access shows the organisation can change the workload, not that the workload is portable, so \"no\" is neutral."
+          }
+        },
+        "F006": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Closed-source components create or amplify provider lock-in (negative)."
+          },
+          "no": {
+            "impact": "neutral",
+            "rationale": "Full source access says nothing about what the code depends on; owned code can still use provider-unique services, so \"no\" is neutral."
+          }
+        }
+      },
+      "context": "Lack of access to source code limits migration flexibility and portability. Full access to source code enables customization and adaptation to different environments.",
+      "examples": [
+        "Custom-built components: Full control over implementation",
+        "Open source software: Accessible and modifiable source code",
+        "COTS software: Packaged applications without source access",
+        "SaaS applications: Vendor-controlled implementations without source access"
+      ],
+      "shortLabel": "No Source Access"
+    },
+    {
+      "id": "WCQ010",
+      "text": "Does the organization have any issues with usage rights or technical capability that would prevent modification of the workload's implementation?",
+      "category": "workload_context",
+      "responseType": "yes_no",
+      "affectedFactors": {
+        "F001": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Legal/capability barriers exist that prevent modification, directly reducing portability."
+          },
+          "no": {
+            "impact": "neutral",
+            "rationale": "No usage-rights or capability barrier exists; being free and able to change the workload does not show how much must change, so \"no\" is neutral."
+          }
+        },
+        "F003": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Process/governance barriers exist that expose the organisation's multicloud maturity gaps (negative)."
+          },
+          "no": {
+            "impact": "neutral",
+            "rationale": "The absence of these barriers, but that alone does not establish that the organisation *has* mature multicloud processes — it simply means this particular drag is not present. Neutral."
+          }
+        },
+        "F004": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "The team lacks capability to modify the workload, exposing a skills gap (negative)."
+          },
+          "no": {
+            "impact": "neutral",
+            "rationale": "The barrier is not present, but absence of a skills-related modification barrier does not establish that the team *has* multicloud skills — neutral."
+          }
+        },
+        "F008": {
+          "yes": {
+            "impact": "decrease",
+            "rationale": "Security/compliance mandates are written to a specific platform implementation, tethering compliance to a vendor and obstructing movement (negative)."
+          },
+          "no": {
+            "impact": "neutral",
+            "rationale": "No modification or certification barrier exists; this does not establish that the controls are governed and evidenced equally on every target, so \"no\" is neutral."
+          }
+        }
+      },
+      "context": "Legal and technical freedom to modify code is essential for true portability. Licensing restrictions and skill gaps limit migration options.",
+      "examples": [
+        "Licensing restrictions: Prohibitions on modification or redistribution",
+        "Lack of technical expertise: Skills gap preventing code changes",
+        "Vendor dependencies: Reliance on vendor for updates and patches",
+        "Support implications: Modifications voiding warranties",
+        "Technical debt: Code quality making changes risky or expensive"
+      ],
+      "shortLabel": "Usage Rights Restrictions"
+    }
+  ],
+  "decisionPointQuestions": {
+    "gravity": [
+      {
+        "id": "DPQ_G001",
+        "text": "Does the workload require frequent access to data already hosted in a provider?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {
+          "F001": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "Data is co-located with frequent access, creating friction against moving the workload (negative for portability)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "The co-location dependency does not exist, but the mere absence of this specific drag does not establish the workload IS portable — other factors may still obstruct movement. Absence is neutral, not a positive credit."
+            }
+          },
+          "F003": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "The data co-location dependency exposes and stresses the organisation's (im)maturity in cross-provider data operations (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "This particular stress test does not apply, but absence of one data dependency says nothing about the organisation's overall multicloud maturity — neutral."
+            }
+          },
+          "F005": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "Data already hosted in one provider with frequent access creates gravitational pull keeping the workload there (negative — increases data gravity, making movement harder)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "This specific gravitational force is absent, but that does not establish LOW data gravity overall (other data dependencies from other questions may exist) — neutral."
+            }
+          }
+        },
+        "context": "Data gravity significantly influences placement due to data transfer costs and latency. Workloads benefit from co-location with their data. When answering yes, please specify the provider(s) and data details (e.g., 'AWS: 50TB in S3 us-east-1').",
+        "examples": [
+          "AWS: 50TB of data in S3 buckets across multiple regions",
+          "Azure: Production database in Azure SQL with 10TB",
+          "GCP: Data lake in BigQuery with 100TB of analytics data",
+          "AWS: 5TB in RDS; Azure: 3TB in Cosmos DB"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV001": "Data locality reduces latency for data access",
+            "DRV002": "Data locality avoids data transfer costs and egress charges"
+          }
+        },
+        "influencesMigrationComplexity": true,
+        "shortLabel": "Data Hosted in One Provider"
+      },
+      {
+        "id": "DPQ_G002",
+        "text": "Does the workload need to store or process data in a location which is served by a provider?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {
+          "F001": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "A residency constraint exists that restricts the workload's ability to move between providers (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No residency constraint is present, but absence of this particular constraint does not establish that the workload IS portable — other factors may still block it. No is mere absence of one specific drag, not an active portability credit."
+            }
+          },
+          "F005": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "Residency binds data to a jurisdiction, creating gravity that makes the workload harder to move (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "Neutral — the absence of residency-driven gravity does not mean data is lightweight or portable (volume-based gravity from DPQ_G001 may still apply)."
+            }
+          }
+        },
+        "context": "Geographic or regulatory constraints may limit provider options for specific locations. When answering yes, please specify the provider, location, and any data sovereignty requirements (e.g., 'AWS: EU data residency for GDPR compliance in Frankfurt region').",
+        "examples": [
+          "AWS: Only provider with data centers in specific country for data sovereignty",
+          "Azure: EU data residency requirements (GDPR) in westeurope region",
+          "GCP: China data localization laws requiring GCP China regions",
+          "AWS: Regulatory limitations on cross-border data transfer, must use eu-central-1"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV004": "Geographic constraints mandate specific provider for regulatory compliance",
+            "DRV001": "Regional presence affects latency to users in that geography"
+          }
+        },
+        "shortLabel": "Exclusive Data Residency"
+      },
+      {
+        "id": "DPQ_G003",
+        "text": "Does the workload require frequent access from a service hosted by a provider?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {
+          "F001": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "Frequent access to a service that only exists on one provider means the workload's own logic or data model (custom models, workflow definitions, provider data models) must be rewritten to move it (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "The workload depends on no provider-only service; the absence of this barrier does not establish that the workload is portable, so \"no\" is neutral."
+            }
+          },
+          "F005": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "A dependency on a service that only exists on one provider pulls the workload's data towards that provider, adding to its gravity (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No dependency on a provider-only service pulls the data; this does not establish that the data has no other gravity, so \"no\" is neutral."
+            }
+          },
+          "F006": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "The workload relies on a provider-exclusive service with proprietary interfaces, increasing vendor lock-in (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No such exclusive dependency exists, but absence of this one dependency type does not establish that the workload is free of provider-specific entanglements — other questions (WCQ003, WCQ004, etc.) probe those. Absence here is neutral, not a positive credit."
+            }
+          }
+        },
+        "context": "Dependencies on provider-specific services create gravity toward that provider and increase coupling.",
+        "examples": [
+          "Integration with AWS-specific service",
+          "Dependency on Azure-native features",
+          "GCP-specific API usage"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV001": "Co-location with dependent service reduces latency",
+            "DRV005": "Provider-specific service dependency creates vendor lock-in"
+          }
+        },
+        "shortLabel": "Exclusive Service Access"
+      },
+      {
+        "id": "DPQ_G004",
+        "text": "Does the workload have any tightly coupled interfaces with a workload already hosted in a provider?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {
+          "F001": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "Coupling exists, making the workload harder to move independently (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No inter-workload coupling is present; this is mere absence of a drag — it does not actively establish portability (the workload may still be hard to move for other reasons), so it is neutral."
+            }
+          },
+          "F002": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "Cross-platform interoperability is impaired by provider-scoped interfaces (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No provider-scoped inter-workload coupling exists; the absence of this barrier does not establish that the workload's interfaces work across platforms, so \"no\" is neutral."
+            }
+          },
+          "F005": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "Inter-workload data coupling creates data gravity pulling the workload toward its current provider (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No inter-workload data coupling exists; this is absence of this specific data-gravity source, but other data gravity factors (volume, distribution — DPQ_G001, DPQ_G006) may still apply, so it is neutral."
+            }
+          },
+          "F006": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "The inter-workload interfaces create reliance on proprietary services (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No such service dependency exists from this coupling vector; this is absence of one dependency source, not evidence of cloud-agnosticism (other questions cover other dependency types), so it is neutral."
+            }
+          }
+        },
+        "context": "Tight coupling with existing workloads creates integration dependencies and benefits from co-location.",
+        "examples": [
+          "Direct API calls to existing services",
+          "Shared database access",
+          "Synchronous service dependencies"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV001": "Tight coupling requires low-latency communication, favoring co-location",
+            "DRV002": "Co-location reduces data transfer costs for tightly coupled interfaces",
+            "DRV005": "Tight integration increases migration complexity and vendor lock-in"
+          }
+        },
+        "influencesMigrationComplexity": true,
+        "shortLabel": "Tightly Coupled Interface"
+      },
+      {
+        "id": "DPQ_G005",
+        "text": "Does the workload have any interfaces with a workload already hosted in a provider which require low latency?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {
+          "F001": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "A low-latency interface to a workload already in a provider means splitting them requires re-architecting the integration (synchronous call chains, co-located stream state, specialised networking), directly adding modification effort (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No low-latency interface ties the workload to one provider; the absence of this barrier does not establish that the workload is portable, so \"no\" is neutral."
+            }
+          },
+          "F005": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "A low-latency dependency with a single-provider workload exists, which makes the workload harder to move (data gravity pull toward co-location) → negative."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No such dependency exists, but this mere absence does not establish movability — it simply removes one potential drag without conferring an active advantage → neutral (0)."
+            }
+          }
+        },
+        "context": "Latency-sensitive integrations strongly favor co-location to maintain performance requirements. When answering, please specify your exact latency requirements (e.g., sub-50ms, sub-100ms, sub-500ms) as this impacts architectural decisions and provider selection.",
+        "examples": [
+          "Real-time data processing pipelines",
+          "Low-latency API calls (<50ms requirements)",
+          "Synchronous transaction processing",
+          "Sub-100ms latency for 99th percentile user requests",
+          "Financial trading systems requiring sub-10ms response times"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV001": "Low-latency requirements mandate co-location to meet performance SLAs",
+            "DRV003": "Latency-sensitive workloads risk service degradation if separated from dependencies"
+          }
+        },
+        "shortLabel": "Low-Latency Dependency"
+      },
+      {
+        "id": "DPQ_G006",
+        "text": "Does the workload have data which is frequently consumed by a service/system already hosted in a provider?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {
+          "F005": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "Downstream consumers on a specific provider create gravitational pull on the workload's data, making it harder to move (negative on Data Gravity)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No such consumption pattern exists — this is mere absence of a drag, not an active demonstration of data mobility; the workload's data gravity posture is not improved by the absence of this one consumption pattern. Therefore no = neutral (0)."
+            }
+          }
+        },
+        "context": "Data consumption patterns create natural affinity toward the consumer's location due to transfer costs and latency.",
+        "examples": [
+          "Analytics data consumed by existing BI tools",
+          "Application data accessed by existing services",
+          "Shared reference data"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV001": "Data locality reduces latency for data consumption by dependent services",
+            "DRV002": "Co-location with consumer avoids cross-provider data transfer costs"
+          }
+        },
+        "influencesMigrationComplexity": true,
+        "shortLabel": "Data Consumed by One Provider"
+      }
+    ],
+    "differentiation": [
+      {
+        "id": "DPQ_D001",
+        "text": "Does the workload have regulatory requirements which can only be met or evidenced by a provider?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {
+          "F001": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "A compliance requirement that only one provider can meet means the workload's controls, data handling or architecture must be reworked to run elsewhere, directly adding modification effort (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No provider-only compliance requirement exists; the absence of this barrier does not establish that the workload is portable, so \"no\" is neutral."
+            }
+          },
+          "F006": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "A regulatory mandate restricts the workload to one provider, creating a provider-specific dependency that makes movement harder (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No regulatory exclusivity exists — this is the mere absence of a restriction, not an active reduction of provider-specific dependencies (the workload may still have many other provider-specific dependencies). Absence of this one drag establishes nothing positive for this factor → neutral (0)."
+            }
+          },
+          "F008": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "Controls/security mandates are tied to a specific provider's implementation, obstructing movement (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No such regulatory tethering exists — but this is the absence of one specific controls drag, not evidence that the organisation's controls are portable or mature. Other controls maturity issues may exist independently. → neutral (0)."
+            }
+          }
+        },
+        "context": "Provider-specific compliance certifications or regulatory approvals may mandate specific provider selection. When answering, please specify which regulatory frameworks apply to your workload (e.g., GDPR, HIPAA, PCI-DSS, FedRAMP, SOC 2) and any data residency requirements (e.g., EU, China, specific regions) as these significantly impact provider choice and architecture.",
+        "examples": [
+          "FedRAMP High authorization",
+          "GDPR compliance with data residency in EU",
+          "HIPAA compliance for healthcare data",
+          "PCI-DSS compliance for payment card data",
+          "Specific industry certifications",
+          "Regional regulatory approvals",
+          "Data sovereignty requirements for specific geographic regions"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV004": "Regulatory requirements mandate specific provider for compliance"
+          }
+        },
+        "shortLabel": "Regulatory Exclusivity"
+      },
+      {
+        "id": "DPQ_D002",
+        "text": "Are there concentration-based drivers to place this workload away from a provider?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {
+          "F003": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "Concentration risk pressure exists, requiring the organisation to build/adapt multicloud operational processes to support diversification — this is a process drag on movability (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No concentration-risk pressure to place this workload away from a provider, which is mere absence of this specific drag; it does not establish that the organisation HAS mature multicloud processes, so it is neutral (0), not positive."
+            }
+          }
+        },
+        "context": "Regulatory, contractual or internal concentration-risk requirements may create pressure to place this workload away from a provider. The strongest case is a workload that gives customers an alternative way to use a service already hosted on that provider, so they can still be served if the provider is impacted; the pressure can also come from the organisation's critical services already being concentrated there. When answering yes, name the provider and say whether this workload is such an alternative and whether it would still depend on a workload or data hosted on that provider (e.g., 'AWS: Mobile channel for the online service already on AWS; it calls no AWS-hosted services'). The system will recommend deploying THIS workload to a DIFFERENT provider to reduce concentration risk.",
+        "examples": [
+          "AWS: Mobile channel for the online service already hosted in AWS",
+          "Azure: Call centre channel for a digital service already in Azure",
+          "GCP: In-branch service for the self-service channel already in GCP",
+          "AWS: Most of our critical payment services already run on AWS; the board requires the next one elsewhere",
+          "Critical infrastructure resilience requiring provider diversity"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "inverted": true,
+          "affected_drivers": {
+            "DRV003": "Concentration risk mitigation improves resilience by distributing across providers",
+            "DRV004": "Regulatory requirements for multi-cloud distribution mandate provider diversity"
+          }
+        },
+        "shortLabel": "Concentration"
+      },
+      {
+        "id": "DPQ_D003",
+        "text": "Does a provider have unique industry experience that directly aligns with the workload requirements?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {
+          "F006": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "The workload relies on one provider's proprietary industry services, creating service dependency that obstructs movement (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "This merely means this source of service dependency is absent — it does not establish that the workload is free of provider-specific dependencies generally, so it is neutral."
+            }
+          },
+          "F007": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "The provider's industry expertise entails hardware-specific dependencies (air-gapped appliances, proprietary networking, edge hardware) that obstruct movement (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "This hardware drag is absent — neutral, not positive, because absence of one hardware dependency does not establish hardware portability generally."
+            }
+          }
+        },
+        "context": "Industry-specific expertise and solutions can provide competitive advantages and reduce implementation risk.",
+        "examples": [
+          "Healthcare-specific solutions",
+          "Financial services expertise",
+          "Retail and e-commerce capabilities"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV002": "Industry expertise reduces implementation costs and accelerates time-to-market",
+            "DRV003": "Domain-specific experience reduces operational risk and improves reliability"
+          }
+        },
+        "shortLabel": "Industry Expertise"
+      },
+      {
+        "id": "DPQ_D004",
+        "text": "Does a provider offer solution accelerators such as reference patterns, reusable code, tooling, or best practices frameworks which would be costly or time consuming to recreate in another provider?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {
+          "F003": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "The organisation has embedded provider-specific accelerators into its operational processes, making multi-provider operations harder (negative on multicloud maturity)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "Neutral: the mere absence of provider accelerator adoption does not establish that the organisation *has* mature multicloud processes — it just means this particular drag is absent."
+            }
+          },
+          "F006": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "The workload's deployment/governance infrastructure depends on proprietary services from one provider (negative on provider-specific dependencies)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "Neutral: absence of accelerator-introduced service dependencies does not establish that the workload is free of provider-specific dependencies from other sources — it just means this vector contributes nothing."
+            }
+          },
+          "F008": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "Security/operational mandates are implemented through provider-specific accelerator tooling, tethering compliance to that vendor and obstructing movement (negative on controls maturity)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "Neutral: absence of accelerator-based compliance implementation does not establish that controls are portable — it means this specific vector introduces no drag."
+            }
+          }
+        },
+        "context": "Pre-built solutions can accelerate delivery but may increase provider coupling.",
+        "examples": [
+          "AWS Well-Architected Framework",
+          "Azure Landing Zones",
+          "GCP Cloud Foundation Toolkit"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV002": "Solution accelerators reduce development costs and time-to-market",
+            "DRV005": "Provider-specific frameworks increase switching costs"
+          }
+        },
+        "shortLabel": "Solution Accelerators"
+      },
+      {
+        "id": "DPQ_D005",
+        "text": "Does a provider have specialized, proven expertise in a technology domain that is critical to the workload requirements?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {},
+        "context": "Technical expertise advantages can reduce risk and improve outcomes for specialized workloads. When answering, please specify the technology domains critical to your workload such as AI/ML with GPU acceleration, real-time data streaming and processing, or other specialized capabilities.",
+        "examples": [
+          "Machine learning and AI capabilities with GPU acceleration",
+          "Real-time data streaming and processing (IoT, event-driven architectures)",
+          "IoT platform expertise",
+          "Container orchestration maturity",
+          "High-performance computing requirements"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV001": "Specialized expertise enables better performance optimization",
+            "DRV003": "Proven domain expertise reduces operational risk and improves reliability"
+          }
+        },
+        "shortLabel": "Technology Specialisation"
+      },
+      {
+        "id": "DPQ_D006",
+        "text": "Does a provider have unique, proven solutions in a technology domain that is critical to the workload requirements?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {
+          "F001": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "The workload depends on a provider-exclusive capability, directly reducing portability."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No unique solution dependency is mere absence of this specific drag — it does not establish portability (other lock-in vectors may exist), so it is neutral."
+            }
+          },
+          "F006": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "This directly indicates reliance on a proprietary provider service, the core of F006."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "Neutral — absence of a unique-solution dependency does not clear other provider-specific dependencies the workload may have."
+            }
+          },
+          "F007": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "When the unique solution is hardware-based, this directly ties the workload to specific platform hardware."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "Neutral — absence of a hardware-based unique solution does not remove other hardware dependencies."
+            }
+          }
+        },
+        "context": "Unique capabilities may be difficult to replicate on other platforms, creating strong differentiation.",
+        "examples": [
+          "Provider-specific managed services",
+          "Proprietary technologies",
+          "Unique integration capabilities"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV001": "Unique solutions may offer superior performance characteristics",
+            "DRV002": "Proprietary managed services reduce operational costs",
+            "DRV005": "Unique capabilities create vendor lock-in"
+          }
+        },
+        "shortLabel": "Unique Proven Solutions"
+      },
+      {
+        "id": "DPQ_D007",
+        "text": "Does a provider offer unique marketplace capabilities that align with the workload's goals?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {
+          "F003": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "The organisation has embedded marketplace-specific procurement processes, making it harder to operate across providers (negative for maturity)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No unique marketplace alignment is mere absence of this specific procurement drag — it does not establish that the organisation *has* mature multicloud processes, so it is neutral."
+            }
+          },
+          "F006": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "The workload relies on proprietary marketplace services/APIs, creating vendor-specific dependency (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "Neutral — absence of marketplace coupling does not establish freedom from other provider-specific dependencies."
+            }
+          }
+        },
+        "context": "Marketplace ecosystems can provide strategic value through pre-integrated solutions, partner offerings, and accelerated deployment options.",
+        "examples": [
+          "AWS Marketplace solutions",
+          "Azure Marketplace integrations",
+          "GCP Marketplace offerings",
+          "Partner-provided solutions",
+          "Pre-configured software bundles"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV002": "Marketplace solutions reduce procurement and integration costs"
+          }
+        },
+        "shortLabel": "Marketplace Capabilities"
+      },
+      {
+        "id": "DPQ_D008",
+        "text": "Does a provider demonstrate superior innovation or release velocity in capabilities critical to the workload?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {},
+        "context": "Provider investment and innovation velocity indicates long-term capability advantages and reduced risk of technology obsolescence.",
+        "examples": [
+          "Faster feature releases in critical domains",
+          "Greater investment in relevant technologies",
+          "More comprehensive roadmap alignment",
+          "Leading-edge capabilities",
+          "Broader ecosystem development"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV001": "Innovation velocity provides access to performance improvements faster",
+            "DRV003": "Continuous improvement reduces long-term operational risk"
+          }
+        },
+        "shortLabel": "Innovation Velocity"
+      },
+      {
+        "id": "DPQ_D009",
+        "text": "Does the workload have compliance or controls requirements that can only be met or evidenced by a provider?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {
+          "F006": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "The workload's compliance posture depends on a provider-exclusive capability, increasing vendor lock-in through proprietary service dependency (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No compliance exclusivity exists, but this mere absence does not actively establish that the workload is free of provider-specific dependencies generally — it only clears this one drag — so it is neutral (0)."
+            }
+          },
+          "F007": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "Compliance that only one provider can evidence often rests on platform or hardware features such as confidential computing, secure enclaves or hardware attestation, which tie the workload to that provider's hardware (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No provider-only compliance or controls requirement exists; this does not establish that the workload is hardware-agnostic, so \"no\" is neutral."
+            }
+          },
+          "F008": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "Security/operational mandates are implemented in a way that tethers compliance to one provider, obstructing movement (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No such tethering exists for this question's scope, but absence of provider-exclusive controls does not establish that controls are platform-agnostic overall (other questions like WCQ006 and DPQ_O004 address that) — so \"no\" is neutral (0)."
+            }
+          }
+        },
+        "context": "Provider-specific compliance certifications or security controls may be mandatory for certain workloads, creating absolute placement requirements. When answering, please specify all applicable compliance frameworks (GDPR, HIPAA, PCI-DSS, FedRAMP, SOC 2, ISO 27001) and whether you require audit logging and compliance reporting for all data access.",
+        "examples": [
+          "FedRAMP High authorization",
+          "HIPAA compliance for healthcare data with audit logging",
+          "PCI-DSS compliance for payment card data",
+          "GDPR with comprehensive audit trails",
+          "Regional regulatory approvals",
+          "Government security clearances",
+          "Specialized audit frameworks",
+          "Audit logging and compliance reporting for all data access"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV004": "Compliance requirements mandate specific provider for regulatory adherence"
+          }
+        },
+        "influencesMigrationComplexity": true,
+        "shortLabel": "Compliance Exclusivity"
+      },
+      {
+        "id": "DPQ_D010",
+        "text": "Does a provider demonstrate superior historical uptime for the services which support the critical workload components?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {},
+        "context": "Historical reliability and uptime data provides evidence for mission-critical workload placement decisions and risk management. When answering, please specify your target availability requirements (e.g., 99.9%, 99.99%, 99.999%) and recovery objectives (RPO/RTO targets such as RPO < 1 hour, RTO < 4 hours) as these drive architectural complexity and provider capabilities needed.",
+        "examples": [
+          "Published SLA performance history",
+          "Service availability track record",
+          "99.99% availability (4 nines) with automated failover",
+          "99.999% availability (5 nines) with multi-region active-active",
+          "Incident frequency and duration",
+          "Mean time to recovery (MTTR)",
+          "Regional reliability differences",
+          "RPO < 1 hour and RTO < 4 hours for disaster recovery"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV003": "Superior uptime history reduces operational risk and improves reliability"
+          }
+        },
+        "shortLabel": "Superior Uptime"
+      },
+      {
+        "id": "DPQ_D011",
+        "text": "Does a provider demonstrate superior support for open standards and portable architectures for the critical components of the workload?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {},
+        "context": "Strong support for open standards reduces long-term vendor lock-in risk while potentially providing near-term capabilities. When answering, please specify if you require workload portability across at least 2 cloud providers, as this significantly impacts architectural decisions and technology choices.",
+        "examples": [
+          "Kubernetes compatibility and support",
+          "Open source database offerings",
+          "Standard API implementations",
+          "Container and orchestration support",
+          "Multi-cloud-friendly services",
+          "Workload portability across at least 2 cloud providers",
+          "Containerized applications with Kubernetes-based deployments",
+          "Cloud-agnostic services and abstraction layers"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV005": "Open standards support reduces vendor lock-in (inverted - this is ANTI-gravity)"
+          }
+        },
+        "shortLabel": "Open Standards Support"
+      },
+      {
+        "id": "DPQ_D012",
+        "text": "Does the workload architecture require service limits which can only be met by a provider?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {
+          "F001": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "The workload hits limits only one provider can meet, creating a technology barrier to movement (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "Limits are not constraining placement, which is mere absence of this drag — it does not establish that the workload is positively portable; other factors may still restrict it."
+            }
+          },
+          "F006": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "The workload depends on a specific provider's service capacity ceiling (negative — tied to that provider's service)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "Limits are not constraining to one provider, which is absence of this dependency, not active evidence of service-independence (other dependencies may exist)."
+            }
+          },
+          "F007": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "Hardware-specific limits (extreme memory, specific accelerator scale) mean the workload needs hardware only one provider offers (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No hardware-level constraint, which is absence of this drag, not an active positive (other hardware constraints may exist from other questions)."
+            }
+          }
+        },
+        "context": "Scale requirements may exceed certain providers' capabilities, creating technical constraints that mandate specific provider selection.",
+        "examples": [
+          "Storage capacity limits",
+          "Network throughput requirements",
+          "API rate limits",
+          "Compute instance sizes",
+          "Database connection limits"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV001": "Service limits mandate specific provider to meet performance requirements"
+          }
+        },
+        "shortLabel": "Service Limits"
+      }
+    ],
+    "commercial": [
+      {
+        "id": "DPQ_C001",
+        "text": "Does the workload include licenses which restrict their use to a provider?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {
+          "F001": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "A licence restriction is present, directly obstructing movement (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No licence restriction exists, but the mere absence of this particular commercial barrier does not establish that the workload IS portable — many other factors contribute — so \"no\" is neutral (0), not a positive credit."
+            }
+          },
+          "F003": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "Provider-restricted licences exist, increasing the organisational process burden of operating across providers (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No such restriction exists, but the absence of licence restrictions does not establish that the organisation HAS multicloud maturity — neutral (0)."
+            }
+          },
+          "F006": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "The workload is commercially tied to a specific provider through licensing (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No licence restriction exists, but the absence of licence-based lock-in does not establish that the workload is free of provider-specific dependencies overall — other service/API dependencies may still exist — so \"no\" is neutral (0)."
+            }
+          }
+        },
+        "context": "Licensing constraints may mandate specific provider placement and create absolute dependencies. When answering yes, please specify the provider(s) and license details (e.g., 'AWS: Oracle licenses restricted to AWS').",
+        "examples": [
+          "AWS: Oracle licenses restricted to AWS deployment",
+          "Azure: Microsoft licenses with Azure-only requirements",
+          "GCP: Software vendor agreement limiting deployment to GCP",
+          "Azure: SQL Server licenses tied to Azure; AWS: SAP HANA restricted to AWS"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV002": "License restrictions mandate specific provider to avoid additional licensing costs",
+            "DRV005": "License-based lock-in creates vendor dependency"
+          }
+        },
+        "influencesMigrationComplexity": true,
+        "shortLabel": "Licence Restrictions"
+      },
+      {
+        "id": "DPQ_C002",
+        "text": "Does the workload include licenses which are only supported for BYOL (Bring Your Own License) on a provider?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {
+          "F001": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "A licence that can only be brought (BYOL) to one provider is present, so moving the workload means re-licensing or losing the licence right, directly obstructing movement (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No provider-restricted BYOL term exists, but the absence of this commercial barrier does not establish that the workload is portable, so \"no\" is neutral (0), not a positive credit."
+            }
+          },
+          "F003": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "The org must manage BYOL programme complexity across providers, adding process drag."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No single-provider BYOL restriction is neutral: the absence of this specific constraint does not establish organisational multicloud maturity — it merely removes one drag among many possible process burdens."
+            }
+          },
+          "F006": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "A licence whose BYOL right is certified only on one named provider, or a dedicated-host tenancy with no equivalent on the target, is reliance on a provider-specific capability the target does not offer as it is (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No provider-restricted BYOL term exists; the absence of this dependency does not establish that the workload has no other provider-specific dependencies, so \"no\" is neutral."
+            }
+          },
+          "F007": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "Dedicated-host/processor-specific requirements make the workload harder to move by tying it to specific hardware configurations."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "Neutral: absence of BYOL hardware constraints does not establish hardware portability — other factors (WCQ001, other dependencies) may still impose hardware specifics."
+            }
+          }
+        },
+        "context": "BYOL support varies across providers and can influence cost-effective placement options.",
+        "examples": [
+          "Enterprise software with limited BYOL support",
+          "Legacy licensing agreements",
+          "Vendor-specific licensing models"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV002": "BYOL support enables cost-effective license utilization"
+          }
+        },
+        "shortLabel": "BYOL Restrictions"
+      },
+      {
+        "id": "DPQ_C003",
+        "text": "Do the resources required for the workload align with support offerings which are available on a provider?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {},
+        "context": "Provider support tiers and offerings vary significantly, and specialized support may be required for critical workloads.",
+        "examples": [
+          "Enterprise support agreements",
+          "Dedicated technical account managers",
+          "Premium support response times",
+          "Architecture review services",
+          "24/7 critical support availability"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV003": "Superior support offerings reduce operational risk and improve incident response"
+          }
+        },
+        "shortLabel": "Exclusive Support Offerings"
+      },
+      {
+        "id": "DPQ_C004",
+        "text": "Does the workload include components which qualify for discount programs which a provider offers?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {},
+        "context": "Provider-specific discount programs can create significant cost advantages that influence placement decisions. When answering yes, please specify the provider(s) and discount program details (e.g., 'AWS: Reserved instances with 3-year commitment').",
+        "examples": [
+          "AWS: Reserved instance programs with 40% savings",
+          "Azure: Savings plans for compute workloads",
+          "GCP: Sustained use discounts for long-running VMs",
+          "AWS: Committed use contracts; Azure: Volume licensing agreements"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV002": "Provider-specific discounts create cost advantages for this workload"
+          }
+        },
+        "shortLabel": "Discount Programs"
+      },
+      {
+        "id": "DPQ_C005",
+        "text": "Does the workload include third party solutions which are strategic partners with a provider?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {},
+        "context": "Strategic partnerships can provide commercial advantages including better pricing, integrated support, and co-innovation opportunities.",
+        "examples": [
+          "ISV partnership programs",
+          "Co-selling arrangements",
+          "Integrated marketplace listings",
+          "Joint go-to-market initiatives",
+          "Preferred partner status"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV002": "Strategic partnerships provide cost advantages and integrated support"
+          }
+        },
+        "shortLabel": "Strategic Partner Lock-in"
+      },
+      {
+        "id": "DPQ_C006",
+        "text": "Does a provider offer a stronger SLA or other commercial guarantee for critical components of the workload?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {},
+        "context": "Service level agreements and guarantees directly impact business risk and can justify provider selection for critical workloads.",
+        "examples": [
+          "Higher availability SLAs (99.99% vs 99.9%)",
+          "Financial penalties for SLA breaches",
+          "Performance guarantees",
+          "Data durability guarantees",
+          "Support response time commitments"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV003": "Stronger SLAs reduce business risk and improve reliability guarantees"
+          }
+        },
+        "shortLabel": "Stronger SLA"
+      },
+      {
+        "id": "DPQ_C007",
+        "text": "Does the organization have an existing commercial spend commitment with a provider for services which support the workload components?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {
+          "F003": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "An irrevocable single-provider spend commitment is the primary fact of a FinOps-process drag: without a practice to restructure it, the organisation's commercial process stays wired to one provider (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No irrevocable spend commitment exists; the absence of this barrier does not establish that the organisation has multicloud FinOps practice, so \"no\" is neutral."
+            }
+          }
+        },
+        "context": "Existing commercial commitments create financial incentives to maximize utilization with that provider to avoid waste. When answering yes, please specify the provider(s) and commitment details (e.g., 'AWS: $5M annual commitment with 2 years remaining').",
+        "examples": [
+          "AWS: Enterprise discount agreement with $5M annual commitment",
+          "Azure: Minimum spend commitment of $2M per year",
+          "GCP: Reserved capacity purchases with 3-year term",
+          "AWS: Multi-year contract; Azure: Volume-based pricing tiers"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV002": "Commitment utilization maximizes discount benefits and avoids waste"
+          }
+        },
+        "influencesMigrationComplexity": true,
+        "shortLabel": "Spend Commitment"
+      },
+      {
+        "id": "DPQ_C008",
+        "text": "Does a provider have a pricing model which better aligns to the funding strategy you have for the workload?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {},
+        "context": "Alignment between provider pricing models and organizational funding approaches can significantly impact cost predictability and management. When answering, please specify any cost optimization targets you have (e.g., reduce infrastructure spend by 30% year-over-year) as this influences provider selection and architectural decisions around multi-cloud cost arbitrage.",
+        "examples": [
+          "Consumption-based vs. subscription pricing",
+          "Pay-as-you-go vs. reserved capacity",
+          "Upfront or fixed payments vs. variable pay-as-you-go spend",
+          "Budget predictability requirements",
+          "Cost allocation and chargeback models",
+          "Cost optimization target: Reduce infrastructure spend by 30% year-over-year",
+          "Multi-cloud cost comparison and arbitrage strategies"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV002": "Pricing model alignment improves cost predictability and financial management"
+          }
+        },
+        "shortLabel": "Pricing Model Alignment"
+      }
+    ],
+    "organizational": [
+      {
+        "id": "DPQ_O001",
+        "text": "Does the workload business unit have significant operational experience and skills with a provider?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {
+          "F003": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "The BU's operational processes are locked to one provider, making the organisation less mature for multi-provider operations (negative readiness drag)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "Skills not being concentrated in one provider is the mere absence of this particular process drag — it does not independently establish that the organisation has mature multi-cloud processes (which could be immature for entirely different reasons), so it is neutral, not positive."
+            }
+          },
+          "F004": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "The team's skills are concentrated in one provider, directly reducing multicloud skills (negative readiness drag — the core of what this factor measures)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "Skills are not concentrated in one provider; this removes a drag but does not establish balanced multicloud skills (balanced skills are not linked), so \"no\" is neutral."
+            }
+          },
+          "F008": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "Operational and security skills concentrated in one provider mean the controls are run and evidenced in that provider's control model only, a lack of multicloud controls maturity (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "Skills are not concentrated in one provider; this does not establish that the controls are governed and evidenced equally on every target, so \"no\" is neutral."
+            }
+          }
+        },
+        "context": "Team expertise creates operational efficiency but may limit multi-cloud flexibility. When answering yes, please specify the provider(s) and expertise details (e.g., 'AWS: Team of 15 with AWS certifications and 5 years experience').",
+        "examples": [
+          "AWS: Team with deep AWS expertise, 10 certified solutions architects",
+          "Azure: Azure-certified operations staff with 3+ years experience",
+          "GCP: GCP-specialized development team with Kubernetes expertise",
+          "AWS: 15 engineers with AWS certs; Azure: 5 engineers with Azure certs"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV001": "Team expertise enables performance optimization and faster troubleshooting",
+            "DRV002": "Existing skills reduce retraining costs and accelerate delivery",
+            "DRV003": "Team knowledge of reliability patterns improves operational stability",
+            "DRV005": "Skills create operational lock-in"
+          }
+        },
+        "influencesMigrationComplexity": true,
+        "shortLabel": "Team Skills"
+      },
+      {
+        "id": "DPQ_O002",
+        "text": "Does the workload sit within a business unit whose workloads are scoped to a provider?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {
+          "F003": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "A business unit standardised on one provider has its governance, runbooks, compliance posture and chargeback built around that provider, the organisational process drag this factor measures (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "The business unit is not scoped to one provider; this does not establish that the organisation has multicloud processes and tooling, so \"no\" is neutral."
+            }
+          },
+          "F008": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "A business unit scoped to one provider anchors its security and compliance posture to that provider's IAM, security tooling and evidence, so its controls are written in one provider's vocabulary (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "The business unit is not scoped to one provider; this does not establish that its controls are portable, so \"no\" is neutral."
+            }
+          }
+        },
+        "context": "Organizational boundaries and standardization can constrain provider choice but improve operational efficiency. When answering yes, please specify the provider(s) and organizational details (e.g., 'AWS: Digital banking BU standardized on AWS').",
+        "examples": [
+          "AWS: Business unit standardized on AWS with dedicated cloud platform team",
+          "Azure: Enterprise applications BU using Azure-only governance model",
+          "GCP: Analytics BU with GCP-specific infrastructure",
+          "AWS: Retail BU on AWS; Azure: Corporate IT on Azure"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV002": "Organizational standardization reduces operational costs and complexity",
+            "DRV003": "Shared operational practices improve reliability"
+          }
+        },
+        "shortLabel": "BU Scope Single Provider"
+      },
+      {
+        "id": "DPQ_O003",
+        "text": "Does the workload BU have established best practice accelerators such as reference patterns and reusable code which would be costly or time consuming to recreate in another provider?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {
+          "F001": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "BU-built IaC modules, pipelines and internal libraries wrapping provider APIs are what the workload is built and deployed with, and must be re-authored to move it (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No provider-specific BU accelerators exist; the absence of this barrier does not establish that the workload is portable, so \"no\" is neutral."
+            }
+          },
+          "F003": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "BU accelerators such as provider-native IaC libraries, pipelines and golden paths are tooling that embodies process, and that tooling is wired to one provider (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No provider-specific BU accelerators exist; this does not establish that the organisation has multicloud tooling, so \"no\" is neutral."
+            }
+          },
+          "F008": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "BU accelerators include IaC security baselines, compliance rules and governance policy tooling written for one provider; these control artefacts must be recreated and revalidated on a target (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No provider-specific BU accelerators exist; this does not establish that the controls are portable, so \"no\" is neutral."
+            }
+          }
+        },
+        "context": "Investment in provider-specific tooling and automation creates switching costs but improves efficiency.",
+        "examples": [
+          "Provider-specific Infrastructure as Code",
+          "Custom deployment pipelines",
+          "Reusable service templates"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV002": "Reusable accelerators reduce development costs and time-to-market",
+            "DRV005": "Provider-specific accelerators create switching costs, though open-source tooling (e.g. Terraform) significantly reduces this"
+          }
+        },
+        "influencesMigrationComplexity": true,
+        "shortLabel": "BU Accelerators"
+      },
+      {
+        "id": "DPQ_O004",
+        "text": "Does the workload BU have established governance and compliance controls which would be costly or time consuming to recreate in another provider?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {
+          "F003": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "The BU has invested heavily in provider-specific governance, making the organisation less mature for multi-provider operations (harder to move)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "The BU does NOT have costly-to-recreate governance controls — this is mere absence of a process drag, not an active demonstration of multicloud operational maturity, so it is neutral (0) rather than positive."
+            }
+          },
+          "F006": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "BU governance and compliance controls built from provider-native remediation, event, IAM and evidence services are non-portable compliance tooling and evidence pipelines that must be rebuilt on a target (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No costly-to-recreate BU governance exists; the absence of this dependency does not establish that the workload has no other provider-specific dependencies, so \"no\" is neutral."
+            }
+          },
+          "F008": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "The BU's security/operational mandates are implemented in provider-specific controls, tethering compliance to that vendor and obstructing movement."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No such provider-specific governance investment exists — but this does not establish that controls ARE portable (it only means this particular drag is absent), so it is neutral (0)."
+            }
+          }
+        },
+        "context": "Mature governance frameworks represent significant investment and can favor existing provider relationships.",
+        "examples": [
+          "Provider-specific security controls",
+          "Compliance automation tooling",
+          "Established audit processes"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV002": "Established governance reduces operational costs and avoids recreation expenses",
+            "DRV004": "Mature compliance controls reduce regulatory risk"
+          }
+        },
+        "influencesMigrationComplexity": true,
+        "shortLabel": "BU Governance Controls"
+      },
+      {
+        "id": "DPQ_O005",
+        "text": "Does the workload BU have a cloud foundation (landing zone, networks) on a provider?",
+        "category": "decision_point",
+        "responseType": "yes_no",
+        "affectedFactors": {
+          "F003": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "A landing zone, account hierarchy and shared services on one provider is the organisational foundation this factor names; a second provider would need a parallel foundation (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No single-provider foundation exists; having no single-provider foundation is not the same as having multicloud foundations, so \"no\" is neutral."
+            }
+          },
+          "F008": {
+            "yes": {
+              "impact": "decrease",
+              "rationale": "Security and compliance baselines and evidence chains built into a single-provider foundation tie the controls to that provider's architecture (negative)."
+            },
+            "no": {
+              "impact": "neutral",
+              "rationale": "No single-provider foundation exists; this does not establish that the controls are portable, so \"no\" is neutral."
+            }
+          }
+        },
+        "context": "Foundation infrastructure investments create natural affinity toward existing provider but enable rapid deployment. When answering yes, please specify the provider(s) and foundation details (e.g., 'AWS: Control Tower with 50+ accounts and transit gateway').",
+        "examples": [
+          "AWS: Control Tower landing zone with 50+ accounts and centralized networking",
+          "Azure: Landing zones with hub-spoke network topology",
+          "GCP: Organization hierarchy with shared VPC and centralized logging",
+          "AWS: Production foundation; Azure: Development foundation"
+        ],
+        "providerGravity": {
+          "extracts_provider": true,
+          "affected_drivers": {
+            "DRV002": "Existing foundation infrastructure reduces deployment costs and time-to-market",
+            "DRV003": "Established security and compliance controls improve reliability"
+          }
+        },
+        "influencesMigrationComplexity": true,
+        "shortLabel": "Cloud Foundation"
+      }
+    ]
+  }
+}

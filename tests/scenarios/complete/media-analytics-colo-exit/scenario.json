@@ -1,0 +1,395 @@
+{
+  "workload_context": {
+    "name": "Audience and advertising analytics platform leaving on-prem Hadoop",
+    "description": "A streaming media company's on-premises Hadoop audience and advertising-analytics platform must leave an ageing colocation estate within 12 months. Its streaming platform runs on AWS, but the analytics work is built on advertising-platform data that lands natively in GCP's warehouse, which ad-sales reporting already consumes. The scenario weighs moving the analytics workload to AWS versus GCP as the colocation contract is exited.",
+    "current_provider": "on-premises",
+    "target_platforms": [
+      "aws",
+      "gcp"
+    ],
+    "provider_labels": {
+      "aws": "AWS",
+      "gcp": "GCP",
+      "on-premises": "On-Premises"
+    },
+    "operating_model": "primary_secondary"
+  },
+  "question_responses": [
+    {
+      "question_id": "WCQ001",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ002",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ003",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ004",
+      "answer": true,
+      "workload_answer": "The analytics platform pulls its source data over direct point-to-point connections. The advertising-platform extracts and playback-event feeds are wired into the on-prem Hadoop ingestion tier with hard-coded host and path references and per-source connectors set up in the packaged ETL tool — nothing like a message broker, API gateway or adapter sits in between. Each feed points at a specific source endpoint and credential, so moving the ingestion tier to a cloud target means re-pointing and re-authenticating every connection and re-testing each data path. There are about a dozen feeds, so it is mechanical work repeated across a lot of brittle little connections.",
+      "severity_tier": "Small",
+      "supporting_finding_id": "WCQ004-S1",
+      "supporting_evidence": "1. ANSWER QUOTE AND WHY IT MEETS THE CRITERION:\nThe answer states: \"hard-coded host and path references and per-source connectors set up in the packaged ETL tool ... Each feed points at a specific source endpoint and credential ... moving the ingestion tier to a cloud target means re-pointing and re-authenticating every connection and re-testing each data path. There are about a dozen feeds.\"\nThis describes integration coupling that is purely at the configuration level — hard-coded endpoints (host and path references), per-source credentials, and per-source connectors in an ETL tool. No business logic is described as living in integration infrastructure. The work to migrate is described as mechanical re-pointing and re-authentication, not rebuilding orchestration logic, routing rules, or messaging semantics. This squarely meets the Small tier.\n\n2. RESOLUTION CRITERION QUOTED FROM SEVERITY TEST:\nSmall: \"The answer describes only endpoint URLs, resource identifiers, or SDK configuration as the coupling points — e.g. hard-coded regional API URLs in environment variables, provider-specific resource-identifier formats in config, or reliance on default SDK retry behaviour.\"\n\n3. FINDING MATCH:\nWCQ004-S1: \"Hard-coded service endpoints and provider-specific resource identifiers in configuration: Applications that embed provider-specific service endpoints, resource identifiers, or connection strings directly in code or configuration create a migration friction point that is limited to configuration-level remediation, though the effort grows if these references are scattered across many codebases or compiled into artifacts rather than externalised.\" The answer describes exactly this pattern — hard-coded host/path references and per-source credentials, with ~12 feeds. The finding notes effort grows with scatter, and the answer does mention a dozen feeds and describes the work as \"mechanical work repeated across a lot of brittle little connections,\" but the nature of the coupling remains configuration-level.\n\n4. ORGANISATIONAL KNOWLEDGE: None used.\n\n5. PRODUCT RULE CHECK: The workload is on-premises Hadoop with a packaged ETL tool. The coupling is described purely in terms of hard-coded endpoints and credentials, not provider-proprietary services. No product detail would move the tier — the tier is resolved by the nature of the coupling (configuration-level only, no embedded business logic), not by which specific ETL product is used."
+    },
+    {
+      "question_id": "WCQ005",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ006",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ007",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ008",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ009",
+      "answer": true,
+      "workload_answer": "Ingestion runs on a packaged ETL product the team has no source code for. The vendor sells the same product as a managed cloud edition and lets us export the existing job definitions, so we can take the jobs with us; around 120 of them would need re-validating after the export.",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "WCQ009-M4",
+      "supporting_evidence": "1. The answer states: \"Ingestion runs on a packaged ETL product the team has no source code for. The vendor sells the same product as a managed cloud edition and lets us export the existing job definitions, so we can take the jobs with us; around 120 of them would need re-validating after the export.\" This clearly identifies a closed-source dependency (a packaged ETL product with no source code access) and confirms the vendor offers a managed cloud edition (i.e., available on other providers) plus a usable export mechanism (job definition export). However, re-validation of ~120 jobs is required after export, constituting rebuild/rework effort.\n\n2. The Medium resolution criterion from the Severity Test is: \"The answer identifies closed-source dependencies AND indicates the software is available on other providers (different marketplace, different licensing terms, or vendor-managed deployment) but deployment automation, configuration, or commercial terms must be reworked — or that a usable export exists but requires ETL/mapping work.\" Both conditions are met: closed-source ETL product is identified, a vendor-managed cloud edition exists, a usable export is available, and rework (re-validation of 120 job definitions) is needed.\n\n3. WCQ009-M4 describes enterprise SaaS running on the vendor's own cloud infrastructure — analogous in that the vendor controls the cloud deployment path, though not a perfect match. The answer's scenario (packaged software with a managed cloud edition and exportable job definitions) is closest to the Medium tier overall.\n\n4. No organisational knowledge was used.\n\n5. Large is ruled out because a supported path to other providers exists (managed cloud edition + export). Small is ruled out because the component is tightly coupled to ingestion and requires non-trivial rework (120 job re-validations), not merely a replaceable API integration point."
+    },
+    {
+      "question_id": "WCQ010",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G001",
+      "answer": true,
+      "provider_answers": {
+        "on-premises": "About 300 TB of historical event data currently sits in the ageing on-prem Hadoop cluster, but the estate is being decommissioned at the colocation exit rather than moved. Only around 8 TB of current-quarter aggregated tables will be carried forward to the target; the remaining history is being archived to cold object storage or deleted under existing retention rules and will not migrate with the workload. The retained working set is accessed in periodic batch rather than continuously, so the data that actually follows the workload is modest and tolerant of a one-off transfer."
+      },
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_G001-S1",
+      "supporting_evidence": "The answer states: \"Only around 8 TB of current-quarter aggregated tables will be carried forward to the target; the remaining history is being archived to cold object storage or deleted under existing retention rules and will not migrate with the workload. The retained working set is accessed in periodic batch rather than continuously.\" This directly meets the Small tier resolution criterion: \"The answer names the provider AND describes data volumes under roughly 10 TB, or low-frequency access (batch, periodic), or confirms the workload can tolerate cross-provider latency for its access patterns.\" The answer establishes both qualifying signals: (1) the data that actually migrates is ~8 TB, which is under the ~10 TB threshold, and (2) access is periodic batch rather than continuous. The provider is ON-PREMISES (stated in the platform context and the answer tag). The answer also notes the data \"is modest and tolerant of a one-off transfer,\" further confirming Small. Finding DPQ_G001-S1 applies: datasets under ~10 TB face minor egress costs with free-tier programs reducing transfer barriers. No product detail is needed to resolve this tier; the volume and access frequency are clearly stated and force a single reading. No unestablished product detail could move the tier.",
+      "provider_tiers": [
+        {
+          "provider": "on-premises",
+          "severity_tier": "Small",
+          "is_sufficient": true,
+          "rationale": "Small: data volumes under roughly 10 TB, or low-frequency access (batch, periodic) — quote: \"Only around 8 TB of current-quarter aggregated tables will be carried forward to the target; the remaining history is being archived to cold object storage or deleted under existing retention rules and will not migrate with the workload. The retained working set is accessed in periodic batch rather than continuously\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_G002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G003",
+      "answer": true,
+      "provider_answers": {
+        "gcp": "About 3 TB a day of advertising-platform event and revenue data, the basis of all audience and ad-sales reporting, arrives through the ad platform's first-party data transfer, which delivers hourly and unsampled only into BigQuery. The only route to any other cloud is a third-party connector that delivers sampled data with a 24 to 48 hour delay, which breaks the daily ad-sales pacing reports. Audience segmentation and propensity models are trained and served in BigQuery ML next to that data, so leaving would mean losing the native feed and rebuilding ingestion and models."
+      },
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_G003-L1",
+      "supporting_evidence": "The answer states: \"Audience segmentation and propensity models are trained and served in BigQuery ML next to that data, so leaving would mean losing the native feed and rebuilding ingestion and models.\" This names BigQuery ML (a provider-specific GCP service) and describes non-exportable artefacts — custom-trained audience segmentation and propensity models — that must be rebuilt from scratch on any other provider. This meets the Large resolution criterion: \"The answer names a provider-specific service AND describes non-exportable artefacts locked to it (e.g. custom models trained on the service, workflow definitions in a proprietary DSL, data stored in a proprietary NoSQL model).\" Additionally, the answer notes that the ad platform's first-party data transfer delivers \"hourly and unsampled only into BigQuery,\" reinforcing the exclusive data feed dependency. The answer explicitly states that leaving would require \"rebuilding ingestion and models,\" confirming the from-scratch nature of the migration effort. Finding DPQ_G003-L1 (Proprietary AI/ML Service APIs With Non-Exportable Custom Models) matches: custom-trained AI models on proprietary services are generally non-exportable; migration requires retraining and revalidating every model from scratch. No organisational knowledge was needed to resolve this tier. The PRODUCT RULE is satisfied: BigQuery ML is a named GCP-specific managed service with custom-trained models that are non-portable, forcing the Large tier.",
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "severity_tier": "Large",
+          "is_sufficient": true,
+          "rationale": "Large: names a provider-specific service (BigQuery ML) AND describes non-exportable artefacts locked to it (custom-trained models that must be rebuilt from scratch on any other provider) — quote: \"Audience segmentation and propensity models are trained and served in BigQuery ML next to that data, so leaving would mean losing the native feed and rebuilding ingestion and models.\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_G004",
+      "answer": true,
+      "provider_answers": {
+        "aws": "The analytics platform pulls playback and viewing events from the streaming platform's event stream hosted here, picking them up hourly in batch rather than synchronously. It reads them off a standard object-store drop and a Kafka-protocol topic, so the two workloads are not wired together beyond that feed. Moving the analytics consumer is a matter of re-pointing the stream endpoint and credentials."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: The answer identifies the provider AND describes inter-workload communication over standard protocols (HTTP, gRPC, AMQP) or portable queue/discovery mechanisms, where switching requires endpoint and credential reconfiguration, not architectural change. — quote: \"reads them off a standard object-store drop and a Kafka-protocol topic ... the two workloads are not wired together beyond that feed. Moving the analytics consumer is a matter of re-pointing the stream endpoint and credentials.\""
+        }
+      ],
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_G004-S1",
+      "supporting_evidence": "Entry: AWS\n\nanswer_quote: \"reads them off a standard object-store drop and a Kafka-protocol topic ... the two workloads are not wired together beyond that feed. Moving the analytics consumer is a matter of re-pointing the stream endpoint and credentials.\"\n\nThe provider is identified as AWS via the provider field (rule 1.7/1.8).\n\nCriterion met — Small: The answer identifies the provider AND describes inter-workload communication over standard protocols or portable queue/discovery mechanisms, where switching requires endpoint and credential reconfiguration, not architectural change.\n\n(1) Standard/portable protocols: The response explicitly states the analytics platform reads from \"a standard object-store drop and a Kafka-protocol topic.\" Object-store drops (S3-compatible) and the Kafka protocol are both portable, standard interfaces — not provider-managed proprietary intermediaries. The Kafka protocol in particular is an open protocol usable on any provider. This unambiguously satisfies \"portable queue/discovery mechanisms.\"\n\n(2) Switching requires endpoint/credential reconfiguration, not architectural change: The response states \"Moving the analytics consumer is a matter of re-pointing the stream endpoint and credentials.\" This verbatim satisfies the Small-tier condition that migration is a configuration change, not an architectural one.\n\nThere is no shared managed database, no provider-native identity trust chain, no provider workflow service (ruling out Large), and no provider-managed event bus, service mesh, or provider-native pipeline handoff (ruling out Medium). The communication is explicitly described as hourly batch over standard protocols, not synchronous or provider-specific.\n\nFinding (Severity Test / known findings): DPQ_G004-S1 covers shared message queue services with portable semantics — most analogous here, as the Kafka-protocol topic is a portable messaging interface. The object-store drop also aligns with portable handoff patterns."
+    },
+    {
+      "question_id": "DPQ_G005",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G006",
+      "answer": true,
+      "provider_answers": {
+        "gcp": "The audience and ad-sales reporting this workload produces is consumed here by the ad-sales teams, through Looker dashboards and a set of scheduled BigQuery materialised views that refresh for daily reporting. The dashboards and refresh jobs are wired to BigQuery today, but the view and dashboard definitions are all documented, so moving them would mean re-building those scheduled aggregations and dashboards on the new platform rather than reinventing them."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer names the provider; AND (2) describes consumers using provider-managed services with standard patterns underneath — e.g. a stream with a dozen serverless consumers, event bus subscriptions routing to functions, materialised views refreshing for dashboards, a data catalogue whose governance can be recreated, a compliance evidence chain that can be rebuilt in parallel. — quote: \"scheduled BigQuery materialised views that refresh for daily reporting. The dashboards and refresh jobs are wired to BigQuery today, but the view and dashboard definitions are all documented, so moving them would mean re-building those scheduled aggregations and dashboards on the new platform\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G006-M5",
+      "supporting_evidence": "GCP entry: The response explicitly names GCP (via its provider field, confirmed by references to \"BigQuery\" and \"Looker dashboards\"). It describes: (1) provider-named: GCP is the provider (BigQuery is a GCP-native service); (2) consumers using provider-managed services with standard patterns — specifically \"scheduled BigQuery materialised views that refresh for daily reporting\" and \"Looker dashboards\" consuming this workload's data. These are GCP-native managed services (BigQuery materialised views, Looker) with well-understood patterns that are reproducible on another platform with adaptation effort. The response explicitly states that \"the view and dashboard definitions are all documented, so moving them would mean re-building those scheduled aggregations and dashboards on the new platform\" — confirming that the coupling is real but the patterns are documented and reproducible (not genuinely non-reproducible). This matches the Medium tier description: \"materialised views refreshing for dashboards\" is listed as an example of Medium-level consumers. The Large tier requires consumers using \"provider-proprietary formats, APIs or governance layers that cannot be reproduced.\" The response explicitly says definitions are documented and re-building is feasible, ruling out Large. The Small tier requires a portable protocol or economic-level coupling, which does not apply here — the coupling is through BigQuery-native materialised views, not REST APIs or file exports. The Severity Test (general knowledge) Medium criterion is met: provider named (GCP via BigQuery/Looker), consumers use provider-managed services (BigQuery materialised views, Looker dashboards) with standard reproducible patterns. Finding DPQ_G006-M5 (Materialised views and pre-aggregation layers serving downstream reporting) matches directly."
+    },
+    {
+      "question_id": "DPQ_D001",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D004",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D005",
+      "answer": true,
+      "provider_answers": {
+        "gcp": "The workload's critical domain is large-scale audience and advertising analytics with in-warehouse ML, and that is where this provider is strongest — BigQuery and Vertex AI — and where the analytics team's depth actually is. You could build the same thing on another platform, but it would take real re-engineering and retuning to get there.",
+        "aws": "The general data processing, storage and ETL compute this workload also needs is something this provider does about as well as anyone — there is nothing here that it is uniquely good at for what we need. Any of the big providers would handle this general analytics work at much the same level, and whatever differences exist between them for this kind of work come down to benchmarks, pricing or minor feature distinctions rather than any fundamental capability gap."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer names the provider and a technology domain where it has a recognised lead or where the team has built expertise on it; AND (2) acknowledges that other providers have comparable (if less mature) offerings, so switching is feasible with effort, retuning or reduced capability. — quote: \"The workload's critical domain is large-scale audience and advertising analytics with in-warehouse ML, and that is where this provider is strongest — BigQuery and Vertex AI — and where the analytics team's depth actually is. You could build the same thing on another platform, but it would take real re-engineering and retuning to get there.\""
+        },
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: ALL of: (1) the answer describes a technology domain where all major providers compete at similar maturity, or states that no single provider has a meaningful expertise advantage; AND (2) any differentiation is benchmarks, analyst positioning, pricing or minor features. — quote: \"there is nothing here that it is uniquely good at for what we need. Any of the big providers would handle this general analytics work at much the same level, and whatever differences exist between them for this kind of work come down to benchmarks, pricing or minor feature distinctions rather than any fundamental capability gap.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_D005-M16",
+      "supporting_evidence": "GCP entry — answer_quote: \"The workload's critical domain is large-scale audience and advertising analytics with in-warehouse ML, and that is where this provider is strongest — BigQuery and Vertex AI — and where the analytics team's depth actually is. You could build the same thing on another platform, but it would take real re-engineering and retuning to get there.\"\n\nCriterion_met analysis (Medium): \n(1) Provider is identified via the entry's provider field (GCP). The response names the technology domain (large-scale audience and advertising analytics with in-warehouse ML) and explicitly names GCP services BigQuery and Vertex AI as where GCP is \"strongest,\" and states the analytics team's depth is built on these — satisfying \"names a technology domain where it has a recognised lead or where the team has built expertise on it.\"\n(2) \"You could build the same thing on another platform, but it would take real re-engineering and retuning to get there\" — this explicitly acknowledges other providers can host this workload (comparable offerings exist) but switching requires real effort and retuning, satisfying \"other providers have comparable offerings, so switching is feasible with effort, retuning or reduced capability.\"\nNo Large criterion met: the response does not state the workload depends on something with no equivalent elsewhere; re-engineering feasibility is explicitly acknowledged, which the Severity Test notes does NOT on its own establish Large.\nClosest finding: DPQ_D005-M16 (Reference Architectures Create Knowledge Gravity) — team expertise and design depth on a provider's platform; also DPQ_D005-M25 (SQL dialect/warehouse design) relevant to BigQuery analytics dependency.\n\nAWS entry — answer_quote: \"there is nothing here that it is uniquely good at for what we need. Any of the big providers would handle this general analytics work at much the same level, and whatever differences exist between them for this kind of work come down to benchmarks, pricing or minor feature distinctions rather than any fundamental capability gap.\"\n\nCriterion_met analysis (Small):\n(1) \"Any of the big providers would handle this general analytics work at much the same level\" — directly states all major providers compete at similar maturity for this domain; no single provider has a meaningful advantage.\n(2) \"whatever differences exist ... come down to benchmarks, pricing or minor feature distinctions rather than any fundamental capability gap\" — explicitly matches the Small criterion requirement that any differentiation is benchmarks, pricing or minor features.\nClosest finding: DPQ_D005-S7 (Analyst Positioning and Benchmarks Inform Selection But Do Not Create Lock-In).\n\nOverall: GCP = Medium, AWS = Small. Highest tier = Medium."
+    },
+    {
+      "question_id": "DPQ_D006",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D007",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D008",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D009",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D010",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D011",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D012",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C001",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C004",
+      "answer": true,
+      "provider_answers": {
+        "gcp": "Here the workload picks up automatic sustained-use discounts on long-running compute — no sign-up, no commitment — and the migration proposal adds a one-year spend-based committed-use discount. That commitment is against eligible compute spend across machine families rather than tied to one machine type, and there is no exchange or conversion step; the term is under twelve months.",
+        "aws": "Here the workload qualifies for a one-year Compute Savings Plan, alongside migration funding. The Savings Plan applies automatically across instance families, regions, operating systems and compute services like EC2, Fargate and Lambda, so it is not pinned to a particular configuration; it is not a reservation and there is no exchange or conversion step. It is a moderate commitment with a term under twelve months."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: commitments with some flexibility (convertible, resaleable, or <12 months remaining); OR the cost case depends on automatic usage-based discounts that another provider gives only through commitments — quote: \"workload picks up automatic sustained-use discounts on long-running compute — no sign-up, no commitment — and the migration proposal adds a one-year spend-based committed-use discount. That commitment is against eligible compute spend across machine families rather than tied to one machine type, and there is no exchange or conversion step; the term is under twelve months.\""
+        },
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: commitments with some flexibility (convertible, resaleable, or <12 months remaining) — quote: \"workload qualifies for a one-year Compute Savings Plan ... The Savings Plan applies automatically across instance families, regions, operating systems and compute services like EC2, Fargate and Lambda ... it is not a reservation and there is no exchange or conversion step. It is a moderate commitment with a term under twelve months.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_C004-M4",
+      "supporting_evidence": "GCP entry — The response states: \"workload picks up automatic sustained-use discounts on long-running compute — no sign-up, no commitment — and the migration proposal adds a one-year spend-based committed-use discount. That commitment is against eligible compute spend across machine families rather than tied to one machine type, and there is no exchange or conversion step; the term is under twelve months.\" This meets Medium criterion (1): a commitment with some flexibility — the term is explicitly stated as under 12 months, and Medium criterion (2) is also implicated by the mention of automatic sustained-use discounts (no sign-up, no commitment) alongside a commitment-based discount, indicating the cost case involves automatic usage-based discounts. The response unambiguously places this in Medium: the commitment is under 12 months, flexible (not tied to one machine type), and automatic sustained-use discounts are present. It does not reach Large (no >12 months remaining, no dollar value locked in, no enterprise shortfall penalty). It exceeds Small because there is an active spend-based commitment beyond mere automatic discounts. Finding DPQ_C004-M4 (automatic sustained-usage discounts that other providers deliver only through commitments) and DPQ_C004-M1 (commitment flexibility) are analogous. No required facts beyond the resolution criterion exist per the Severity Test.\n\nAWS entry — The response states: \"workload qualifies for a one-year Compute Savings Plan ... applies automatically across instance families, regions, operating systems and compute services like EC2, Fargate and Lambda ... it is not a reservation and there is no exchange or conversion step. It is a moderate commitment with a term under twelve months.\" This unambiguously meets Medium criterion (1): a commitment with some flexibility — term explicitly under 12 months, not pinned to a particular configuration, flexible across instance families, regions and services. No Large indicators (no >12 months, no dollar lock-in, no enterprise penalty). Exceeds Small because there is an active commitment (Savings Plan). No required facts listed. Finding DPQ_C004-M1 is analogous (commitment flexibility)."
+    },
+    {
+      "question_id": "DPQ_C005",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C006",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C007",
+      "answer": true,
+      "provider_answers": {
+        "gcp": "There is an existing spend commitment here tied to the company's advertising relationship — about $3M a year, with roughly ten months left on the current term. This analytics workload's warehouse and ML spend is earmarked to go against it, so landing here helps draw the remaining commitment down. It is one meaningful chunk of that commitment, not the whole thing.",
+        "aws": "The streaming platform already carries a large commitment here, but the existing streaming workloads burn through all of it regardless of where this analytics workload lands. This workload would be a tiny slice of it, and moving it off would not drop the company under any threshold or leave a shortfall."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names the provider AND ANY ONE of: (1) a shorter remaining term (6–12 months); (2) a moderate dollar value; (3) exchange, refund or resale options available for some or all of the committed capacity. — quote: \"existing spend commitment here tied to the company's advertising relationship — about $3M a year, with roughly ten months left on the current term. This analytics workload's warehouse and ML spend is earmarked to go against it\""
+        },
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: The answer names the provider AND ANY ONE of: (4) other workloads on the provider would consume the commitment regardless of this workload's placement. — quote: \"existing streaming workloads burn through all of it regardless of where this analytics workload lands. This workload would be a tiny slice of it, and moving it off would not drop the company under any threshold or leave a shortfall.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_C007-M4",
+      "supporting_evidence": "GCP ENTRY: answer_quote = \"existing spend commitment here tied to the company's advertising relationship — about $3M a year, with roughly ten months left on the current term. This analytics workload's warehouse and ML spend is earmarked to go against it\". The provider is identified via its entry's provider field (GCP). The response states a remaining term of \"roughly ten months\", which falls squarely in the 6–12 month range (condition 1 of Medium). It also states a dollar value of \"about $3M a year\" (condition 2 of Medium). Either of these alone suffices for Medium. The resolution criterion requires only the provider named AND ANY ONE of the three Medium conditions; both conditions 1 and 2 are met. No Large criterion is met because the response does not indicate the commitment is irrevocable (no mention of non-cancellable, non-convertible, shortfall penalties, or no exit mechanism). No flexibility mechanism is stated either, so no Large exit-mechanism negation is relevant. REQUIRED FACT: provider named — satisfied through the entry's provider field (GCP). Tier: Medium. Finding (Severity Test): Medium resolution criterion met. Finding by analogy: DPQ_C007-M4 (commitment left behind not portable to other providers).\n\nAWS ENTRY: answer_quote = \"existing streaming workloads burn through all of it regardless of where this analytics workload lands. This workload would be a tiny slice of it, and moving it off would not drop the company under any threshold or leave a shortfall.\" The provider is identified via its entry's provider field (AWS). The response explicitly states that other workloads already consume the entire commitment regardless of this workload's placement, and that migration would not push the organization below any threshold — matching Small condition (4). REQUIRED FACT: provider named — satisfied through the entry's provider field (AWS). Tier: Small. Finding by analogy: DPQ_C007-S1 (workload's removal does not materially affect commitment consumption).\n\nOVERALL: GCP = Medium, AWS = Small. Highest tier = Medium. Answer is sufficient."
+    },
+    {
+      "question_id": "DPQ_C008",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O001",
+      "answer": true,
+      "provider_answers": {
+        "gcp": "The analytics BU is about eight engineers who work in the warehouse here day to day, hold BigQuery and Looker certifications, and use the provider's native tooling for their pipelines and reporting. It is a genuine investment in certs and native tooling, but it is spread across the team — no one or two people hold it all — and it is analytics skill that would carry to another platform with a few weeks to a couple of months of retraining.",
+        "aws": "The team's own skills on this provider are light — a couple of engineers have picked some up on adjacent work — and day to day they lean on vendor-neutral tooling like Spark and containers. Putting the workload here would be ordinary upskilling for them, not learning a whole new specialism."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names a provider AND ANY ONE of: (1) certification investment; (2) use of provider-native operational tooling; (3) a hiring pipeline oriented to one provider — AND no deep production troubleshooting dependency or key-person concentration. — quote: \"hold BigQuery and Looker certifications, and use the provider's native tooling for their pipelines and reporting ... no one or two people hold it all\""
+        },
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: ANY ONE of: (1) cross-provider experience within the team; (2) use of vendor-neutral tooling and practices; (3) an established training programme that has successfully upskilled teams before. — quote: \"day to day they lean on vendor-neutral tooling like Spark and containers. Putting the workload here would be ordinary upskilling for them, not learning a whole new specialism.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_O001-M1",
+      "supporting_evidence": "GCP entry: The response states the analytics BU team \"hold BigQuery and Looker certifications, and use the provider's native tooling for their pipelines and reporting.\" BigQuery and Looker certifications are unambiguously GCP-specific certification investment (Medium criterion (1)). Native tooling use for pipelines and reporting also independently meets Medium criterion (2). The response additionally states \"no one or two people hold it all,\" explicitly ruling out key-person concentration, and there is no mention of deep production troubleshooting dependency. This satisfies the Medium condition of certification investment OR native tooling use AND no deep production troubleshooting dependency or key-person concentration. Medium tier is confirmed for GCP.\n\nAWS entry: The response states the team's AWS skills are \"light\" and \"day to day they lean on vendor-neutral tooling like Spark and containers.\" Spark and containers are unambiguously vendor-neutral technologies (Spark runs on any platform; containers/Kubernetes are cross-platform). This unambiguously meets the Small resolution criterion (2): use of vendor-neutral tooling and practices. The response also characterises the transition as \"ordinary upskilling,\" reinforcing the Small tier (not a ground-up rebuild). Small tier is confirmed for AWS.\n\nThe sufficiency criterion requires meeting one tier's resolution criterion — both entries do so. No additional required facts are listed in the Severity Test's sufficiency criterion beyond meeting a tier resolution.\n\nFinding used: DPQ_O001-M1 (certification investment creating sunk-cost bias) for GCP Medium; DPQ_O001-S2 (vendor-neutral skills) for AWS Small."
+    },
+    {
+      "question_id": "DPQ_O002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O004",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O005",
+      "answer": true,
+      "provider_answers": {
+        "aws": "The company's streaming platform already runs on a landing zone here on Control Tower — standard multi-account structure, standard hub-spoke networking — and this analytics workload could drop straight into that existing foundation. It is a working, stock Control Tower setup rather than a heavily built-out one, and there is no comparable cloud foundation standing for the analytics workload on any other target yet."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: EITHER (A) ALL of: (1) the answer names the provider; AND (2) describes a foundation that uses the provider's reference landing zone or managed landing zone service with limited custom guardrails, standard networking, and no complex hybrid connectivity or bespoke compliance frameworks; OR (B) a partial parallel foundation exists on a second provider. — quote: \"already runs on a landing zone here on Control Tower — standard multi-account structure, standard hub-spoke networking — and this analytics workload could drop straight into that existing foundation. It is a working, stock Control Tower setup rather than a heavily built-out one, and there is no comparable cloud foundation standing for the analytics workload on any other target yet.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_O005-M4",
+      "supporting_evidence": "Provider: AWS.\n\nAnswer quote: \"already runs on a landing zone here on Control Tower — standard multi-account structure, standard hub-spoke networking — and this analytics workload could drop straight into that existing foundation. It is a working, stock Control Tower setup rather than a heavily built-out one, and there is no comparable cloud foundation standing for the analytics workload on any other target yet.\"\n\nMeeting Medium criterion (A):\n1. Provider named: The entry's provider field is AWS; AWS Control Tower is an AWS-managed landing zone service.\n2. Reference/managed landing zone with limited customisation: The response explicitly says \"stock Control Tower setup rather than a heavily built-out one\" — this is the provider's reference managed landing zone with limited custom guardrails, directly matching the criterion's description of a reference landing zone pattern without heavy customisation.\n3. Standard networking: \"standard hub-spoke networking\" is stated, with no mention of complex hybrid connectivity (dedicated physical links, transit routing/inspection) or bespoke compliance frameworks.\n4. No comparable foundation on any other target: \"there is no comparable cloud foundation standing for the analytics workload on any other target yet\" — GCP (the only other target platform) has no equivalent foundation, ruling out the Small tier's condition (B) of equivalent foundations on multiple providers.\n\nThe response does NOT describe the maturity indicators required for Large (account counts, years of refinement, custom preventive guardrails, physical hybrid connectivity, compliance evidence chains). The description of a \"stock\" Control Tower setup explicitly rejects heavy customisation, keeping it at Medium rather than Large.\n\nSeverity Test source: Medium resolution criterion (A) — reference/managed landing zone, standard networking, no complex hybrid or bespoke compliance.\nFinding reference: DPQ_O005-M4 (foundation IaC is provider-specific at resource layer) is consistent with the Control Tower/AWS-specific setup described.\n\nNo required facts beyond the resolution criterion conditions are listed in the sufficiency criterion for this question."
+    }
+  ],
+  "question_completion": {
+    "WCQ001": "validated",
+    "WCQ002": "validated",
+    "WCQ003": "validated",
+    "WCQ004": "validated",
+    "WCQ005": "validated",
+    "WCQ006": "validated",
+    "WCQ007": "validated",
+    "WCQ008": "validated",
+    "WCQ009": "validated",
+    "WCQ010": "validated",
+    "DPQ_G001": "validated",
+    "DPQ_G002": "validated",
+    "DPQ_G003": "validated",
+    "DPQ_G004": "validated",
+    "DPQ_G005": "validated",
+    "DPQ_G006": "validated",
+    "DPQ_D001": "validated",
+    "DPQ_D002": "validated",
+    "DPQ_D003": "validated",
+    "DPQ_D004": "validated",
+    "DPQ_D005": "validated",
+    "DPQ_D006": "validated",
+    "DPQ_D007": "validated",
+    "DPQ_D008": "validated",
+    "DPQ_D009": "validated",
+    "DPQ_D010": "validated",
+    "DPQ_D011": "validated",
+    "DPQ_D012": "validated",
+    "DPQ_C001": "validated",
+    "DPQ_C002": "validated",
+    "DPQ_C003": "validated",
+    "DPQ_C004": "validated",
+    "DPQ_C005": "validated",
+    "DPQ_C006": "validated",
+    "DPQ_C007": "validated",
+    "DPQ_C008": "validated",
+    "DPQ_O001": "validated",
+    "DPQ_O002": "validated",
+    "DPQ_O003": "validated",
+    "DPQ_O004": "validated",
+    "DPQ_O005": "validated"
+  },
+  "driver_priorities": {
+    "DRV001": 4,
+    "DRV002": 4,
+    "DRV003": 2,
+    "DRV004": 1,
+    "DRV005": 2
+  }
+}

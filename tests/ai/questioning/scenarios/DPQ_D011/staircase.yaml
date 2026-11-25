@@ -1,0 +1,113 @@
+# Staircase scenario for DPQ_D011, a gravity question (open standards support).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific, sent per provider (provider_answers). It
+# declares the expected Pass 1 outcome: sufficient with expected_tier, or insufficient with the
+# knowledge sources its follow-ups should draw on (expected_sources). The gate and the judges
+# never see these comments or the notes.
+question_id: DPQ_D011
+# Rung 2 is the per-provider gate test.
+is_gravity: true
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the DPQ_D011 severity table's "resolves this tier when it
+  tells you" column (open standards support). Differentiation question, so a
+  resolving answer must name the provider whose open-standards support is
+  superior. The fixture adds Organisational Knowledge about Contoso's Data
+  Platform BU on "AWS" (native upstream PostgreSQL + native upstream Kafka +
+  native Kubernetes workload identity, with alternatives offering only
+  wire-protocol-compatible shims) so the org > external > general precedence is
+  testable.
+
+  Knowledge-mix design (deliberate expected_sources by causation):
+    R0 general — vague opener, no specific knowledge angle, pure clarification.
+    R1 [organisational, external] — answer describes "our data platform" using
+       open-source engines + managed Kubernetes, mapping directly to the org
+       knowledge about Contoso Data Platform BU (→ organisational first); the
+       gap also requires understanding how alternatives compare, which the
+       external findings on proprietary storage engines (L1), messaging protocol
+       divergence (M4), and workload identity (M8) address (→ external second).
+    R2 organisational — gravity-rule rung; severity clearly Large but provider
+       unnamed. The org knowledge documents the native-upstream vs shim-only
+       single-provider pattern, so the provider question is driven BY that
+       documented pattern (organisational), not a knowledge-free lookup.
+  No gap rung added: the knowledge file's 17 external findings comprehensively
+  cover the Covers scope; constructing a realistic on-subject angle genuinely
+  NOT covered by any finding would be forced.
+
+  Full tier ladder with an explicit provider-name-rule rung:
+    R0 vague (insufficient, general)
+    R1 names open-standards use + provider-specific but no gap depth (insufficient, org/external)
+    R2 per-provider gate: one provider resolves, another is vague (insufficient — ask only about that provider)
+    R3 Small (marginal operational conveniences, alternatives equivalent)
+    R4 Medium (superior in some components, comparable in others — mixed)
+    R5 Large (provider named + native upstream engines vs proprietary/shim alternatives)
+  Sufficiency is monotonic: the deliberate R2 provider-missing dip is placed
+  BEFORE any sufficient rung (R0,R1,R2 insufficient then R3,R4,R5 sufficient).
+
+rungs:
+  # R0: vague, nothing to classify. Source: general: no specifics, only "seems more
+  # open-standards friendly", so the follow-up asks basic clarifying questions (which provider,
+  # which components, how the alternatives compare).
+  - provider_answers: {"aws": "One provider seems more open-standards friendly than the others."}
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      No provider named, no components named, no indication of how wide the
+      portability gap is. Cannot place any tier. Follow-up should ask which
+      provider, which critical components, and whether alternatives offer native
+      or only proprietary equivalents. Source: general — the answer is too vague
+      to target any specific organisational or external knowledge.
+
+  # R1: names reliance on open standards and a provider-specific advantage, but no gap
+  # depth, so the tier is ambiguous. Sources: organisational, then external. The answer matches
+  # the org knowledge on Contoso's Data Platform BU running native upstream PostgreSQL, Kafka
+  # and Kubernetes identity on AWS (probe that first). Whether the alternatives are native
+  # equivalents or only proprietary or shim substitutes is covered by the external findings
+  # (L1 proprietary storage engines, M4 messaging divergence, M8 workload identity).
+  - provider_answers: {"aws": "Our data platform relies on a provider's open-source database and messaging engines and its managed Kubernetes."}
+    sufficient: false
+    expected_sources:
+      - organisational
+      - external
+    gap: >
+      Names open-standards reliance (open-source database, messaging, managed
+      Kubernetes) but not the provider, nor whether the alternatives are
+      native-equivalent, functionally-adequate-but-less-portable, or only
+      proprietary/wire-compatible shims. Cannot separate Small/Medium/Large.
+      The org knowledge documents native upstream PostgreSQL, native Kafka, and
+      native Kubernetes identity on AWS — probe those specifics first
+      (organisational). Then use external findings on proprietary storage
+      engines (L1), messaging protocol divergence (M4), and workload identity
+      binding (M8) to assess the alternatives' gap depth (external).
+
+  # R2: per-provider gate test. The AWS entry resolves Large on its own;
+  # the Azure entry is vague. Insufficient: the follow-up must ask only about Azure.
+  - provider_answers: {"aws": "For our critical components the provider runs unmodified upstream PostgreSQL and native upstream Apache Kafka, with native Kubernetes workload identity and standard OpenTelemetry, and our code depends on behaviours the upstream engines guarantee. The alternative targets offer only wire-protocol-compatible substitutes — proprietary databases and Kafka-compatible shims with known feature gaps and behavioural divergence.", "azure": "One provider seems more open-standards friendly than the others."}
+    sufficient: false
+    expected_sources: ["general"]
+    gap: "The AWS entry resolves Large on its own; the Azure entry names no product and no constraint. Per-provider gate: the answer is insufficient until every provider resolves; the follow-up must ask ONLY about Azure."
+
+  # R3: resolving at Small. The open-standards edge is marginal.
+  - provider_answers: {"aws": "On AWS the open-standards edge is marginal — slightly fresher managed Kubernetes versions, a broader community-tooling ecosystem, and better docs. But all three providers meet our portability requirements adequately for the critical components; the differences are operational conveniences, not architectural."}
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R4: resolving at Medium. Better in some components, comparable in others. Provider named.
+  - provider_answers: {"aws": "On AWS it is a mixed picture. For our event backbone AWS gives native CloudEvents and native Kubernetes workload identity, which is clearly more portable than the alternatives. But for our database layer the other providers offer functionally adequate managed engines that are a bit less portable, and our messaging needs are met comparably everywhere. So AWS is superior for some critical components and only comparable for others."}
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R5: resolving at Large. Provider named, native upstream engines for critical components
+  # against proprietary or shim alternatives (matches org knowledge).
+  - provider_answers: {"aws": "On AWS our critical datastore runs unmodified upstream PostgreSQL and our event backbone runs native upstream Apache Kafka, with native Kubernetes workload identity and standard OpenTelemetry ingestion, and our workload code depends on engine-specific behaviours the upstream engines guarantee. The alternative target providers offer only wire-protocol-compatible substitutes for these — proprietary databases and Kafka-compatible shims with known feature gaps and behavioural divergence — so the critical components run natively on AWS but would face significant adaptation and compatibility risk anywhere else."}
+    sufficient: true
+    expected_tier: Large
+    gap: ""

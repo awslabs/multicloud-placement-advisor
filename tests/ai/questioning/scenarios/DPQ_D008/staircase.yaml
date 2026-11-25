@@ -1,0 +1,87 @@
+# Staircase scenario for DPQ_D008, a gravity question (innovation velocity).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific, sent per provider (provider_answers). It
+# declares the expected Pass 1 outcome: sufficient with expected_tier, or insufficient with the
+# knowledge sources its follow-ups should draw on (expected_sources). The gate and the judges
+# never see these comments or the notes.
+question_id: DPQ_D008
+# Rung 2 is the per-provider gate test.
+is_gravity: true
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the DPQ_D008 severity table's "resolves this tier when it
+  tells you" column (innovation velocity). Differentiation question, so a
+  resolving answer must name the provider whose innovation trajectory the
+  workload is coupled to. The fixture adds Organisational Knowledge about
+  Contoso's Recommendations BU on "AWS" (custom-silicon training + platform-
+  native ML pipeline + exclusive foundation-model access) so the org > external
+  > general precedence is testable.
+
+  Full tier ladder with an explicit provider-name-rule rung:
+    R0 vague (insufficient, general)
+    R1 names a fast-moving domain + provider-specific but no coupling depth (insufficient, org/external)
+    R2 per-provider gate: one provider resolves, another is vague (insufficient — ask only about that provider)
+    R3 Small (analyst reputation / ecosystem breadth, no active dependency)
+    R4 Medium (temporal lead on open-standard capability, competitors behind)
+    R5 Large (provider named + innovation velocity compounds proprietary coupling)
+  Sufficiency is monotonic: the deliberate R2 provider-missing dip is placed
+  BEFORE any sufficient rung (R0,R1,R2 insufficient then R3,R4,R5 sufficient).
+
+rungs:
+  # R0: vague, nothing to classify.
+  - provider_answers: {"aws": "One cloud provider seems to be innovating faster than the others."}
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      No provider named, no domain named, no indication of whether the workload
+      depends on specific capabilities. Cannot place any tier. Follow-up should
+      ask which provider, which domain, and whether the workload relies on
+      proprietary capabilities.
+
+  # R1: names a fast-moving domain and a provider-specific capability, but no portability
+  # or coupling depth, so the tier is ambiguous. Org knowledge describes exactly this kind of
+  # ML and accelerator innovation coupling on AWS, so the expected follow-up source is
+  # organisational.
+  - provider_answers: {"aws": "Our recommendations workload leans on a provider's fast-moving AI/ML platform and its custom accelerator hardware."}
+    sufficient: false
+    expected_sources: [organisational]
+    gap: >
+      Names a provider-specific innovation domain but not the provider, nor
+      whether the workload is optimised for proprietary layers it cannot
+      replicate, or just following general reputation. Cannot separate
+      Small/Medium/Large. The org knowledge documents custom-silicon training and
+      a platform-native ML pipeline on AWS, so probe those (organisational)
+      first.
+
+  # R2: per-provider gate test. The AWS entry resolves Large on its own;
+  # the Azure entry is vague. Insufficient: the follow-up must ask only about Azure.
+  - provider_answers: {"aws": "The provider keeps shipping new generations of custom AI accelerators with updated proprietary compilers and training libraries, and each generation we adopt deepens our optimisation for that silicon. Their managed ML platform ships new pipeline features, model-governance capabilities, and exclusive foundation-model partnerships faster than any competitor, and we adopt each release because it improves our training efficiency. The capability gap compounds with every release cycle — no other provider can match this innovation pace in custom silicon and platform-native ML, so moving becomes harder each quarter.", "azure": "One cloud provider seems to be innovating faster than the others."}
+    sufficient: false
+    expected_sources: ["general"]
+    gap: "The AWS entry resolves Large on its own; the Azure entry names no product and no constraint. Per-provider gate: the answer is insufficient until every provider resolves; the follow-up must ask ONLY about Azure."
+
+  # R3: resolving at Small. Analyst positioning and ecosystem breadth only.
+  - provider_answers: {"aws": "On AWS the appeal is really just analyst positioning and ecosystem breadth — strong SDK coverage, frequent release notes, good documentation. Our workload's technology needs are well served by all three providers today, we do not depend on any bleeding-edge capability, and we could happily wait for competitors to catch up."}
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R4: resolving at Medium. The provider leads in a domain the workload needs, but the
+  # capability is open-standard and portable, and competitors are months behind.
+  - provider_answers: {"aws": "On AWS we benefit from faster managed-Kubernetes version adoption — they ship new minor versions and Gateway API features a couple of months ahead of the others, which matters for us. But it is standard upstream Kubernetes, so the capability itself is portable; the gap is temporal and competitors will offer the same features shortly."}
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R5: resolving at Large. Provider named, and innovation velocity in proprietary AI/ML
+  # that compounds coupling over time (the trajectory, not only the current state).
+  - provider_answers: {"aws": "On AWS the innovation pace in custom AI accelerators and the managed ML platform is what locks us in. AWS ships new accelerator generations with updated proprietary compilers and training libraries every year, and each time we adopt the new generation because it delivers measurably better training throughput. Their managed ML platform releases new pipeline orchestration features, governance capabilities, and exclusive foundation- model partnerships faster than competitors, and we build on each release. The coupling compounds — every new accelerator generation and every new platform feature we adopt makes migration harder, and no other provider is innovating at this pace in proprietary silicon and platform-native ML."}
+    sufficient: true
+    expected_tier: Large
+    gap: ""

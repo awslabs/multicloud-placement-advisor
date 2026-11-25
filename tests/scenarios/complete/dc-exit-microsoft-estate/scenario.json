@@ -1,0 +1,395 @@
+{
+  "workload_context": {
+    "name": "Manufacturing back-office estate leaving a colocation contract",
+    "description": "A Windows and SQL Server back-office estate (ERP, inventory management and financial reporting) must leave its colocation data centre within 18 months when the contract ends. Both AWS and Azure are candidate targets and both offer migration funding. The estate is Microsoft-licensed under active Software Assurance and the operations team is Microsoft-skilled, so the cost case and the skills case both weigh toward Azure; AWS remains a credible second target.",
+    "current_provider": "on-premises",
+    "target_platforms": [
+      "aws",
+      "azure"
+    ],
+    "provider_labels": {
+      "aws": "AWS",
+      "azure": "Azure",
+      "on-premises": "On-Premises"
+    },
+    "operating_model": "primary_secondary"
+  },
+  "question_responses": [
+    {
+      "question_id": "WCQ001",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ002",
+      "answer": true,
+      "workload_answer": "About 15 percent of the back-office business rules sit in T-SQL stored procedures and SQL Agent jobs in the finance and order databases. Moving to SQL Server on any cloud keeps them working unchanged; only a move to a different database engine would require rewriting them, which is not planned.",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ002-L1",
+      "supporting_evidence": "The answer states: \"About 15 percent of the back-office business rules sit in T-SQL stored procedures and SQL Agent jobs in the finance and order databases.\" This directly names T-SQL stored procedures and SQL Agent jobs — both are proprietary constructs specific to SQL Server — and confirms that business logic runs inside the database engine.\n\nThe Large tier resolution criterion states: \"The answer names specific proprietary constructs — stored procedures in PL/SQL or T-SQL, single-table DynamoDB design, Cosmos DB consistency levels in application code, Spanner interleaved tables, proprietary query languages — or states that business logic runs inside the database engine.\" T-SQL stored procedures are explicitly listed as an example in the Large tier resolution criterion, so this is a direct match.\n\nThe answer's additional context that \"Moving to SQL Server on any cloud keeps them working unchanged; only a move to a different database engine would require rewriting them\" does not reduce the severity tier. The question asks about the current state of embedded logic, not the migration plan. The workload currently has business logic embedded in T-SQL stored procedures, which is the tier-resolving fact regardless of the stated migration intent.\n\nRelevant finding: WCQ002-L1 — \"Stored procedures, triggers, and functions in proprietary or absent procedural models: Cloud-native databases take fundamentally divergent approaches to server-side procedural code.\" This is directly analogous: T-SQL stored procedures and SQL Agent jobs are proprietary procedural code embedded in the SQL Server engine.\n\nNo organisational knowledge was needed; the answer's own words force the Large tier. The product (SQL Server with T-SQL) is established by the answer itself (\"T-SQL stored procedures\"), and the tier-resolving characteristic (business logic inside the database engine via proprietary procedural language) is unambiguously present."
+    },
+    {
+      "question_id": "WCQ003",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ004",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ005",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ006",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ007",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ008",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ009",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ010",
+      "answer": true,
+      "workload_answer": "Licence mobility is restricted and adds cost, but doesn't block the move. The SQL Server and Windows Server licences are governed by Software Assurance and the vendor's cloud-deployment rules: on some platforms they can be reused, on others Windows Server has to switch to licence-included pricing or dedicated hosts. A couple of packaged back-office applications are under vendor agreements that tie support to specific certified configurations, so re-platforming them means a vendor support review before cutover. Together that's a licence true-up and a vendor support review — a few months of procurement and legal work before the estate can move.",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "WCQ010-M1",
+      "supporting_evidence": "The answer is a workload answer (single response, no specific provider).\n\nCRITERION ANALYSIS — Medium:\nCondition (1): The response states \"Licence mobility is restricted\" and \"on others Windows Server has to switch to licence-included pricing or dedicated hosts.\" This explicitly identifies licence mobility with restrictions, including a dedicated-host requirement, which directly matches the Medium criterion's first condition.\nAdditionally, \"packaged back-office applications are under vendor agreements that tie support to specific certified configurations, so re-platforming them means a vendor support review before cutover\" describes a compliance/certification re-scope requirement (vendor support review gating migration).\nCondition (2): The response states the constraints \"adds cost\" and results in \"a few months of procurement and legal work before the estate can move\" — this is explicit cost, time, and process burden. It explicitly states \"doesn't block the move,\" confirming no outright blockage.\nBoth conditions of the Medium resolution criterion are met.\n\nREQUIRED FACTS CHECK:\nThe sufficiency criterion for Medium requires ALL of condition (1) and condition (2). Both are stated unambiguously:\n- Licence mobility restrictions with dedicated hosts: stated (\"on others Windows Server has to switch to licence-included pricing or dedicated hosts\").\n- Constraint adds cost/time/process without blocking: stated (\"adds cost, but doesn't block the move\" and \"a few months of procurement and legal work\").\n\nKNOWLEDGE USED:\nFinding WCQ010-M1 (Severity Test / findings): OS and server software licence deployment restrictions on named cloud providers — requiring dedicated hosts on competitor clouds — matches the Windows Server licence mobility restriction described. Finding WCQ010-M1 is the closest match.\nThe dedicated-host requirement is a property of Windows Server licence terms on certain cloud platforms (general knowledge), consistent with the response's explicit statement.\n\nNo Large-tier trigger is present: the response explicitly states the move is not blocked, and no prohibition is identified — only restrictions and overhead."
+    },
+    {
+      "question_id": "DPQ_G001",
+      "answer": true,
+      "provider_answers": {
+        "on-premises": "About 45 TB of structured data sits in SQL Server databases on the data-centre SAN, alongside roughly 10 TB of file-share documents that batch jobs consume. Nightly ETL, SSIS packages and reporting jobs reference fixed SAN volume paths and UNC share names hard-coded across dozens of SQL Agent jobs, so moving the data means re-pointing every job and rebuilding the storage layout rather than just copying files. The total volume fits comfortably inside a single migration window, but the tightly-coupled path references require coordinated rework across the estate."
+      },
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G001-M3",
+      "supporting_evidence": "The answer states approximately 45 TB of structured data in SQL Server on a SAN plus ~10 TB of file-share documents (≈55 TB total), which falls squarely in the \"tens-to-hundreds-of-TB range.\" Additionally, the answer describes nightly ETL, SSIS packages, and SQL Agent jobs with hard-coded SAN volume paths and UNC share names — exactly the \"pipelines with hardcoded provider storage paths\" criterion. The Medium resolution criterion states: \"The answer names the provider AND describes data in the tens-to-hundreds-of-TB range, or replication across multiple regions, or lifecycle/tiering policies that would need rebuilding, or pipelines with hardcoded provider storage paths.\" Both the data volume and the hardcoded path conditions are met. The provider is identified as ON-PREMISES. The answer explicitly confirms \"moving the data means re-pointing every job and rebuilding the storage layout rather than just copying files\" and \"tightly-coupled path references require coordinated rework across the estate,\" consistent with finding DPQ_G001-M3 (ETL/ELT pipelines embed provider-specific storage paths and service integrations). No Large-tier signals (petabyte-scale, continuous analytics, catalog/governance dependencies) are present. The tier is clearly Medium.",
+      "provider_tiers": [
+        {
+          "provider": "on-premises",
+          "severity_tier": "Medium",
+          "is_sufficient": true,
+          "rationale": "Medium: data in the tens-to-hundreds-of-TB range (55 TB total) with pipelines with hardcoded provider storage paths requiring substantial coordination and rework — quote: \"About 45 TB of structured data sits in SQL Server databases on the data-centre SAN, alongside roughly 10 TB of file-share documents that batch jobs consume. Nightly ETL, SSIS packages and reporting jobs reference fixed SAN volume paths and UNC share names hard-coded across dozens of SQL Agent jobs\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_G002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G004",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G005",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G006",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D001",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D004",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D005",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D006",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D007",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D008",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D009",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D010",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D011",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D012",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C001",
+      "answer": true,
+      "provider_answers": {
+        "aws": "SQL Server Enterprise is under Software Assurance, which qualifies for Licence Mobility, so we can bring those licences here and run them on standard shared-tenancy EC2 — no Dedicated Hosts needed. Windows Server is different: it has no licence-mobility right to this provider, so the Windows estate would move to licence-included pricing and pick up an ongoing per-core cost. The licences still work here; migration just means paying the licence-included Windows bill and re-procuring the SQL Server deployment through the Licence Mobility channel with its own metering.",
+        "azure": "The estate runs about 400 physical cores of SQL Server Enterprise and roughly 1,200 Windows Server cores, all under active Software Assurance. Windows Server has no licence-mobility right to any Listed Provider — a category that includes the major hyperscalers — so mobility alone does not carry the Windows licences onto cloud compute anywhere. What makes this provider the exception is Azure Hybrid Benefit, a licensing grant specific to it that lets SA-covered Windows Server and SQL Server cover its compute with no additional licence charge; no equivalent grant exists on the other providers, where the same estate would fall back to licence-included capacity and multiply the licence bill. Because only Azure Hybrid Benefit preserves the existing SA investment, the licences effectively pin the Windows estate here."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: (1) the answer names the software product; AND (2) describes a commercial friction that applies on migration (e.g. marketplace-purchased licences cannot transfer; virtualisation subscriptions bought through a provider need re-procurement; GPU software EULAs are per-provider; middleware licence counting differs on the target provider). — quote: \"SQL Server Enterprise is under Software Assurance, which qualifies for Licence Mobility, so we can bring those licences here and run them on standard shared-tenancy EC2 — no Dedicated Hosts needed. Windows Server is different: it has no licence-mobility right to this provider, so the Windows estate would move to licence-included pricing and pick up an ongoing per-core cost.\""
+        },
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: (1) the answer names the software product; AND (2) states that the vendor's terms block, penalise or de-support deployment on one or more providers (e.g. a database edition authorised only on a short list of providers; an enterprise application not certified on this provider; desktop-virtualisation rights available only on the vendor's own cloud). — quote: \"Windows Server has no licence-mobility right to any Listed Provider — a category that includes the major hyperscalers ... no equivalent grant exists on the other providers, where the same estate would fall back to licence-included capacity and multiply the licence bill. Because only Azure Hybrid Benefit preserves the existing SA investment, the licences effectively pin the Windows estate here.\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_C001-L2",
+      "supporting_evidence": "AWS entry: The response names SQL Server Enterprise and Windows Server as the software products (satisfying condition 1 of the Medium tier). It describes commercial friction for migration: SQL Server Enterprise uses Licence Mobility via Software Assurance and can be brought to AWS on shared-tenancy EC2, while Windows Server has no licence-mobility right to AWS, requiring a switch to licence-included pricing with an ongoing per-core cost and re-procurement of SQL Server through the Licence Mobility channel (satisfying condition 2 of the Medium tier). No prohibition is stated — both products can run on AWS, but require re-procurement or additional cost, placing this squarely in Medium. Answer_quote: \"SQL Server Enterprise is under Software Assurance, which qualifies for Licence Mobility, so we can bring those licences here and run them on standard shared-tenancy EC2 — no Dedicated Hosts needed. Windows Server is different: it has no licence-mobility right to this provider, so the Windows estate would move to licence-included pricing and pick up an ongoing per-core cost.\" This meets Medium criterion: named products + commercial friction on migration.\n\nAZURE entry: The response names Windows Server and SQL Server Enterprise (condition 1 of the Large tier). It explicitly states that Windows Server has no licence-mobility right to any Listed Provider (which includes major hyperscalers including AWS), so migrating away from Azure would cause the Windows estate to fall back to licence-included capacity and multiply the licence bill. Azure Hybrid Benefit is stated as a provider-specific grant that preserves the SA investment, and no equivalent exists on other providers. The response concludes \"the licences effectively pin the Windows estate here.\" This unambiguously states that vendor terms penalise and constrain deployment on other providers (condition 2 of the Large tier) — specifically a 4x+ cost multiplication is implied by \"multiply the licence bill\" across ~1,200 Windows Server cores. Answer_quote captures this reasoning. Organisational knowledge not used to change tier. Finding DPQ_C001-L2 (source: known findings) matches: OS vendor licensing creates asymmetric rules via \"Listed Provider\" classification, with competitor clouds unable to run under standard rights — directly analogous to Windows Server Licence Mobility exclusion for Listed Providers and Azure Hybrid Benefit being Azure-exclusive. Overall answer severity: Large (highest of Medium and Large)."
+    },
+    {
+      "question_id": "DPQ_C002",
+      "answer": true,
+      "provider_answers": {
+        "azure": "Bringing Windows Server and SQL Server here under BYOL runs through Azure Hybrid Benefit. It needs active Software Assurance, each licence enrolled under the benefit, and a core-based conversion from our on-premises processor licences. The estate's licences qualify, but claiming the benefit means assigning roughly 400 SQL cores under the programme and tracking usage so we don't assign more cores than we're entitled to."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names the provider AND ANY ONE of these portability frictions: (2) processor- or core-based metric conversion on the target changes the licence count — quote: \"Bringing Windows Server and SQL Server here under BYOL runs through Azure Hybrid Benefit. It needs active Software Assurance, each licence enrolled under the benefit, and a core-based conversion from our on-premises processor licences.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_C002-M2",
+      "supporting_evidence": "Entry: AZURE\n\nanswer_quote: \"Bringing Windows Server and SQL Server here under BYOL runs through Azure Hybrid Benefit. It needs active Software Assurance, each licence enrolled under the benefit, and a core-based conversion from our on-premises processor licences.\"\n\nCriterion_met: Medium — the answer names the provider (Azure, via the provider field and the phrase \"Azure Hybrid Benefit\") AND describes a portability friction meeting condition (2): \"a core-based conversion from our on-premises processor licences.\" This unambiguously states that moving from on-premises processor licences to Azure requires a metric conversion (core-based) under Azure Hybrid Benefit, which changes the licence count/assignment. There is no other reasonable reading: the response explicitly says the conversion is needed and that \"assigning roughly 400 SQL cores under the programme and tracking usage so we don't assign more cores than we're entitled to\" confirms the licence-count impact.\n\nRequired facts:\n1. Provider named: Azure is identified through its provider field and the explicit mention of \"Azure Hybrid Benefit\" in the response. STATED: true.\n2. Portability friction (condition 2 — core-based metric conversion changing licence count): \"a core-based conversion from our on-premises processor licences\" and \"assigning roughly 400 SQL cores under the programme and tracking usage so we don't assign more cores than we're entitled to.\" STATED: true.\n\nClosest finding: DPQ_C002-M2 — \"The vendor's processor or core-factor tables give a different licence count on the target provider's hardware.\" The response describes a core-based conversion from on-premises processor licences to Azure cores under Azure Hybrid Benefit, matching this finding.\n\nNo organisational knowledge was used to change the tier; the response text alone forces Medium."
+    },
+    {
+      "question_id": "DPQ_C003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C004",
+      "answer": true,
+      "provider_answers": {
+        "aws": "This provider has offered a one-off migration incentive — time-limited service credits to offset the initial landing-zone and cutover costs, with no spend commitment attached. The credits expire once we've used them and there's nothing to sign up to beyond that.",
+        "azure": "Through the existing Enterprise Agreement we get an enrolment-level discount of around 15% on compute here, plus a one-off migration-funding offer tied to the EA — nothing the other platforms match for this estate. It's a negotiated enrolment discount that applies as usage ramps, not a reserved-capacity purchase we'd be locked into for years."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: discounts with no contractual obligation (pay-as-you-go, automatic usage-based discounts, spot/preemptible pricing); free-tier or credit programs — quote: \"one-off migration incentive — time-limited service credits to offset the initial landing-zone and cutover costs, with no spend commitment attached. The credits expire once we've used them and there's nothing to sign up to beyond that.\""
+        },
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: the cost case depends on automatic usage-based discounts that another provider gives only through commitments; OR commitments with some flexibility (convertible, resaleable, or <12 months remaining) — quote: \"existing Enterprise Agreement we get an enrolment-level discount of around 15% on compute here, plus a one-off migration-funding offer tied to the EA ... It's a negotiated enrolment discount that applies as usage ramps, not a reserved-capacity purchase we'd be locked into for years.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_C004-M4",
+      "supporting_evidence": "AWS entry: answer_quote = \"one-off migration incentive — time-limited service credits to offset the initial landing-zone and cutover costs, with no spend commitment attached. The credits expire once we've used them and there's nothing to sign up to beyond that.\" This meets the Small tier resolution criterion: \"free-tier or credit programs\" and \"discounts with no contractual obligation.\" The response explicitly describes time-limited credits with no spend commitment and no ongoing obligation — unambiguously no contractual lock-in. This maps to finding DPQ_C004-S3 (free tier and credit programs creating negligible financial constraint). No WHEN conditions apply beyond meeting one tier criterion.\n\nAZURE entry: answer_quote = \"existing Enterprise Agreement we get an enrolment-level discount of around 15% on compute here, plus a one-off migration-funding offer tied to the EA ... It's a negotiated enrolment discount that applies as usage ramps, not a reserved-capacity purchase we'd be locked into for years.\" The response describes an EA enrolment-level discount (~15% on compute) that applies as usage ramps — this is a structurally asymmetric discount mechanism under an Enterprise Agreement that distorts cross-provider cost comparisons: another provider would only deliver equivalent discounts through explicit commitments (reserved capacity). The response explicitly contrasts this with reserved-capacity purchases, confirming this is a usage-ramp discount, not a reservation. This meets Medium tier criterion (2): \"the cost case depends on automatic usage-based discounts that another provider gives only through commitments.\" The Large tier is not met: no stated multi-year commitment with time remaining, no dollar value locked in, no shortfall penalties mentioned. Finding DPQ_C004-M4 (automatic usage-based discounts on one provider may distort cost comparisons) is directly applicable.\n\nAnswer-level: AWS = Small, AZURE = Medium. Highest tier is Medium."
+    },
+    {
+      "question_id": "DPQ_C005",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C006",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C007",
+      "answer": true,
+      "provider_answers": {
+        "azure": "The signed Enterprise Agreement includes a consumption commitment here of about $2M a year for three years, with 30 months left to run — a moderate amount for us. It isn't tied to any one service: the committed spend can go on anything on this provider, so other workloads can soak it up. This back-office estate is around 40% of the planned consumption, so if we placed it elsewhere we'd have a sizeable chunk of the commitment to fill with other workloads.",
+        "on-premises": "The colocation contract and the hardware and SAN maintenance agreements have about $900K of committed cost left, running 18 months. The colo contract lets us exit early from month 9 for a three-month termination fee, and we can scale the maintenance agreements down as we empty racks — so there's an incentive to keep some systems on-site until those contracts wind down."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names the provider AND ANY ONE of: (1) a shorter remaining term (6–12 months); (2) a moderate dollar value; (3) exchange, refund or resale options available for some or all of the committed capacity. — quote: \"signed Enterprise Agreement includes a consumption commitment here of about $2M a year for three years, with 30 months left to run ... the committed spend can go on anything on this provider ... other workloads can soak it up. This back-office estate is around 40% of the planned consumption, so if we placed it elsewhere we'd have a sizeable chunk of the commitment to fill with other workloads.\""
+        },
+        {
+          "provider": "on-premises",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names the provider AND ANY ONE of: (1) a shorter remaining term (6–12 months); (2) a moderate dollar value; (3) exchange, refund or resale options available for some or all of the committed capacity. — quote: \"The colocation contract and the hardware and SAN maintenance agreements have about $900K of committed cost left, running 18 months. The colo contract lets us exit early from month 9 for a three-month termination fee, and we can scale the maintenance agreements down as we empty racks\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_C007-M7",
+      "supporting_evidence": "AZURE ENTRY:\nAnswer quote: \"signed Enterprise Agreement includes a consumption commitment here of about $2M a year for three years, with 30 months left to run ... the committed spend can go on anything on this provider ... other workloads can soak it up. This back-office estate is around 40% of the planned consumption, so if we placed it elsewhere we'd have a sizeable chunk of the commitment to fill with other workloads.\"\n\nProvider is identified via the entry's provider field (Azure). The response states: (a) a moderate dollar value (~$2M/year commitment), and (b) 30 months remaining term. 30 months exceeds the 12-month Large threshold for remaining term, and the commitment is an enterprise consumption agreement (cross-service fungible). However, the response explicitly notes the spend \"can go on anything on this provider\" and \"other workloads can soak it up\" — indicating cross-service fungibility (a flexibility mechanism). This satisfies the Medium criterion condition (3): exchange, refund or resale / fungibility options. The Large tier requires the commitment to be irrevocable with no exit mechanism, but the response implies partial mitigation via fungibility across other workloads. No shortfall penalties are stated; no irrevocability language. Medium is confirmed.\n\nRequired fact — provider named: satisfied via provider field (Azure). Organisational knowledge used: DPQ_C007-M7 (cross-service credit fungibility as a flexibility mechanism). This does not change the tier (still Medium) and satisfies a required fact of the identified tier. No tier change results.\n\nON-PREMISES ENTRY:\nAnswer quote: \"The colocation contract and the hardware and SAN maintenance agreements have about $900K of committed cost left, running 18 months. The colo contract lets us exit early from month 9 for a three-month termination fee, and we can scale the maintenance agreements down as we empty racks\"\n\nProvider is identified via the entry's provider field (On-Premises). The response states: (a) ~$900K remaining obligation — a moderate dollar value; (b) 18-month remaining term; (c) early-exit mechanism (exit from month 9 with a termination fee) and ability to scale down maintenance agreements. This satisfies Medium criterion conditions (2) moderate dollar value AND (3) exchange/exit options available. The Large tier requires irrevocability with no exit mechanism — negated by the early-exit clause. The Small tier (under 6 months) is not met. Medium is confirmed.\n\nRequired fact — provider named: satisfied via provider field (On-Premises).\n\nFinding DPQ_C007-M4 (Severity Test/Findings): commitment left on-premises is unused unless other workloads consume it — consistent with Medium framing for on-premises commitment with partial exit options."
+    },
+    {
+      "question_id": "DPQ_C008",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O001",
+      "answer": true,
+      "provider_answers": {
+        "aws": "Two of the engineers have hands-on experience on this provider from previous roles and hold its current certifications, and the team's automation already runs on vendor-neutral tooling — Terraform and containerised builds — that would carry across. There's no production estate here in the business unit today, but the mix of experienced people and portable tooling means standing up here is mostly upskilling, not learning cloud from scratch.",
+        "azure": "The platform team of about 12 are Windows Server and Microsoft 365 administrators — they run Active Directory, Group Policy and Entra identity tooling day to day, and several picked up Administrator (AZ-104) certifications on this provider in a recent upskilling push. They've stood up test workloads here but haven't run a production estate here yet, so moving here would mean a few months getting the team up to speed on running it in production.",
+        "on-premises": "The four-person infrastructure team holds VMware VCP and storage-vendor certifications and runs the estate on vCenter, the SAN vendor's management console and on-site backup tooling. Their virtualisation, networking and storage skills map onto cloud compute and storage, and the knowledge is shared across the team rather than sitting with one person — so retraining onto a cloud platform would take a few months of ramp-up."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: ANY ONE of: (1) cross-provider experience within the team; (2) use of vendor-neutral tooling and practices; (3) an established training programme that has successfully upskilled teams before. — quote: \"Two of the engineers have hands-on experience on this provider from previous roles and hold its current certifications ... the team's automation already runs on vendor-neutral tooling — Terraform and containerised builds — that would carry across\""
+        },
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names a provider AND ANY ONE of: (1) certification investment; (2) use of provider-native operational tooling; (3) a hiring pipeline oriented to one provider — AND no deep production troubleshooting dependency or key-person concentration. — quote: \"several picked up Administrator (AZ-104) certifications on this provider in a recent upskilling push ... haven't run a production estate here yet\""
+        },
+        {
+          "provider": "on-premises",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names a provider AND ANY ONE of: (1) certification investment; (2) use of provider-native operational tooling; (3) a hiring pipeline oriented to one provider — AND no deep production troubleshooting dependency or key-person concentration. — quote: \"The four-person infrastructure team holds VMware VCP and storage-vendor certifications and runs the estate on vCenter, the SAN vendor's management console and on-site backup tooling ... the knowledge is shared across the team rather than sitting with one person\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_O001-M1",
+      "supporting_evidence": "AWS entry: answer_quote=\"Two of the engineers have hands-on experience on this provider from previous roles and hold its current certifications ... the team's automation already runs on vendor-neutral tooling — Terraform and containerised builds — that would carry across\". This meets the Small tier criterion: (1) cross-provider experience within the team is stated (\"hands-on experience on this provider from previous roles\"), and (2) vendor-neutral tooling is explicitly stated (\"Terraform and containerised builds\"). No deep production troubleshooting dependency is implied (\"no production estate here in the business unit today\"). The Small tier is met; no Large or Medium conditions are present without the disqualifier. Finding DPQ_O001-S2 (cross-training and multi-cloud skills) is relevant.\n\nAZURE entry: answer_quote=\"several picked up Administrator (AZ-104) certifications on this provider in a recent upskilling push ... haven't run a production estate here yet\". This meets the Medium tier criterion: certification investment (AZ-104 certifications) is explicitly stated. The response also explicitly rules out deep production troubleshooting dependency (\"haven't run a production estate here yet\"). Additional Microsoft 365 / Entra tooling familiarity noted but not sufficient alone to reach Large (no multi-year production operations, no incident-response depth, no key-person concentration). Medium is confirmed. Finding DPQ_O001-M1 (provider-specific certification investment) is relevant.\n\nON-PREMISES entry: answer_quote=\"The four-person infrastructure team holds VMware VCP and storage-vendor certifications and runs the estate on vCenter, the SAN vendor's management console and on-site backup tooling ... the knowledge is shared across the team rather than sitting with one person\". This meets Medium: certification investment (VMware VCP, storage-vendor certs) and provider-native operational tooling (vCenter, SAN management console, on-site backup tooling) are both stated. The response explicitly negates key-person concentration (\"knowledge is shared across the team rather than sitting with one person\"), ruling out Large. Medium confirmed. Finding DPQ_O001-M3 (proprietary operational tooling expertise) is relevant.\n\nOverall highest tier across entries: Medium (Azure, On-Premises). AWS resolves at Small. Answer is sufficient."
+    },
+    {
+      "question_id": "DPQ_O002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O004",
+      "answer": true,
+      "provider_answers": {
+        "on-premises": "The back-office estate is governed through on-premises Group Policy and Configuration Manager compliance baselines, with about 60 policies and the audit evidence for the annual ISO 27001 surveillance produced from those tools. Moving means rebuilding the baselines and evidence collection in the target cloud's policy and compliance services, which the team estimates at two to three months alongside the migration."
+      },
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_O004-M1",
+      "supporting_evidence": "The answer states the workload's governance is implemented via \"on-premises Group Policy and Configuration Manager compliance baselines, with about 60 policies and the audit evidence for the annual ISO 27001 surveillance produced from those tools.\" It further states that moving requires \"rebuilding the baselines and evidence collection in the target cloud's policy and compliance services, which the team estimates at two to three months alongside the migration.\"\n\nThese tools (Group Policy, Configuration Manager) are provider-managed/platform-native baseline tools rather than custom-written compliance rules, auto-remediation pipelines, or governance-as-code landing zones. They map to the Medium tier's resolution criterion: \"the answer describes adoption of the provider's managed security baseline, built-in regulatory compliance packs, or compliance event routing — capabilities that exist on other providers but require mapping, gap analysis, and reconfiguration.\" ISO 27001 compliance baselines are standard frameworks with equivalents on target cloud providers, requiring re-implementation and re-validation but not ground-up custom development.\n\nThe description does not meet the Large tier criterion because there is no mention of custom-written policy rules (Lambda/Guard/JSON/CEL), automated remediation runbooks, governance-as-code landing zones, or evidence archives locked in proprietary provider-native formats. The two-to-three month estimate reflects re-implementation effort consistent with Medium, not the months of development and re-validation of deeply coupled custom tooling required for Large.\n\nThe Small tier is ruled out because the answer does not describe cross-provider portable tools (OPA, Cloud Custodian, Crossplane) or minimal/nascent governance.\n\nClosest matching finding: DPQ_O004-M1 — \"Security baselines are conceptually similar across providers but require re-implementation against different service checks,\" which aligns with the Group Policy / Configuration Manager baseline re-implementation described.",
+      "provider_tiers": [
+        {
+          "provider": "on-premises",
+          "severity_tier": "Medium",
+          "is_sufficient": true,
+          "rationale": "Medium: adoption of the provider's managed security baseline, built-in regulatory compliance packs, or compliance event routing — capabilities that exist on other providers but require mapping, gap analysis, and reconfiguration — quote: \"governed through on-premises Group Policy and Configuration Manager compliance baselines, with about 60 policies and the audit evidence for the annual ISO 27001 surveillance produced from those tools. Moving means rebuilding the baselines and evidence collection in the target cloud's policy and compliance services, which the team estimates at two to three months alongside the migration.\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_O005",
+      "answer": true,
+      "provider_answers": {
+        "azure": "The organisation already has a Microsoft Entra ID tenant, synchronised from on-premises Active Directory and used for Microsoft 365, plus a small landing zone here of a handful of subscriptions stood up from the standard Cloud Adoption Framework reference during earlier pilots. It uses basic hub-spoke networking and native logging, with only a few default guardrails and no transit routing, dedicated interconnect or bespoke compliance tooling. The foundation is functional and follows reference patterns, giving this provider a head-start, but it has not been heavily customised.",
+        "on-premises": "The estate sits on a single-site data-centre foundation: a VMware vCenter virtualisation platform and the vendor SAN holding the ~45 TB of SQL data, fronted by on-premises Active Directory, data-centre LAN/VLAN networking and on-site backup tooling, all operated by the four-person infrastructure team. It is a conventional single-data-centre build following standard virtualisation and directory patterns rather than a heavily customised multi-site design, with no transit routing, dedicated interconnect or bespoke guardrails. Leaving on-premises means standing up an equivalent landing zone — identity, networking, shared logging and backup — before the ~1,200 Windows and ~400 SQL cores can be rehosted, estimated at a few months of foundation work ahead of the 18-month colocation exit."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: EITHER (A) ALL of: (1) the answer names the provider; AND (2) describes a foundation that uses the provider's reference landing zone or managed landing zone service with limited custom guardrails, standard networking, and no complex hybrid connectivity or bespoke compliance frameworks — quote: \"a small landing zone here of a handful of subscriptions stood up from the standard Cloud Adoption Framework reference during earlier pilots. It uses basic hub-spoke networking and native logging, with only a few default guardrails and no transit routing, dedicated interconnect or bespoke compliance tooling. The foundation is functional and follows reference patterns\""
+        },
+        {
+          "provider": "on-premises",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: EITHER (A) the answer describes a simple setup (few accounts, no transit networking, no custom governance) — quote: \"a single-site data-centre foundation: a VMware vCenter virtualisation platform and the vendor SAN holding the ~45 TB of SQL data, fronted by on-premises Active Directory, data-centre LAN/VLAN networking and on-site backup tooling ... a conventional single-data-centre build following standard virtualisation and directory patterns rather than a heavily customised multi-site design, with no transit routing, dedicated interconnect or bespoke guardrails\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_O005-M1",
+      "supporting_evidence": "AZURE ENTRY: The response states \"a small landing zone here of a handful of subscriptions stood up from the standard Cloud Adoption Framework reference during earlier pilots. It uses basic hub-spoke networking and native logging, with only a few default guardrails and no transit routing, dedicated interconnect or bespoke compliance tooling. The foundation is functional and follows reference patterns.\" \n(1) Provider named: azure (via provider field, per rules). (2) Foundation uses provider's reference landing zone (CAF = Azure Cloud Adoption Framework reference architecture — a provider-specific reference LZ, general knowledge). (3) Limited custom guardrails: \"only a few default guardrails\". (4) Standard networking: \"basic hub-spoke networking\". (5) No complex hybrid connectivity: \"no transit routing, dedicated interconnect\". (6) No bespoke compliance frameworks: \"no … bespoke compliance tooling\". This meets Medium criterion (A) in full. The Severity Test (general reference) states: a reference-architecture landing zone without heavy customisation, standard networking, no complex hybrid or bespoke compliance = Medium. Relevant finding DPQ_O005-M1 (foundation-level logging uses provider-specific schemas) aligns with native logging noted. No required facts listed in sufficiency criterion beyond meeting the tier resolution criterion.\n\nON-PREMISES ENTRY: The response describes \"a single-site data-centre foundation: a VMware vCenter virtualisation platform and the vendor SAN … fronted by on-premises Active Directory, data-centre LAN/VLAN networking and on-site backup tooling … a conventional single-data-centre build … with no transit routing, dedicated interconnect or bespoke guardrails.\" This is a simple setup: single site, standard virtualisation/directory patterns, no transit networking, no custom governance. Meets Small criterion (A). No required facts listed beyond the tier resolution criterion.\n\nANSWER-LEVEL: Azure = Medium, ON-PREMISES = Small. Highest tier is Medium."
+    }
+  ],
+  "question_completion": {
+    "WCQ001": "validated",
+    "WCQ002": "validated",
+    "WCQ003": "validated",
+    "WCQ004": "validated",
+    "WCQ005": "validated",
+    "WCQ006": "validated",
+    "WCQ007": "validated",
+    "WCQ008": "validated",
+    "WCQ009": "validated",
+    "WCQ010": "validated",
+    "DPQ_G001": "validated",
+    "DPQ_G002": "validated",
+    "DPQ_G003": "validated",
+    "DPQ_G004": "validated",
+    "DPQ_G005": "validated",
+    "DPQ_G006": "validated",
+    "DPQ_D001": "validated",
+    "DPQ_D002": "validated",
+    "DPQ_D003": "validated",
+    "DPQ_D004": "validated",
+    "DPQ_D005": "validated",
+    "DPQ_D006": "validated",
+    "DPQ_D007": "validated",
+    "DPQ_D008": "validated",
+    "DPQ_D009": "validated",
+    "DPQ_D010": "validated",
+    "DPQ_D011": "validated",
+    "DPQ_D012": "validated",
+    "DPQ_C001": "validated",
+    "DPQ_C002": "validated",
+    "DPQ_C003": "validated",
+    "DPQ_C004": "validated",
+    "DPQ_C005": "validated",
+    "DPQ_C006": "validated",
+    "DPQ_C007": "validated",
+    "DPQ_C008": "validated",
+    "DPQ_O001": "validated",
+    "DPQ_O002": "validated",
+    "DPQ_O003": "validated",
+    "DPQ_O004": "validated",
+    "DPQ_O005": "validated"
+  },
+  "driver_priorities": {
+    "DRV001": 3,
+    "DRV002": 5,
+    "DRV003": 3,
+    "DRV004": 2,
+    "DRV005": 2
+  }
+}

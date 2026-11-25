@@ -1,0 +1,52 @@
+# Tool settings for the repository's Python code: pytest (test paths, import paths, markers and
+# warning filters), coverage and ruff. Runtime dependencies are not declared here; the Lambda's are in
+# app/backend/requirements.txt.
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "src", "app/backend"]
+addopts = [
+    "--strict-markers",
+    "--strict-config",
+    "-m", "not live_eval",
+]
+markers = [
+    "slow: marks tests as slow",
+    "e2e: end-to-end scenario tests",
+    "property: hypothesis property-based tests",
+    "knowledge: knowledge file validation tests",
+    "live_eval: live AI behavioural evals that call Bedrock (cost money, non-deterministic, excluded from default runs)",
+]
+filterwarnings = [
+    "error",
+    "ignore::starlette.exceptions.StarletteDeprecationWarning",
+    "ignore::ResourceWarning",
+    "ignore:The anyio:DeprecationWarning",
+]
+
+[tool.coverage.run]
+source = ["src/engine", "app/backend/app"]
+branch = true
+omit = [
+    "*/tests/*",
+    "app/backend/app/main.py",
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = [
+    "raise NotImplementedError",
+    "if TYPE_CHECKING:",
+    "if __name__ == .__main__.:",
+]
+
+[tool.coverage.html]
+directory = "coverage"
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "C4", "UP"]
+ignore = ["E501"]

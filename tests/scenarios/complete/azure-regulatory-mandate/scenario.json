@@ -1,0 +1,565 @@
+{
+  "workload_context": {
+    "name": "Healthcare Patient Records Platform",
+    "description": "Electronic health records system processing PHI data with strict HIPAA compliance requirements and Azure-specific regulatory certifications.",
+    "current_provider": "azure",
+    "target_platforms": [
+      "aws",
+      "azure",
+      "gcp"
+    ],
+    "provider_labels": {
+      "aws": "AWS",
+      "azure": "Azure",
+      "gcp": "GCP"
+    },
+    "operating_model": "single"
+  },
+  "question_responses": [
+    {
+      "question_id": "WCQ001",
+      "answer": true,
+      "workload_answer": "Compute is standard Azure VMs and AKS on x86-64 — no special accelerators, FPGAs or confidential-computing enclaves. Moving it means converting the VM images from Azure managed disks, adjusting local disk paths and device names, and re-deploying the AKS configurations on another provider's Kubernetes. The application code is interpreted or compiled for standard x86-64 with no provider-specific drivers or kernel modules, so it's image conversion and configuration work, not code rewrites. Compute isn't what ties us here; the compliance certifications and the Healthcare APIs are.",
+      "confidence": "high",
+      "severity_tier": "Small",
+      "supporting_finding_id": "WCQ001-S1",
+      "supporting_evidence": "The workload answer states: \"Compute is standard Azure VMs and AKS on x86-64 — no special accelerators, FPGAs or confidential-computing enclaves. Moving it means converting the VM images from Azure managed disks, adjusting local disk paths and device names, and re-deploying the AKS configurations on another provider's Kubernetes. The application code is interpreted or compiled for standard x86-64 with no provider-specific drivers or kernel modules.\"\n\nThis meets the Small tier via BOTH path (A) and path (B):\n- Path (A): The answer explicitly describes dependencies limited to (1) VM image format conversion (\"converting the VM images from Azure managed disks\"), (2) local disk device naming/persistence (\"adjusting local disk paths and device names\"), and (3) container image work (\"re-deploying the AKS configurations\") where code is interpreted or standard compiled x86-64.\n- Path (B): The answer names standard Azure VMs and AKS on x86-64 (standard CPU compute) AND explicitly rules out all Large and Medium constraints for CPUs: \"no special accelerators, FPGAs or confidential-computing enclaves\" (ruling out Large), \"no provider-specific drivers or kernel modules\" (ruling out Medium WCQ001-M5), and \"application code is interpreted or compiled for standard x86-64\" (ruling out Medium WCQ001-M1 architecture-specific native code concerns).\n\nThe answer explicitly excludes proprietary accelerators, FPGAs, confidential computing (Large tier ruled out), and also rules out provider-specific drivers or kernel modules (Medium tier ruled out). The described work — image conversion, disk path adjustment, AKS config redeployment — is purely procedural.\n\nRelevant findings (Severity Test / known findings): WCQ001-S1 (VM Image Format Conversion) and WCQ001-S2 (Ephemeral Local Storage Behaviour Differences) match the described dependencies. The response unambiguously meets the Small tier resolution criterion.\n\nThe answer is sufficient: it meets the Small tier resolution criterion and no additional required facts are listed by the sufficiency criterion beyond meeting one tier."
+    },
+    {
+      "question_id": "WCQ002",
+      "answer": true,
+      "workload_answer": "We use Azure SQL Database with the business logic in the app through Entity Framework Core, not in the database — the logic isn't held in stored procedures or triggers. What we do lean on is several Azure SQL features: Transparent Data Encryption with customer-managed keys in Key Vault for PHI, Azure SQL Auditing set up for our HITRUST log-retention policy, and row-level security policies written in engine-specific DDL to control which staff see which patient records. The FHIR data goes through Azure API for FHIR, which runs on Cosmos DB underneath, and our code relies on its consistency and partitioning behaviour via that service. Moving would mean re-doing those features and the RLS policies.",
+      "confidence": "high",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "WCQ002-M4",
+      "supporting_evidence": "The answer states: \"row-level security policies written in engine-specific DDL to control which staff see which patient records\" and \"our code relies on its consistency and partitioning behaviour via that service\" (Azure API for FHIR / Cosmos DB).\n\nThe Medium resolution criterion is: \"The answer identifies specific managed-service features, extensions, or replication behaviours the workload depends on — but the core data model and business logic reside in application code, not in the database engine itself.\"\n\nThe answer explicitly confirms business logic is in the application via Entity Framework Core (\"the logic isn't held in stored procedures or triggers\"), satisfying the second part of Medium. It then identifies two specific provider-tied dependencies:\n1. Row-level security policies in engine-specific DDL (Azure SQL) — directly matching WCQ002-M4 (Row-level security policy model divergence across database engines).\n2. Reliance on Cosmos DB's consistency and partitioning behaviour via Azure API for FHIR — this is a managed-service dependency on provider-specific behaviour.\n\nThe RLS dependency alone is sufficient to force Medium (engine-specific DDL, non-trivial rework to migrate, but logic stays in app). The Cosmos DB consistency/partitioning dependency via Azure API for FHIR is also at least Medium (managed-service-specific behaviour). Neither dependency rises unambiguously to Large: the answer does not state application code directly tunes Cosmos DB consistency levels or uses single-table design patterns; it describes reliance on \"consistency and partitioning behaviour via that service,\" which is a managed-service feature dependency rather than a directly embedded proprietary data model primitive.\n\nNo Large-tier constructs (stored procedures, triggers, proprietary query languages, direct Cosmos DB consistency level tuning in application code) are stated. The answer places the workload firmly in Medium.\n\nOrganisational knowledge: none needed; the answer's stated facts are sufficient.\nFinding match: WCQ002-M4 (RLS policy divergence) is the closest match; WCQ002-M9 (database-embedded authorisation logic) is also analogous for the RLS/PHI access control scenario."
+    },
+    {
+      "question_id": "WCQ003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ004",
+      "answer": true,
+      "workload_answer": "We call Azure Healthcare APIs and the FHIR service directly through the Azure SDK, with those calls spread through the code and no abstraction layer. Services talk over Azure Service Bus, using dead-letter queues and topic subscription filters to route messages between FHIR ingestion, PHI processing and the medical imaging pipeline. ExpressRoute endpoints to the hospital networks are referenced by their Azure resource IDs and URLs in environment config, and the FHIR integration depends on Azure's event and payload formats. The PHI routing and compliance checks run in our application code, not in the Service Bus configuration. Moving would mean reworking the SDK call sites, rebuilding the Service Bus dead-letter and filtering behaviour, and updating all those resource IDs and endpoints.",
+      "confidence": "high",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "WCQ004-M1",
+      "supporting_evidence": "The answer states: \"Services talk over Azure Service Bus, using dead-letter queues and topic subscription filters to route messages between FHIR ingestion, PHI processing and the medical imaging pipeline ... The PHI routing and compliance checks run in our application code, not in the Service Bus configuration.\" This directly matches the Medium tier resolution criterion: \"The answer identifies provider-specific messaging, discovery, or SDK integration patterns BUT the underlying capability exists on target providers — e.g. uses provider queues with fan-out/FIFO but business logic is in application code.\" Azure Service Bus is a provider-specific messaging service with dead-letter and topic subscription filtering semantics (provider-specific behaviours), and its equivalents exist on AWS (SQS/SNS) and GCP (Pub/Sub) but with different semantics, APIs, and behaviours. Critically, the answer explicitly states that the PHI routing and compliance checks live in application code, not in the Service Bus configuration — so business logic is NOT embedded in the integration infrastructure. This matches finding WCQ004-M1: \"When message queues serve as the integration backbone between services, the FIFO ordering model, dead-letter semantics, and filtering syntax all differ materially across providers despite each having a functional equivalent.\" The answer also mentions direct Azure SDK calls without an abstraction layer and Azure Healthcare/FHIR API direct calls, consistent with WCQ004-M2 (synchronous service call chains without abstraction layers). The ExpressRoute endpoint references in config are Small-tier coupling points (WCQ004-S1), but the dominant pattern is Medium. The answer explicitly rules out Large by confirming business logic is not in Service Bus configuration. No Large-tier finding (e.g. complex routing rules encoding business decisions, or serverless trigger ecosystems with provider-specific event payloads) is confirmed. The tier is Medium, forced by the combination of provider-specific messaging semantics and business logic residing in application code."
+    },
+    {
+      "question_id": "WCQ005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ006",
+      "answer": true,
+      "workload_answer": "The security is deeply tied to Azure across identity, encryption and compliance. Entra ID (Azure AD) handles identity using Azure's RBAC model, with role assignments and conditional access policies spanning the Healthcare APIs, FHIR service, Blob Storage and ExpressRoute — all authored in Azure's native format. Encryption uses Key Vault with customer-managed keys; the PHI ciphertext across Blob Storage (including the 5TB/month of medical imaging) and the FHIR datastores is bound to the Key Vault key hierarchy, so migrating means decrypting and re-encrypting the whole estate under a new KMS. Compliance runs as a large set of custom HIPAA/HITRUST initiative definitions in Azure Policy JSON, which would have to be re-authored on another platform, and the HIPAA BAA and HITRUST CSF scope sit specifically with Microsoft Cloud for Healthcare.",
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ006-L2",
+      "supporting_evidence": "The answer explicitly names three categories of provider-native Azure security services in active use, each with significant complexity indicators:\n\n1. IAM: \"Entra ID (Azure AD) handles identity using Azure's RBAC model, with role assignments and conditional access policies spanning the Healthcare APIs, FHIR service, Blob Storage and ExpressRoute — all authored in Azure's native format.\" This identifies Azure-native IAM (Entra ID / Azure AD) with policies spanning multiple services, meeting the Large criterion for provider-native IAM policy languages with cross-service scope.\n\n2. KMS/Encryption: \"Encryption uses Key Vault with customer-managed keys; the PHI ciphertext across Blob Storage (including the 5TB/month of medical imaging) and the FHIR datastores is bound to the Key Vault key hierarchy, so migrating means decrypting and re-encrypting the whole estate under a new KMS.\" This names Azure Key Vault with customer-managed keys over a large encrypted estate (5 TB/month of medical imaging plus FHIR datastores), explicitly stating migration requires full decrypt/re-encrypt — directly matching the Large criterion and finding WCQ006-L2.\n\n3. Compliance-as-code: \"Compliance runs as a large set of custom HIPAA/HITRUST initiative definitions in Azure Policy JSON, which would have to be re-authored on another platform.\" This names Azure Policy (provider-native) with a large set of custom rules requiring full re-authoring, matching the Large criterion and finding WCQ006-L3.\n\nThe Large resolution criterion states: \"The answer names specific provider-native IAM, KMS, or compliance services in active use AND indicates significant scale or complexity (many policies, cross-account trust, large encrypted data volumes, custom compliance rules).\" All three elements are present and named explicitly. The answer satisfies this criterion beyond reasonable doubt.\n\nRelevant findings: WCQ006-L1 (provider-native IAM), WCQ006-L2 (non-exportable KMS ciphertext), WCQ006-L3 (compliance-as-code non-transferable). No organisational knowledge was required to reach this conclusion; the answer's own stated facts force the Large tier."
+    },
+    {
+      "question_id": "WCQ007",
+      "answer": false,
+      "confidence": "medium"
+    },
+    {
+      "question_id": "WCQ008",
+      "answer": true,
+      "workload_answer": "The workload uses ARM/Bicep templates as the primary infrastructure-as-code mechanism, with Azure DevOps Pipelines handling CI/CD. Deployments are orchestrated through Azure deployment stacks to manage resource groups across the healthcare platform consistently. These are provider-native tools with no portable equivalent — ARM/Bicep templates cannot be used outside Azure, and the Azure DevOps Pipelines configuration is tightly coupled to Azure service connections, Azure Container Registry, and Azure-specific deployment tasks for Healthcare APIs and FHIR service provisioning. Migrating to another provider would require rebuilding the IaC templates and pipeline definitions from scratch.",
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ008-L1",
+      "supporting_evidence": "1. The answer states \"ARM/Bicep templates as the primary infrastructure-as-code mechanism, with Azure DevOps Pipelines handling CI/CD. Deployments are orchestrated through Azure deployment stacks to manage resource groups across the healthcare platform.\" This directly names: (a) ARM/Bicep — a provider-native IaC language, (b) Azure DevOps Pipelines — a provider-native CI/CD service, and (c) Azure deployment stacks — multi-account/resource-group deployment orchestration. All three are explicitly listed in the Large tier resolution criterion.\n\n2. Large tier resolution criterion from the Severity Test: \"The answer names a provider-native IaC language (e.g. CloudFormation, ARM/Bicep, GCP Deployment Manager), a provider-native CI/CD service (e.g. CodePipeline, Azure DevOps Pipelines, Cloud Build), high-level programmatic IaC constructs (e.g. CDK L3/patterns, Pulumi Crosswalk), serverless deployment extensions (e.g. SAM transforms), or multi-account deployment orchestration (e.g. StackSets, Azure deployment stacks) as the primary deployment mechanism.\"\n\n3. Relevant findings: WCQ008-L1 (proprietary IaC template languages require complete rewrite), WCQ008-L5 (provider-specific CI/CD pipeline definitions with no interchange standard), WCQ008-L4 (multi-account/multi-region deployment orchestration encodes organisational governance) — all match. The answer also notes Azure DevOps Pipelines is \"tightly coupled to Azure service connections, Azure Container Registry, and Azure-specific deployment tasks,\" reinforcing the Large finding.\n\n4. No organisational knowledge was needed; the answer's own words name the products and confirm them as the primary mechanism.\n\n5. PRODUCT RULE: ARM/Bicep, Azure DevOps Pipelines, and Azure deployment stacks are all named explicitly. No ambiguity about product identity; no detail that could move the tier is unestablished. The tier is forced."
+    },
+    {
+      "question_id": "WCQ009",
+      "answer": true,
+      "workload_answer": "The closed-source pieces are Microsoft's Azure Healthcare APIs and FHIR service, Blob Storage, and the Microsoft Cloud for Healthcare framework. We reach all of them over standard REST and FHIR interfaces, and we own and maintain the core application code — the EHR processing, compliance controls and integration workflows. The Microsoft services are integration points we could swap out, not code we're locked inside.",
+      "confidence": "high",
+      "severity_tier": "Small",
+      "supporting_finding_id": "WCQ009-S1",
+      "supporting_evidence": "The answer explicitly names the closed-source components (Azure Healthcare APIs, FHIR service, Blob Storage, and Microsoft Cloud for Healthcare framework) and states they are reached \"over standard REST and FHIR interfaces.\" It further states \"we own and maintain the core application code\" and that \"The Microsoft services are integration points we could swap out, not code we're locked inside.\"\n\nThe Small tier resolution criterion is: \"The answer states that closed-source components are accessed via standard APIs with adequate data portability, or that only loosely-coupled SaaS/utility services lack source access while core application code is fully owned.\" The answer directly satisfies both prongs: standard REST/FHIR interfaces for the closed-source services, and full ownership of the core application code.\n\nMatching finding WCQ009-S1: \"SaaS consumed via standard APIs with adequate data portability provisions: When SaaS is consumed through standard API interfaces (REST, GraphQL) with adequate data export, placement constraint is minimal.\" The FHIR and REST interfaces used here are standard protocols analogous to this finding.\n\nNo organisational knowledge was required to reach this determination; the answer's own stated facts force the Small tier. No product detail could move the tier upward, as the answer establishes these are consumed purely through standard interfaces and the core code is owned — the characteristics that define the Small tier."
+    },
+    {
+      "question_id": "WCQ010",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G001",
+      "answer": true,
+      "confidence": "high",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G001-M2",
+      "supporting_evidence": "ANSWER QUOTE & CRITERION MET: The answer states \"20TB patient records in Azure SQL and Cosmos DB.\" This names the provider (Azure) and describes a data volume of 20 TB, which falls squarely in the tens-to-hundreds-of-TB range. The Medium resolution criterion is: \"The answer names the provider AND describes data in the tens-to-hundreds-of-TB range, or replication across multiple regions, or lifecycle/tiering policies that would need rebuilding, or pipelines with hardcoded provider storage paths.\" The 20 TB figure alone satisfies the first condition of the Medium criterion.\n\nPRODUCT RULE: The answer names Azure SQL and Cosmos DB as the specific services holding the data. These are managed cloud services (products). The tier does not turn on which specific Azure storage product is used — the volume (20 TB) is what drives the Medium classification, and both named services are Azure-native, confirming provider lock-in at the stated volume. No unestablished product detail could move the tier.\n\nFINDING: DPQ_G001-M2 (provider-specific storage configurations) and DPQ_G001-M3 (ETL pipelines with provider-specific integrations) are analogous, as Azure SQL and Cosmos DB are proprietary managed services whose data access patterns and APIs would require substantial rework on migration. DPQ_G001-M1 is less relevant as no multi-region replication is mentioned.\n\nORGANISATIONAL KNOWLEDGE: None used.\n\nCONCLUSION: The answer is sufficient for the Medium tier. The 20 TB volume at a named provider (Azure) is the tier-forcing fact.",
+      "provider_answers": {
+        "azure": "20TB patient records in Azure SQL and Cosmos DB"
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "severity_tier": "Medium",
+          "is_sufficient": true,
+          "rationale": "Medium: data in the tens-to-hundreds-of-TB range hosted at a named provider — quote: \"20TB patient records in Azure SQL and Cosmos DB\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_G002",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "azure": "All PHI — medical imaging in Azure Blob Storage growing 5TB/month, plus backups, DR replicas and audit logs — has to stay inside the US, and today that residency is enforced through Azure Policy and wired into the data-flow architecture: cross-service paths through Azure Healthcare APIs and FHIR, and ExpressRoute links into hospital networks, all keep PHI in-region. Moving the data off this provider would force significant re-architecture of those residency controls and cross-border data flows — rebuilding the policy enforcement and re-proving in-region containment across every path — rather than a simple region setting. No external law names this provider; it is an internal residency requirement realised here."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: (B) the answer describes a residency requirement that would force significant re-architecture of data flows, transfer mechanisms or DR/backup to move off this provider. — quote: \"Moving the data off this provider would force significant re-architecture of those residency controls and cross-border data flows — rebuilding the policy enforcement and re-proving in-region containment across every path ... No external law names this provider; it is an internal residency requirement realised here.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G002-M1",
+      "supporting_evidence": "AZURE entry — answer_quote: \"Moving the data off this provider would force significant re-architecture of those residency controls and cross-border data flows — rebuilding the policy enforcement and re-proving in-region containment across every path ... No external law names this provider; it is an internal residency requirement realised here.\"\n\nCriterion met — Medium (B): \"the answer describes a residency requirement that would force significant re-architecture of data flows, transfer mechanisms or DR/backup to move off this provider.\"\n\nThe response explicitly states that moving off Azure would require \"significant re-architecture of those residency controls and cross-border data flows — rebuilding the policy enforcement and re-proving in-region containment across every path.\" This is unambiguously a description of significant re-architecture of data flows and residency controls, satisfying Medium criterion (B) with no other reasonable reading.\n\nThe response also states \"No external law names this provider; it is an internal residency requirement realised here,\" which also satisfies Medium criterion (A)(2) (no external law/regulator/binding contract) and (A)(1) (internal data-location policy keeping data on Azure).\n\nRequired fact — Source of the requirement: The response explicitly states it is \"an internal residency requirement\" with \"No external law names this provider.\" This clearly identifies the source as an internal policy/decision, not a law, regulator, or binding contract. Fact is raised and stated. ✓\n\nOrganisational knowledge used: None — the response itself provides all necessary facts.\n\nFinding note (Severity Test / general knowledge): The response's description of multiple re-architecture concerns (Azure Policy enforcement, Azure Healthcare APIs, FHIR, ExpressRoute links, DR replicas, backups, audit logs) aligns with finding DPQ_G002-S1 (policy-enforced region restriction) but the scale and complexity pushes it to Medium. Most closely analogous to DPQ_G002-M1 (cross-border transfer mechanisms tied to provider) or DPQ_G002-S1, but Medium (B) is the best match."
+    },
+    {
+      "question_id": "DPQ_G003",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "azure": "Azure Healthcare APIs (FHIR Service): the platform ingests and transforms PHI using the provider's native FHIR R4 resources with custom Azure API Management policies, HL7 FHIR search parameter extensions, and SMART on FHIR authorization flows configured specifically within the provider's Cloud for Healthcare framework. The underlying patient data conforms to the HL7 FHIR R4 standard and is exportable as portable FHIR bundles; it is the operational configuration layer — the resource mappings, custom operation definitions, and API Management transformation policies — that constitutes proprietary artefacts requiring systematic rebuilding on any equivalent service. ExpressRoute provides <5ms connectivity to hospital networks. The dependency is compliance-driven: the HIPAA BAA with this provider and the HITRUST CSF certification are tied to the provider's Healthcare APIs specifically, making migration a regulatory re-certification event, not just a technical one."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer names a provider-specific service; AND (2) describes usage beyond the standard API surface (e.g. proprietary SQL extensions, provider-specific event routing rules, custom transformation logic); AND (3) the underlying data or business logic is portable. — quote: \"the platform ingests and transforms PHI using the provider's native FHIR R4 resources with custom Azure API Management policies, HL7 FHIR search parameter extensions, and SMART on FHIR authorization flows configured specifically within the provider's Cloud for Healthcare framework ... it is the operational configuration layer — the resource mappings, custom operation definitions, and API Management transformation policies — that constitutes proprietary artefacts requiring systematic rebuilding on any equivalent service ... The underlying patient data conforms to the HL7 FHIR R4 standard and is exportable as portable FHIR bundles\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G003-M6",
+      "supporting_evidence": "AZURE entry — answer_quote: \"the platform ingests and transforms PHI using the provider's native FHIR R4 resources with custom Azure API Management policies, HL7 FHIR search parameter extensions, and SMART on FHIR authorization flows configured specifically within the provider's Cloud for Healthcare framework ... it is the operational configuration layer — the resource mappings, custom operation definitions, and API Management transformation policies — that constitutes proprietary artefacts requiring systematic rebuilding on any equivalent service ... The underlying patient data conforms to the HL7 FHIR R4 standard and is exportable as portable FHIR bundles\"\n\nCriterion met — Medium: (1) Provider-specific service named: Azure Healthcare APIs (FHIR Service) within Azure Cloud for Healthcare framework — explicitly named and provider-specific. (2) Usage beyond standard API surface: custom Azure API Management policies, HL7 FHIR search parameter extensions, SMART on FHIR authorization flows configured within the provider's framework, plus resource mappings, custom operation definitions, and API Management transformation policies that require systematic rebuilding — these are all proprietary/provider-specific configuration artefacts beyond the standard FHIR R4 API surface. (3) Underlying data/logic portable: \"The underlying patient data conforms to the HL7 FHIR R4 standard and is exportable as portable FHIR bundles\" — explicitly stated.\n\nAll three Medium resolution criteria are met unequivocally. No Large tier applies because the response does not describe non-exportable artefacts that must be rebuilt from scratch (the data is explicitly portable, and the operational config layer is described as requiring \"systematic rebuilding,\" not as non-exportable proprietary data models or trained models).\n\nClosest finding (Severity Test knowledge): DPQ_G003-M6 (API Gateway Policy and Transformation Layer Lock-In) — API definitions port by OpenAPI, but gateway transformations, authorisers, rate limits and caching are provider-specific. Also touches DPQ_G003-M4 (Provider-Native Event Bus and Serverless Function Trigger Coupling) but M6 is the closest analogy for the API Management transformation policies layer."
+    },
+    {
+      "question_id": "DPQ_G004",
+      "answer": true,
+      "confidence": "medium",
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_G004-L3",
+      "supporting_evidence": "Provider: AZURE.\n\nAnswer quote: \"authenticate to it with an Azure AD managed identity, and both sit in the same Health Data Services workspace sharing one Azure API for FHIR endpoint\"\n\nCriterion met — Large: The answer identifies AZURE as the provider hosting the coupled workload (Azure Functions + Azure Health Data Services FHIR instance, both in Azure). It unambiguously states condition (2): a provider-native identity trust chain for inter-workload auth — specifically \"Azure AD managed identity\" used by Azure Functions to authenticate to the FHIR instance. Azure AD managed identity is Azure's native identity mechanism (instance roles / managed identities category), used for inter-workload authentication. This is true of every use of Azure AD managed identities: they are provider-native and cannot be ported directly to another provider's identity plane.\n\nAdditionally, the response describes both workloads sharing \"one Azure API for FHIR endpoint\" within the same Health Data Services workspace, which further reinforces tight coupling (analogous to a shared managed service instance).\n\nThe response also explicitly confirms the coupling consequence: \"To split them across providers we'd have to rebuild the identity trust and replace the native FHIR integration,\" consistent with the Large tier's requirement for re-architecting the identity plane.\n\nNo additional required facts are listed in the sufficiency criterion beyond meeting one tier's resolution criterion.\n\nFinding used (Severity Test / Findings): DPQ_G004-L3 — Provider-Native Identity Used for Inter-Workload Authentication: Workloads authenticate to each other with the provider's native identity (instance roles, managed identities, service accounts). This matches exactly.",
+      "provider_answers": {
+        "azure": "Azure Functions do the HL7 FHIR message processing and are wired straight into the Azure Health Data Services FHIR instance: they authenticate to it with an Azure AD managed identity, and both sit in the same Health Data Services workspace sharing one Azure API for FHIR endpoint. To split them across providers we'd have to rebuild the identity trust and replace the native FHIR integration."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: The answer identifies which provider hosts the coupled workload AND ANY ONE of: (1) a shared database instance used by two or more workloads; (2) a provider-native identity trust chain (instance roles, managed identities, service accounts) for inter-workload auth; (3) a provider workflow service coordinating the workloads. — quote: \"authenticate to it with an Azure AD managed identity, and both sit in the same Health Data Services workspace sharing one Azure API for FHIR endpoint\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_G005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G006",
+      "answer": true,
+      "confidence": "medium",
+      "provider_answers": {
+        "azure": "ARM templates and Azure DevOps pipelines. The downstream consumers are the Azure Health Data Services FHIR API serving patient-record queries, Azure API Management routing PHI requests to hospital EHR systems over ExpressRoute, and Power BI reports on aggregated clinical data. Underneath these are ordinary patterns — FHIR REST, API gateway subscriptions and scheduled dataset refreshes — but today they point at this provider's managed endpoints and event routing, so another provider would mean re-pointing and re-wiring them."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer names the provider; AND (2) describes consumers using provider-managed services with standard patterns underneath — e.g. a stream with a dozen serverless consumers, event bus subscriptions routing to functions, materialised views refreshing for dashboards, a data catalogue whose governance can be recreated, a compliance evidence chain that can be rebuilt in parallel. — quote: \"the downstream consumers are the Azure Health Data Services FHIR API serving patient-record queries, Azure API Management routing PHI requests to hospital EHR systems over ExpressRoute, and Power BI reports on aggregated clinical data. Underneath these are ordinary patterns — FHIR REST, API gateway subscriptions and scheduled dataset refreshes — but today they point at this provider's managed endpoints and event routing, so another provider would mean re-pointing and re-wiring them.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G006-M2",
+      "supporting_evidence": "AZURE entry — answer_quote: \"the downstream consumers are the Azure Health Data Services FHIR API serving patient-record queries, Azure API Management routing PHI requests to hospital EHR systems over ExpressRoute, and Power BI reports on aggregated clinical data. Underneath these are ordinary patterns — FHIR REST, API gateway subscriptions and scheduled dataset refreshes — but today they point at this provider's managed endpoints and event routing, so another provider would mean re-pointing and re-wiring them.\"\n\nCriterion met — Medium: ALL of: (1) the answer names the provider; AND (2) describes consumers using provider-managed services with standard patterns underneath.\n\n(1) Provider named: \"Azure Health Data Services FHIR API\", \"Azure API Management\", \"Power BI\" are all named Azure services, and the provider field is \"azure\". The provider is unambiguously identified.\n\n(2) Standard patterns underneath: The response explicitly states \"Underneath these are ordinary patterns — FHIR REST, API gateway subscriptions and scheduled dataset refreshes\" — this directly matches the Medium criterion's language about reproducible/standard patterns. The response also states they \"point at this provider's managed endpoints and event routing, so another provider would mean re-pointing and re-wiring them\" — adaptation effort required, not a rebuild from scratch. This rules out Large (which requires patterns that \"cannot be reproduced\") and rules out Small (which requires the coupling to be purely economic or configuration-level; here it is architectural re-pointing/re-wiring via provider-managed endpoints and event routing, not just egress cost or HTTP proxying).\n\nFindings used (Knowledge): DPQ_G006-M2 (event bus subscriptions / API gateway routing pattern), DPQ_G006-S2 (API gateway configurations — but here the coupling is deeper than pure HTTP proxy, so Medium wins over Small). The explicit statement \"ordinary patterns\" with \"re-pointing and re-wiring\" is the clearest signal of Medium.\n\nREQUIRED FACTS:\n1. Answer names the provider — stated: Azure services named, provider field = azure. ✓\n2. Consumers use provider-managed services with standard patterns underneath — stated: \"Underneath these are ordinary patterns — FHIR REST, API gateway subscriptions and scheduled dataset refreshes.\" ✓"
+    },
+    {
+      "question_id": "DPQ_D001",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "azure": "HITRUST CSF certification is required by our insurer contracts, and the specific services this workload depends on here — Azure Healthcare APIs, FHIR integrations, and Blob Storage for medical imaging — are within this provider's HITRUST-certified scope, with the HITRUST CSF inheritance package built on it. Moving the workload would mean re-verifying service-level HITRUST scope on the target and rebuilding that compliance evidence from scratch. No law forces this provider; it is where the certified implementation currently sits."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: (1) the answer names the regulatory framework (HITRUST CSF); AND (2) states that the in-scope services or compliance evidence the workload relies on are THIS provider's and would need re-verification or rebuilding to move. — quote: \"HITRUST CSF certification is required by our insurer contracts ... Azure Healthcare APIs, FHIR integrations, and Blob Storage for medical imaging — are within this provider's HITRUST-certified scope, with the HITRUST CSF inheritance package built on it. Moving the workload would mean re-verifying service-level HITRUST scope on the target and rebuilding that compliance evidence from scratch. No law forces this provider; it is where the certified implementation currently sits.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_D001-M4",
+      "supporting_evidence": "AZURE entry — answer_quote: \"HITRUST CSF certification is required by our insurer contracts ... Azure Healthcare APIs, FHIR integrations, and Blob Storage for medical imaging — are within this provider's HITRUST-certified scope, with the HITRUST CSF inheritance package built on it. Moving the workload would mean re-verifying service-level HITRUST scope on the target and rebuilding that compliance evidence from scratch. No law forces this provider; it is where the certified implementation currently sits.\"\n\nCriterion_met analysis (Medium):\n(1) Framework named: \"HITRUST CSF certification\" is explicitly stated — HITRUST CSF is a named regulatory/compliance framework. This meets condition (1) unequivocally with no other reasonable reading.\n(2) In-scope services and compliance evidence are THIS provider's (Azure): \"Azure Healthcare APIs, FHIR integrations, and Blob Storage for medical imaging — are within this provider's HITRUST-certified scope\" and \"Moving the workload would mean re-verifying service-level HITRUST scope on the target and rebuilding that compliance evidence from scratch.\" This unequivocally states that the services and evidence chain belong to Azure and would require re-verification/rebuilding on a target platform, meeting condition (2).\n\nThe response also explicitly rules out Large tier: \"No law forces this provider; it is where the certified implementation currently sits\" — no law, regulator or government authorisation mandates Azure specifically.\n\nRequired fact — Source of the requirement: The response states \"required by our insurer contracts\" (a binding contract) AND \"No law forces this provider; it is where the certified implementation currently sits.\" Both formulations clearly state the source of the requirement. This required fact is stated.\n\nFinding (Severity Test / known findings): DPQ_D001-M4 — \"Compliance evidence non-portability requiring evidence rebuild on migration\" matches closely: the workload's compliance evidence (HITRUST CSF inheritance package, service-level scope) is produced through Azure's certified implementation and must be rebuilt on another provider. DPQ_D001-M2 is also relevant (sector-specific regulatory mandate, named certification, certified service scope differs)."
+    },
+    {
+      "question_id": "DPQ_D002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D004",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "azure": "The workload sits on a customised landing zone built from the Microsoft Cloud for Healthcare reference architecture, tying together Azure Healthcare APIs, the FHIR service, Azure Policy with our own HIPAA/HITRUST initiative assignments, Defender for Cloud compliance dashboards and Purview data governance — all from provider-supplied IaC that we've extended with our own governance policies. Our HITRUST audit history and compliance milestone tracking live in the provider's compliance tooling, and the Well-Architected Review assessments sit in Azure Advisor as the system of record. None of that accumulated certification state exports out, so on another provider we'd be standing the governance policies, the multi-service IaC and the audit trail back up from nothing."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: (1) the answer names specific provider-exclusive accelerators in active use (a landing zone accelerator, compliance automation, a review tool); (2) describes accumulated state that cannot be exported with its continuity (governance rules, compliance history, milestone tracking) — quote: \"customised landing zone built from the Microsoft Cloud for Healthcare reference architecture ... Azure Healthcare APIs, the FHIR service, Azure Policy with our own HIPAA/HITRUST initiative assignments, Defender for Cloud compliance dashboards and Purview data governance ... Our HITRUST audit history and compliance milestone tracking live in the provider's compliance tooling, and the Well-Architected Review assessments sit in Azure Advisor as the system of record. None of that accumulated certification state exports out\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_D004-L2",
+      "supporting_evidence": "AZURE entry — answer_quote: \"customised landing zone built from the Microsoft Cloud for Healthcare reference architecture ... Azure Healthcare APIs, the FHIR service, Azure Policy with our own HIPAA/HITRUST initiative assignments, Defender for Cloud compliance dashboards and Purview data governance ... Our HITRUST audit history and compliance milestone tracking live in the provider's compliance tooling, and the Well-Architected Review assessments sit in Azure Advisor as the system of record. None of that accumulated certification state exports out\"\n\nThis meets the Large resolution criterion on multiple independent grounds:\n\nCriterion (1) — specific provider-exclusive accelerators in active use: The response names the Microsoft Cloud for Healthcare reference architecture (a provider-supplied landing zone accelerator), Azure Healthcare APIs and FHIR service (provider-native services), Azure Policy with HIPAA/HITRUST initiative assignments (provider-exclusive governance engine), Defender for Cloud compliance dashboards, Purview data governance, and Azure Advisor hosting Well-Architected Review assessments as system of record. These are specific, named, provider-exclusive accelerators actively in use.\n\nCriterion (2) — accumulated state that cannot be exported with its continuity: The response explicitly states \"HITRUST audit history and compliance milestone tracking live in the provider's compliance tooling\" and \"None of that accumulated certification state exports out.\" This directly describes non-exportable accumulated state (compliance history, milestone tracking, audit trail).\n\nAdditionally, criterion (3) is partially evidenced by description of custom governance policies (HIPAA/HITRUST initiative assignments extended with \"our own governance policies\") and multi-service IaC.\n\nFindings used (Severity Test / findings labels):\n- DPQ_D004-L1: Landing zone with provider-exclusive governance engine (Azure Policy with custom HIPAA/HITRUST initiative assignments) — matches.\n- DPQ_D004-L2: Automated compliance frameworks (Defender for Cloud, Purview) with audit history that does not carry over — matches.\n- DPQ_D004-L3: Well-Architected review assessments in Azure Advisor as system of record — matches.\n\nThe Large tier resolution criterion requires ANY ONE of its three sub-criteria; here all three are present. The sufficiency criterion for Large lists no additional required facts beyond meeting the resolution criterion. Answer is sufficient at Large."
+    },
+    {
+      "question_id": "DPQ_D005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D007",
+      "answer": true,
+      "confidence": "medium",
+      "provider_answers": {
+        "azure": "Azure API Management with FHIR API facades is procured through the Azure Marketplace as part of the Microsoft Cloud for Healthcare solution, with purchases counting toward the organization's committed spend here (MACC drawdown). The capability is valued for compliance and regulatory reasons: the FHIR API facades enforce healthcare data sovereignty by ensuring PHI remains within this provider's HIPAA BAA and HITRUST CSF boundary, with Azure Active Directory identity integration and private endpoint network coupling through the same ExpressRoute connections used by hospital networks. Replacing this would require renegotiating the committed-spend commitment and re-integrating FHIR interoperability on a platform without an equivalent healthcare regulatory framework."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: The answer names specific marketplace-procured products AND ANY ONE of: (1) committed spend counting toward marketplace purchases; (2) data exchange subscriptions for operational data; (3) SaaS products using the provider's identity, metering or private connectivity. — quote: \"procured through the Azure Marketplace as part of the Microsoft Cloud for Healthcare solution, with purchases counting toward the organization's committed spend here (MACC drawdown) ... Azure Active Directory identity integration and private endpoint network coupling through the same ExpressRoute connections used by hospital networks. Replacing this would require renegotiating the committed-spend commitment and re-integrating FHIR interoperability\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_D007-L1",
+      "supporting_evidence": "AZURE entry — answer_quote: \"procured through the Azure Marketplace as part of the Microsoft Cloud for Healthcare solution, with purchases counting toward the organization's committed spend here (MACC drawdown) ... Azure Active Directory identity integration and private endpoint network coupling through the same ExpressRoute connections used by hospital networks. Replacing this would require renegotiating the committed-spend commitment and re-integrating FHIR interoperability on a platform without an equivalent healthcare regulatory framework.\"\n\nThis meets the Large resolution criterion in two distinct ways:\n\n1. Named marketplace-procured product: \"Azure API Management with FHIR API facades\" procured \"through the Azure Marketplace as part of the Microsoft Cloud for Healthcare solution\" — a specific product is named. ✓\n\n2. Condition (1) — committed spend counting toward marketplace purchases: \"purchases counting toward the organization's committed spend here (MACC drawdown)\" — MACC (Microsoft Azure Consumption Commitment) drawdown is an unambiguous statement that marketplace purchases count toward committed spend. ✓\n\n3. Condition (3) — provider's identity and private connectivity: \"Azure Active Directory identity integration and private endpoint network coupling through the same ExpressRoute connections\" — this unambiguously describes use of the provider's own identity service (AAD) and private connectivity (ExpressRoute private endpoints), satisfying SaaS/product using the provider's identity and private connectivity. ✓\n\nThe response also states replacement \"would require renegotiating the committed-spend commitment,\" corroborating the financial lock-in described in finding DPQ_D007-L1 (Severity Test / known findings).\n\nThe Large tier resolution criterion requires: named specific marketplace-procured product AND any one of the three conditions. The response unambiguously satisfies the named-product requirement and both conditions (1) and (3), leaving no ambiguity about which tier applies.\n\nSufficiency criterion: \"The answer is sufficient when it meets one tier's resolution criterion.\" — met; no additional AND-facts are listed for this tier.\n\nKnowledge used: Severity Test (Large resolution criterion); Finding DPQ_D007-L1 (committed-spend drawdown); Finding DPQ_D007-L3 (three-way identity/billing/network coupling)."
+    },
+    {
+      "question_id": "DPQ_D008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D009",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D010",
+      "answer": true,
+      "confidence": "medium",
+      "provider_answers": {
+        "azure": "The Healthcare APIs and FHIR service here carry a 99.9% SLA, about the same as comparable managed FHIR services elsewhere. We don't have incident or recovery-time history for this workload that shows this provider doing measurably better on uptime, and the compliance gates in our Azure DevOps pipelines are there for HIPAA/HITRUST, not for resilience. Any uptime edge here is just what the published SLAs say."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: The answer references general SLA comparisons, reputation, or status-page reviews AND does not tie the advantage to specific services the workload uses or to measured reliability data from the workload's own experience. — quote: \"Any uptime edge here is just what the published SLAs say\""
+        }
+      ],
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_D010-S1",
+      "supporting_evidence": "Entry: AZURE\n\nanswer_quote: \"Any uptime edge here is just what the published SLAs say\"\n\nThis meets the Small resolution criterion: \"The answer references general SLA comparisons, reputation, or status-page reviews AND does not tie the advantage to specific services the workload uses or to measured reliability data from the workload's own experience.\"\n\nCondition 1 — references general SLA comparisons: The response explicitly states \"The Healthcare APIs and FHIR service here carry a 99.9% SLA, about the same as comparable managed FHIR services elsewhere\" and \"Any uptime edge here is just what the published SLAs say.\" This is squarely a reference to published SLA numbers rather than workload-measured incident or recovery data.\n\nCondition 2 — does not tie the advantage to specific measured reliability data: The response explicitly confirms \"We don't have incident or recovery-time history for this workload that shows this provider doing measurably better on uptime.\" This rules out Medium (which requires comparative evidence such as incident frequency, MTTR, or SLA tier differences showing one provider is measurably better) and Large (which requires specific services with no equivalent elsewhere or recovery automation encoding institutional knowledge).\n\nThe response also notes the compliance gates in Azure DevOps pipelines are for HIPAA/HITRUST, not resilience — further confirming no architectural dependency on an uptime advantage.\n\nNo required facts listed for the Small tier's sufficiency criterion beyond meeting the resolution criterion itself.\n\nClosest matching finding (Severity Test knowledge): DPQ_D010-S1 (Database SLA tier differences across providers) is relevant by analogy — the response discusses SLA parity across providers rather than a material difference — but the most direct match to the Small tier pattern (published SLA only, no workload-specific evidence) is DPQ_D010-S1."
+    },
+    {
+      "question_id": "DPQ_D011",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D012",
+      "answer": true,
+      "confidence": "high",
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_D012-S1",
+      "supporting_evidence": "AZURE response states: \"all sit inside the default quotas or are handled by routine self-service increases ... nothing is on a specially negotiated capacity deal. The same limits are available on other providers with ordinary configuration.\"\n\nThis meets the Small resolution criterion: the answer describes limit needs that are moderate, mentions no custom quota negotiations, and states the workload operates well within standard defaults with only procedural quota adjustments needed to move.\n\nRequired fact — effort to move off this provider's limit: The response explicitly states \"The same limits are available on other providers with ordinary configuration,\" meaning moving is procedural (ordinary configuration, no renegotiation needed). This satisfies the required fact.\n\nServices mentioned: Azure AD, Key Vault, Defender for Cloud, Blob Storage (5 TB/month imaging). All stated to run within default quotas or routine self-service increases.\n\nSeverity Test (general knowledge): Small tier applies when limit needs are modest and within default or easily adjustable soft quotas, resolved by self-service quota increase or minor configuration change.\n\nFinding DPQ_D012-S1 (general knowledge): Default service quotas differ across providers but are adjustable through documented self-service processes — consistent with this workload's described situation.\n\nFinding DPQ_D012-M5 (general knowledge): Custom negotiated quota increases are non-transferable; the response explicitly states \"nothing is on a specially negotiated capacity deal,\" ruling out Medium/Large on this basis.",
+      "provider_answers": {
+        "azure": "The main services are Azure AD, Key Vault and Defender for Cloud. Our needs — authentication API rates, Key Vault crypto operations for PHI encryption, and Defender security-event ingestion — all sit inside the default quotas or are handled by routine self-service increases. The 5TB/month of imaging in Blob Storage runs within standard throughput tiers; nothing is on a specially negotiated capacity deal. The same limits are available on other providers with ordinary configuration, though the compliance re-certification would be the harder part of a move."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: The answer describes limit needs that are moderate, mentions no custom quota negotiations, or states the workload operates well within standard defaults with only procedural quota adjustments needed to move. — quote: \"all sit inside the default quotas or are handled by routine self-service increases ... nothing is on a specially negotiated capacity deal. The same limits are available on other providers with ordinary configuration\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_C001",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "azure": "HIPAA BAA signed and Azure Healthcare APIs certified. We run Windows Server and SQL Server under Azure Hybrid Benefit. That works here but the same terms don't carry to another provider, so a move would mean re-procuring the licences through a different channel or renegotiating Hybrid Benefit eligibility. It's a cost and paperwork hit, not something that blocks the move."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer names the software product; AND (2) describes a commercial friction that applies on migration (e.g. marketplace-purchased licences cannot transfer; virtualisation subscriptions bought through a provider need re-procurement; GPU software EULAs are per-provider; middleware licence counting differs on the target provider). — quote: \"We run Windows Server and SQL Server under Azure Hybrid Benefit. That works here but the same terms don't carry to another provider, so a move would mean re-procuring the licences through a different channel or renegotiating Hybrid Benefit eligibility. It's a cost and paperwork hit, not something that blocks the move.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_C001-M1",
+      "supporting_evidence": "AZURE entry: answer_quote = \"We run Windows Server and SQL Server under Azure Hybrid Benefit. That works here but the same terms don't carry to another provider, so a move would mean re-procuring the licences through a different channel or renegotiating Hybrid Benefit eligibility. It's a cost and paperwork hit, not something that blocks the move.\"\n\nCriterion met — Medium: (1) The response names the software products explicitly: \"Windows Server and SQL Server under Azure Hybrid Benefit.\" This satisfies required fact #1 (product named). (2) The response describes commercial friction on migration: \"the same terms don't carry to another provider, so a move would mean re-procuring the licences through a different channel or renegotiating Hybrid Benefit eligibility. It's a cost and paperwork hit.\" This maps directly to the Medium criterion's examples of virtualisation/channel-purchased subscriptions needing re-procurement and renegotiation on a move. This satisfies required fact #2 (commercial friction on migration stated). The response also explicitly excludes a hard block (\"not something that blocks the move\"), ruling out the Large tier.\n\nLarge tier is excluded: the response explicitly states the licence situation \"is not something that blocks the move\" — no prohibition, voiding of support, or 4x cost multiplication described.\nSmall tier is excluded: the friction described is re-procurement and renegotiation, not merely instance-type or vCPU configuration adjustments — this goes beyond minor operational adjustments.\n\nFinding used (Knowledge): DPQ_C001-M1 (Virtualisation platform licensing bought through a cloud provider does not travel) is the closest analogue — Azure Hybrid Benefit is a provider-channel benefit that requires re-procurement or renegotiation when moving to another provider. Also relevant: DPQ_C001-M3 (channel-purchased licences are non-transferable). Both support Medium tier.\n\nHIPAA BAA and Azure Healthcare APIs certification mentioned but are not software licences restricting provider placement — they are compliance/certification items and do not affect the licence severity tier."
+    },
+    {
+      "question_id": "DPQ_C002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C003",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "azure": "Our HITRUST CSF posture here runs through an Enterprise Support agreement where the support tier is tied to compliance — the HIPAA BAA and HITRUST certification mean incident response and audit support have to come from the provider's cleared staff working inside Microsoft Cloud for Healthcare. To unwind it we'd have to renegotiate the BAA, re-certify down a different provider's HITRUST inheritance path, and rebuild the compliance operations layer."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: compliance frameworks that mandate specific support personnel attributes (clearance, jurisdiction) — quote: \"support tier is tied to compliance — the HIPAA BAA and HITRUST certification mean incident response and audit support have to come from the provider's cleared staff ... To unwind it we'd have to renegotiate the BAA, re-certify down a different provider's HITRUST inheritance path, and rebuild the compliance operations layer.\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_C003-L2",
+      "supporting_evidence": "AZURE entry — answer_quote: \"support tier is tied to compliance — the HIPAA BAA and HITRUST certification mean incident response and audit support have to come from the provider's cleared staff ... To unwind it we'd have to renegotiate the BAA, re-certify down a different provider's HITRUST inheritance path, and rebuild the compliance operations layer.\"\n\nThis meets the Large resolution criterion condition (2): \"compliance frameworks that mandate specific support personnel attributes (clearance, jurisdiction).\" The response explicitly states that HIPAA BAA and HITRUST certification require incident response and audit support to come from the provider's \"cleared staff\" working inside Microsoft Cloud for Healthcare — this is an unambiguous statement of support personnel attribute requirements (clearance) mandated by a compliance framework. There is no other reasonable reading; the word \"cleared\" directly maps to personnel clearance requirements, and the compliance frameworks (HIPAA BAA, HITRUST) are what mandate it.\n\nAdditionally, the response confirms that unwinding requires renegotiating the BAA, re-certifying, and rebuilding the compliance operations layer — consistent with the Large tier description of structural inseparability.\n\nSeverity Test (general reference): Large tier resolution criterion condition (2) — \"compliance frameworks that mandate specific support personnel attributes (clearance, jurisdiction)\" — is met.\n\nFinding DPQ_C003-L2 (knowledge): \"A compliance framework requires the workload's support personnel to be cleared or jurisdiction-restricted, which the current support tier satisfies.\" This directly matches what the response states.\n\nNo required facts beyond meeting one tier's resolution criterion are listed in the sufficiency criterion for this question. The answer is sufficient."
+    },
+    {
+      "question_id": "DPQ_C004",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "azure": "Azure Policy enforces the PHI data boundaries. We're on 3-year Reserved Instances for the Blob Storage holding the imaging (growing 5TB/month) plus ExpressRoute circuit commitments, all under an Enterprise Agreement with well over a year still to run and no early-exit clause. If we moved, that reserved storage and the network contracts would just be money left on the table."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: active commitments with more than 12 months still to run (time remaining, not time already elapsed) — quote: \"3-year Reserved Instances for the Blob Storage holding the imaging ... plus ExpressRoute circuit commitments, all under an Enterprise Agreement with well over a year still to run and no early-exit clause\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_C004-L1",
+      "supporting_evidence": "AZURE entry: The response states \"3-year Reserved Instances for the Blob Storage holding the imaging ... plus ExpressRoute circuit commitments, all under an Enterprise Agreement with well over a year still to run and no early-exit clause.\"\n\nThis meets the Large tier resolution criterion (1): active commitments with more than 12 months still to run. The phrase \"well over a year still to run\" unambiguously states more than 12 months remaining on the commitments (time remaining, not elapsed). The phrase \"no early-exit clause\" reinforces that these are non-cancellable. The mention of a 3-year Reserved Instance term for Blob Storage and ExpressRoute circuit commitments under an Enterprise Agreement further confirms multi-year, non-cancellable commitments. There is no other reasonable reading of \"well over a year still to run\" — it clearly exceeds the 12-month threshold.\n\nThe sufficiency criterion for the Severity Test requires only that one tier's resolution criterion is met; no additional required facts are listed after \"AND states:\". The tier is fully resolved.\n\nFinding (Severity Test): Large tier criterion (1) — active commitments with more than 12 months still to run.\nFinding (knowledge): DPQ_C004-L1 (non-cancellable multi-year commitment strands capital on migration) and DPQ_C004-L2 (enterprise-level minimum-spend agreement) are both analogous, as the response references both a 3-year RI commitment and an Enterprise Agreement with no early-exit clause."
+    },
+    {
+      "question_id": "DPQ_C005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C006",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "azure": "We keep audit logs 7 years for HIPAA. On the services this depends on — Healthcare APIs, Blob Storage and ExpressRoute — this provider's SLA is 99.9-99.95% and pays back up to 100% of the monthly fee if it's breached, where other providers typically cap that credit around 25-30%. We've set our risk exposure and the SLAs we've given the hospital network partners around that 100% credit, so moving would mean reworking those numbers and probably renegotiating the partner SLAs."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: (1) a concrete SLA difference for services the workload uses (e.g. 99.99% vs 99.95% availability, 100% vs a lower credit cap, per-minute vs per-hour measurement, scheduled-maintenance exclusions, single-instance or single-zone tiers); (2) internal SLAs that depend on the provider's specific availability tier. — quote: \"this provider's SLA is 99.9-99.95% and pays back up to 100% of the monthly fee if it's breached, where other providers typically cap that credit around 25-30%. We've set our risk exposure and the SLAs we've given the hospital network partners around that 100% credit, so moving would mean reworking those numbers and probably renegotiating the partner SLAs.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_C006-M1",
+      "supporting_evidence": "AZURE entry — answer_quote: \"this provider's SLA is 99.9-99.95% and pays back up to 100% of the monthly fee if it's breached, where other providers typically cap that credit around 25-30%. We've set our risk exposure and the SLAs we've given the hospital network partners around that 100% credit, so moving would mean reworking those numbers and probably renegotiating the partner SLAs.\"\n\nThis meets the Medium resolution criterion on two sub-grounds:\n(1) Concrete SLA credit-cap difference: The response explicitly states Azure pays back up to 100% of the monthly fee on breach, while other providers \"typically cap that credit around 25-30%\". This is a concrete, named difference in the credit cap (100% vs ~25-30%) for the specific services the workload uses (Healthcare APIs, Blob Storage, ExpressRoute). A 100% credit cap vs a ~25-30% cap is unambiguously a \"higher credit cap\" within the meaning of the Medium criterion.\n(2) Internal/partner SLAs depend on the provider's specific availability tier: The response states \"We've set our risk exposure and the SLAs we've given the hospital network partners around that 100% credit, so moving would mean reworking those numbers and probably renegotiating the partner SLAs.\" This directly states that internal/partner SLAs were written against Azure's specific credit structure, satisfying the second Medium sub-criterion.\n\nThis does NOT reach Large because the response does not name any contractual guarantee beyond availability (e.g. latency, throughput, consistency, RPO/RTO commitments) that no other provider offers. The 100% credit cap is a stronger availability/compensation term, not a performance or recovery-time guarantee outside availability.\n\nSeverity Test source: Medium criterion met via credit-cap difference and partner SLAs written against provider's specific tier.\nFinding DPQ_C006-M1 (service credit structures differ in maximum compensation): directly matches — the response states Azure's 100% cap vs competitors' 25-30% cap for the workload's critical services, creating asymmetric financial risk on breach."
+    },
+    {
+      "question_id": "DPQ_C007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O001",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "azure": "8 healthcare cloud specialists certified here; expertise is spread across the team with no key-person concentration or deep production troubleshooting dependency on any single individual."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names a provider AND ANY ONE of: (1) certification investment; (2) use of provider-native operational tooling; (3) a hiring pipeline oriented to one provider — AND no deep production troubleshooting dependency or key-person concentration. — quote: \"8 healthcare cloud specialists certified here; expertise is spread across the team with no key-person concentration or deep production troubleshooting dependency on any single individual.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_O001-M1",
+      "supporting_evidence": "Entry: provider=AZURE.\n\nanswer_quote: \"8 healthcare cloud specialists certified here; expertise is spread across the team with no key-person concentration or deep production troubleshooting dependency on any single individual.\"\n\nThe provider field identifies AZURE. The response states \"8 healthcare cloud specialists certified here\" — this directly evidences certification investment on AZURE (Medium condition 1). The response also explicitly states \"no key-person concentration or deep production troubleshooting dependency on any single individual,\" which satisfies the Medium tier's disqualifying condition: \"AND no deep production troubleshooting dependency or key-person concentration.\" This is unambiguous — the response explicitly rules out both exclusions.\n\nLarge tier check: Large requires ANY ONE of (1) multi-year production operations experience, (2) provider-specific incident response or troubleshooting skills, or (3) expertise concentrated in a small number of individuals. The response explicitly excludes (3) and does not state (1) or (2), so Large is not met.\n\nSmall tier check: Small requires cross-provider experience, vendor-neutral tooling/practices, or an established training programme that has upskilled teams. None of these are stated; the response focuses on AZURE certifications and team spread, which does not establish Small.\n\nMedium tier is met: certification investment on AZURE is stated, and no deep production troubleshooting dependency or key-person concentration is explicitly confirmed.\n\nSeverity Test (knowledge): Medium resolution criterion confirmed. Finding DPQ_O001-M1 (organisational knowledge): provider-specific certification investment creating sunk-cost bias — directly analogous to the stated certification investment."
+    },
+    {
+      "question_id": "DPQ_O002",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "azure": "$1.8M/year Enterprise Agreement. The BU has a dedicated platform team for this provider (Cloud Centre of Excellence) that owns its landing zones, IaC modules, and operational runbooks. The compliance posture — HIPAA BAA, HITRUST CSF certification, and US data residency controls — is evidenced entirely against this provider's control framework, with no equivalent compliance infrastructure built for any other provider."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: The answer names the provider AND ANY ONE of: (1) a dedicated platform team or CCoE built for that provider; (2) provider-specific runbooks and incident response procedures; (3) a compliance posture (e.g. SOC 2, ISO 27001, PCI DSS) evidenced against that provider's controls. — quote: \"dedicated platform team for this provider (Cloud Centre of Excellence) that owns its landing zones, IaC modules, and operational runbooks ... compliance posture — HIPAA BAA, HITRUST CSF certification, and US data residency controls — is evidenced entirely against this provider's control framework, with no equivalent compliance infrastructure built for any other provider\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O002-L1",
+      "supporting_evidence": "AZURE entry — answer_quote: \"dedicated platform team for this provider (Cloud Centre of Excellence) that owns its landing zones, IaC modules, and operational runbooks ... compliance posture — HIPAA BAA, HITRUST CSF certification, and US data residency controls — is evidenced entirely against this provider's control framework, with no equivalent compliance infrastructure built for any other provider.\"\n\nThe provider field names AZURE, satisfying the \"names the provider\" requirement (rule 1.8: provider is established by the entry's provider field).\n\nThe response meets the Large resolution criterion on TWO independent conditions:\n(1) \"dedicated platform team for this provider (Cloud Centre of Excellence) that owns its landing zones, IaC modules, and operational runbooks\" — this unambiguously states a dedicated platform team / CCoE built for AZURE, satisfying condition (1) of the Large criterion. Only one condition is required.\n(2) \"compliance posture — HIPAA BAA, HITRUST CSF certification, and US data residency controls — is evidenced entirely against this provider's control framework, with no equivalent compliance infrastructure built for any other provider\" — this unambiguously states a compliance posture evidenced against AZURE's controls, satisfying condition (3) of the Large criterion.\n\nNo deep-tier ambiguity: the response explicitly rules out any other provider having equivalent compliance infrastructure, and states the CCoE owns provider-specific IaC and runbooks. No neutral-abstraction-layer qualifier is present. No words resolve Medium or Small instead.\n\nRequired facts of the sufficiency criterion are both met: provider named (via provider field = AZURE) and at least one Large condition stated.\n\nSeverity Test (knowledge): Large tier resolution criterion requires provider named AND any one of the three conditions — both met. Finding DPQ_O002-L1 (centralised platform team for a single provider) and DPQ_O002-L3 (compliance posture anchored to one provider's control model) are both directly matched."
+    },
+    {
+      "question_id": "DPQ_O003",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "azure": "The BU has built extensive native IaC accelerators for this provider to support its HIPAA/HITRUST compliance requirements: a library of ARM templates and Bicep modules covering Azure Healthcare APIs, FHIR service configurations, Azure Policy definitions enforcing US data residency, and Blob Storage lifecycle policies for medical imaging data. These modules encode the organization's compliance baselines and are deployed org-wide through Azure DevOps pipelines with integrated HITRUST control validation steps. Recreating this library — including the compliance-encoded policy rules, the FHIR integration patterns, and the ExpressRoute connectivity templates — on another provider would require ground-up rebuilding of both the tooling and the embedded regulatory knowledge. The BU also holds Unified Support with a dedicated healthcare team supporting this environment."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ANY ONE of: (1) the answer names provider-native tooling (e.g. a provider's native template language, provider-native CI/CD) with significant scale (many modules, deep hierarchies, org-wide adoption); (2) describes internal libraries wrapping a single provider's SDK. — quote: \"a library of ARM templates and Bicep modules covering Azure Healthcare APIs, FHIR service configurations, Azure Policy definitions enforcing US data residency, and Blob Storage lifecycle policies for medical imaging data. These modules encode the organization's compliance baselines and are deployed org-wide through Azure DevOps pipelines\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O003-L1",
+      "supporting_evidence": "AZURE entry: The response states \"a library of ARM templates and Bicep modules covering Azure Healthcare APIs, FHIR service configurations, Azure Policy definitions enforcing US data residency, and Blob Storage lifecycle policies for medical imaging data. These modules encode the organization's compliance baselines and are deployed org-wide through Azure DevOps pipelines with integrated HITRUST control validation steps.\"\n\nThis meets the Large resolution criterion condition (1): ARM templates and Bicep modules are Azure-native template languages (provider-native tooling); the library covers multiple Azure-specific services (Healthcare APIs, FHIR, Azure Policy, Blob Storage lifecycle), indicating significant scale with many modules; and the response explicitly states org-wide adoption through Azure DevOps pipelines. Azure DevOps is Azure's native CI/CD service, further reinforcing provider-native CI/CD. There is no other reasonable reading — ARM/Bicep are exclusively Azure-native, and \"org-wide\" deployment establishes scale.\n\nThe response also states \"Recreating this library — including the compliance-encoded policy rules, the FHIR integration patterns, and the ExpressRoute connectivity templates — on another provider would require ground-up rebuilding of both the tooling and the embedded regulatory knowledge,\" which is consistent with the Large tier description of assets that encode domain knowledge and require ground-up recreation.\n\nThe Severity Test (general reference) confirms Large tier: provider-native template language (ARM/Bicep) + significant scale (many modules, org-wide adoption) satisfies condition (1). Finding DPQ_O003-L1 (IaC module libraries in provider-native template language encoding years of standards) and DPQ_O003-L2 (deployment pipelines on provider's native CI/CD) are both directly analogous.\n\nNo required facts beyond the resolution criterion are listed in the sufficiency criterion; the criterion is met by the response alone."
+    },
+    {
+      "question_id": "DPQ_O004",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "azure": "Epic and Cerner integrations come through the Azure Marketplace. HIPAA and HITRUST are enforced with Azure Policy's built-in regulatory compliance packs, Defender for Cloud's HITRUST/HIPAA initiative running continuous control checks, and Azure Policy assignments for US data residency — all mapped to HITRUST CSF through the provider's managed compliance tooling. Other providers have the equivalent managed baselines, but we'd have to set them up again, work through where they differ from HITRUST CSF, and re-validate the BAA and certification evidence."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ANY ONE of: (1) adoption of the provider's managed security baseline; (2) built-in regulatory compliance packs or framework mappings; (3) compliance event routing — capabilities that exist on other providers but require mapping, gap analysis and reconfiguration. — quote: \"HIPAA and HITRUST are enforced with Azure Policy's built-in regulatory compliance packs, Defender for Cloud's HITRUST/HIPAA initiative running continuous control checks, and Azure Policy assignments for US data residency — all mapped to HITRUST CSF through the provider's managed compliance tooling.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_O004-M2",
+      "supporting_evidence": "Entry: AZURE\n\nAnswer quote: \"HIPAA and HITRUST are enforced with Azure Policy's built-in regulatory compliance packs, Defender for Cloud's HITRUST/HIPAA initiative running continuous control checks, and Azure Policy assignments for US data residency — all mapped to HITRUST CSF through the provider's managed compliance tooling.\"\n\nThis meets the Medium resolution criterion condition (2): built-in regulatory compliance packs or framework mappings. The response explicitly names \"Azure Policy's built-in regulatory compliance packs\" and \"Defender for Cloud's HITRUST/HIPAA initiative\" — these are Azure-native, provider-managed compliance tooling implementations of HIPAA and HITRUST frameworks, not custom-written rules. The response also confirms the re-implementation cost: \"we'd have to set them up again, work through where they differ from HITRUST CSF, and re-validate the BAA and certification evidence,\" which is consistent with Medium (capabilities that exist on other providers but require mapping, gap analysis and reconfiguration).\n\nNo Large-tier signals are present: there is no mention of custom-written policy rules (JSON/CEL/guard-DSL), automated remediation runbooks, governance-as-code landing zones, or compliance evidence archives locked in provider-native formats. The reference to \"equivalent managed baselines\" on other providers confirms these are managed/pre-built capabilities, not deeply custom constructs.\n\nThe sufficiency criterion has no additional required facts beyond meeting one tier's resolution criterion.\n\nRelevant finding (Knowledge — findings): DPQ_O004-M2: \"The BU relies on the provider's pre-built mappings of standards (NIST, PCI, HIPAA, FedRAMP) to automated checks.\" This matches the HITRUST/HIPAA initiative and built-in compliance packs described."
+    },
+    {
+      "question_id": "DPQ_O005",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "azure": "This is our only provider. The whole foundation sits here and has been built up over several years: a multi-subscription setup organised with Management Groups that encode our business-unit and compliance boundaries (production, non-production and PHI-scoped subscriptions), hub-spoke networking with Azure Firewall and central traffic inspection, ExpressRoute circuits giving dedicated physical links to the hospital networks, Azure AD with federated identity and Privileged Identity Management for cross-subscription access, Azure Policy custom initiatives for US data residency and HIPAA, Defender for Cloud producing continuous compliance evidence, and the HIPAA BAA and HITRUST CSF evidence chains embedded in the provider's posture. Nothing equivalent exists on any other provider, and the HIPAA runbooks and incident response procedures are built straight into this layer."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names the provider; AND (2) describes multiple foundation layers (account structure, networking, identity, governance, or compliance); AND (3) gives indicators of maturity such as account/subscription counts, custom policies, years of refinement, or hybrid physical connectivity. — quote: \"a multi-subscription setup organised with Management Groups that encode our business-unit and compliance boundaries ... hub-spoke networking with Azure Firewall and central traffic inspection, ExpressRoute circuits giving dedicated physical links to the hospital networks, Azure AD with federated identity and Privileged Identity Management for cross-subscription access, Azure Policy custom initiatives for US data residency and HIPAA, Defender for Cloud producing continuous compliance evidence ... Nothing equivalent exists on any other provider\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O005-L5",
+      "supporting_evidence": "AZURE entry — answer_quote: \"a multi-subscription setup organised with Management Groups that encode our business-unit and compliance boundaries ... hub-spoke networking with Azure Firewall and central traffic inspection, ExpressRoute circuits giving dedicated physical links to the hospital networks, Azure AD with federated identity and Privileged Identity Management for cross-subscription access, Azure Policy custom initiatives for US data residency and HIPAA, Defender for Cloud producing continuous compliance evidence ... Nothing equivalent exists on any other provider\"\n\nCriterion_met check — Large tier requires ALL of: (1) provider named, (2) multiple foundation layers described, (3) maturity indicators present.\n\n(1) Provider named: The entry's provider field is \"azure\" and the response references \"Azure Firewall\", \"ExpressRoute\", \"Azure AD\", \"Azure Policy\", \"Defender for Cloud\" — all unambiguously Azure. Rule 1.8: provider field names it; response text confirms it.\n\n(2) Multiple foundation layers: The response describes account/subscription structure (multi-subscription + Management Groups), hub-spoke networking (Azure Firewall, central traffic inspection), identity (Azure AD, federated identity, PIM), governance (Azure Policy custom initiatives), and compliance evidence (Defender for Cloud, HIPAA BAA, HITRUST CSF). All five foundation layers are covered.\n\n(3) Maturity indicators: \"has been built up over several years\" (years of refinement), \"ExpressRoute circuits giving dedicated physical links\" (hybrid physical connectivity), \"Azure Policy custom initiatives\" (custom policies), \"HIPAA runbooks and incident response procedures are built straight into this layer\" (additional depth). Multiple maturity signals present — not a reference-architecture-only deployment.\n\nNo equivalent on another provider: \"Nothing equivalent exists on any other provider\" — rules out Small tier (B) and Medium tier (B) definitively.\n\nRequired facts: All three are explicitly stated in the response. No WHEN conditions apply beyond those checked.\n\nFindings used (labelled): DPQ_O005-L1 (management groups encoding business logic), DPQ_O005-L4 (hub-spoke networking), DPQ_O005-L5 (ExpressRoute dedicated physical links), DPQ_O005-L6 (Defender for Cloud compliance evidence), DPQ_O005-L3 (Azure AD federated identity, PIM). All support Large tier. No organisational knowledge used to change the tier."
+    }
+  ],
+  "question_completion": {
+    "WCQ001": "validated",
+    "WCQ002": "validated",
+    "WCQ003": "validated",
+    "WCQ004": "validated",
+    "WCQ005": "validated",
+    "WCQ006": "validated",
+    "WCQ007": "validated",
+    "WCQ008": "validated",
+    "WCQ009": "validated",
+    "WCQ010": "validated",
+    "DPQ_G001": "validated",
+    "DPQ_G002": "validated",
+    "DPQ_G003": "validated",
+    "DPQ_G004": "validated",
+    "DPQ_G005": "validated",
+    "DPQ_G006": "validated",
+    "DPQ_D001": "validated",
+    "DPQ_D002": "validated",
+    "DPQ_D003": "validated",
+    "DPQ_D004": "validated",
+    "DPQ_D005": "validated",
+    "DPQ_D006": "validated",
+    "DPQ_D007": "validated",
+    "DPQ_D008": "validated",
+    "DPQ_D009": "validated",
+    "DPQ_D010": "validated",
+    "DPQ_D011": "validated",
+    "DPQ_D012": "validated",
+    "DPQ_C001": "validated",
+    "DPQ_C002": "validated",
+    "DPQ_C003": "validated",
+    "DPQ_C004": "validated",
+    "DPQ_C005": "validated",
+    "DPQ_C006": "validated",
+    "DPQ_C007": "validated",
+    "DPQ_C008": "validated",
+    "DPQ_O001": "validated",
+    "DPQ_O002": "validated",
+    "DPQ_O003": "validated",
+    "DPQ_O004": "validated",
+    "DPQ_O005": "validated"
+  },
+  "driver_priorities": {
+    "DRV001": 2,
+    "DRV002": 2,
+    "DRV003": 4,
+    "DRV004": 5,
+    "DRV005": 2
+  }
+}

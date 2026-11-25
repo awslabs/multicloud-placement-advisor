@@ -1,0 +1,37 @@
+name: Documentation problem
+description: Report incorrect, unclear or missing documentation
+title: "[Docs]: "
+labels: ["documentation"]
+body:
+  - type: dropdown
+    id: type
+    attributes:
+      label: Type of problem
+      options:
+        - Incorrect (does not match how the app behaves)
+        - Unclear
+        - Missing
+        - Broken link
+    validations:
+      required: true
+
+  - type: input
+    id: location
+    attributes:
+      label: Location
+      description: The page and section, for example `docs/guides/user-guide.md`, "Review & Adjust".
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What is wrong or missing, and what you expected to find.
+    validations:
+      required: true
+
+  - type: textarea
+    id: fix
+    attributes:
+      label: Suggested fix

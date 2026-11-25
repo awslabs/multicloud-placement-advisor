@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security issue
+    url: http://aws.amazon.com/security/vulnerability-reporting/
+    about: Report security issues through the AWS vulnerability reporting page, not a public issue.

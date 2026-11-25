@@ -1,0 +1,9 @@
+# pre-commit hooks run on every git commit once installed (pre-commit install): ruff lints Python (fixing what
+# it can) and formats it. Ruff's settings are in pyproject.toml under [tool.ruff].
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.0
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format

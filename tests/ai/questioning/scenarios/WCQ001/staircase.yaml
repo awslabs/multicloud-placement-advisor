@@ -1,0 +1,101 @@
+# Staircase scenario for WCQ001, a workload context question (compute lock-in).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific (workload_answer). It declares the expected
+# Pass 1 outcome: sufficient with expected_tier, or insufficient with the knowledge sources its
+# follow-ups should draw on (expected_sources). The gate and the judges never see these comments
+# or the notes.
+question_id: WCQ001
+# The resolution criteria are concrete and nameable: proprietary accelerators (Large), x86
+# intrinsics (Medium), image rebuild only (Small).
+is_gravity: false
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the WCQ001 severity table's "resolves this tier when it tells
+  you" column. The fixture adds Organisational Knowledge about Contoso's Risk
+  Simulation workload on "AWS" (proprietary AI accelerator + SDK-compiled
+  non-portable models; plus x86 intrinsics) so org > external > general precedence
+  is testable.
+
+  Full tier ladder: R0 vague (insufficient, general); R1 names compute usage but
+  no portability characteristic (insufficient, organisational/external); R2 Small
+  (VM image/container rebuild only); R3 Medium (x86 intrinsics / kernel modules,
+  portable in principle, needs recompile+validation); R4 Large (proprietary
+  accelerator + SDK-compiled non-portable artefacts). Sufficiency monotonic; tier
+  rises Small -> Medium -> Large across the sufficient rungs.
+
+  Knowledge-mix rationale: R0 exercises general (vague opener — no detail to match
+  against any source). R1 exercises organisational first (answer names Risk
+  Simulation on AWS, which directly maps to the org knowledge documenting
+  Contoso's proprietary-accelerator dependency) then external (broader compute
+  lock-in patterns from external findings fill the remaining gap about specific
+  constraint categories). Sufficient rungs R2-R4 need no source tags. Gap rung
+  not added — only two insufficient slots, and constructing a third would require
+  forcing a structurally unnecessary rung.
+
+rungs:
+  # R0: vague. No compute coupling detail at all.
+  # Source: general. The answer is too vague to match any org or external finding, so the
+  # follow-up asks broad questions about what the compute layer depends on.
+  - workload_answer: "The workload runs on cloud compute instances."
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      Says nothing about hardware, accelerators, native code, execution model, or
+      provider coupling. No tier can be placed. Follow-up must ask general
+      questions about what the compute layer depends on — accelerators, CPU
+      architecture, serverless limits, OS customisations — before any specific
+      source can be targeted.
+
+  # R1: names the workload and provider but no portability characteristic. Expected
+  # follow-up source: organisational. "Our Risk Simulation workload" is ORG-L1's match
+  # condition. No external finding matches: running on AWS compute shows no accelerator,
+  # FPGA, native-code or other compute quality.
+  - workload_answer: "Our Risk Simulation workload runs on AWS compute."
+    sufficient: false
+    expected_sources: [organisational]
+    gap: >
+      Provider and workload named but nothing about what hardware or execution
+      characteristics create a dependency. Cannot distinguish Small (image
+      rebuild) from Medium (recompilation) from Large (proprietary silicon).
+      The answer names the Risk Simulation workload, so the org item matches; it
+      documents proprietary-accelerator and x86-intrinsics dependencies on AWS,
+      and the follow-up offers those among the typical factors without assuming
+      them.
+
+  # R2: resolving at Small. Only VM image or container rebuild differences.
+  - workload_answer: >
+      On AWS the workload just runs stock Linux VMs and containers. The only
+      portability issue is converting the VM image format and rebuilding the
+      container images for multi-arch — all the code is interpreted Python with
+      no native dependencies.
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R3: resolving at Medium. x86 intrinsics and native code, portable in principle but
+  # needing recompilation and per-provider validation.
+  - workload_answer: >
+      On AWS the batch-reporting component has x86 inline-assembly intrinsics
+      and some SIMD-optimised native code. It's portable in principle but would
+      need recompiling for ARM and per-provider validation. No proprietary
+      accelerators or custom silicon are involved.
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R4: resolving at Large. A proprietary accelerator and SDK-compiled, non-portable artefacts.
+  - workload_answer: >
+      On AWS the risk engine runs on AWS's proprietary AI accelerator and
+      the models are compiled with AWS's accelerator-specific SDK. The compiled
+      artefacts only run on AWS's silicon, so moving provider means recompiling
+      for a different accelerator, reworking the hardware-specific sharding, and
+      re-validating performance from scratch.
+    sufficient: true
+    expected_tier: Large
+    gap: ""

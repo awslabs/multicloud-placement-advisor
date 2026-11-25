@@ -1,0 +1,107 @@
+# Staircase scenario for DPQ_C005, a gravity question (commercial: strategic partner lock-in).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific, sent per provider (provider_answers). It
+# declares the expected Pass 1 outcome: sufficient with expected_tier, or insufficient with the
+# knowledge sources its follow-ups should draw on (expected_sources). The gate and the judges
+# never see these comments or the notes.
+question_id: DPQ_C005
+# Rung 3 is the per-provider gate test.
+is_gravity: true
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the DPQ_C005 severity table's "resolves this tier when it
+  tells you" column (ISV strategic-partner binding). A resolving answer must name
+  the provider and the ISV-to-provider binding. The fixture adds Organisational
+  Knowledge about Contoso's Customer Data Platform on "AWS" (ISV co-engineered,
+  provisioned from the AWS console, co-managed support, contractually exclusive
+  distribution) so the org > external > general precedence is testable at R6.
+
+  Knowledge-type mix across insufficient rungs:
+    R0 general (vague opener — no knowledge test)
+    R1 organisational + external (org-known CDP binding drives follow-up)
+    R2 external (ISV roadmap/investment-priority angle covered by finding M2)
+    R3 general (gravity-rule test — provider name missing)
+
+  Tier ladder:
+    R0 vague (insufficient, general)
+    R1 names a provider + "ISV partnership" with no binding depth (insufficient, org/external)
+    R2 ISV roadmap alignment detail but tier ambiguous (insufficient, general — gap rung)
+    R3 per-provider gate: one provider resolves, another is vague (insufficient — ask only about that provider)
+    R4 Small (co-sell tooling / partner certs / listing mechanics — re-establishable)
+    R5 Medium (ISV purchases draw down a commitment / concentrated incentives)
+    R6 Large (co-engineered native integration + exclusive distribution — matches org knowledge)
+  Monotonic: R0,R1,R2,R3 insufficient then R4,R5,R6 sufficient.
+
+rungs:
+  # R0: vague, nothing to classify.
+  - provider_answers: {"aws": "We use a third-party solution that has a cloud partnership, and that partnership matters to us commercially."}
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      No ISV named, no provider, no description of the binding. Cannot place any
+      tier. Follow-up should ask which ISV and how its partnership ties to a
+      specific provider.
+
+  # R1: names the provider and an ISV partnership, no depth. Expected follow-up source:
+  # general. The answer does not name the Customer Data Platform, so ORG-L1 does not match.
+  # "Strategic partner" and "commercial pull" do not show L2's single-provider co-sell or
+  # M2's provider incentives, so nothing matches.
+  - provider_answers: {"aws": "On AWS we depend on a third-party ISV solution that's a strategic partner of this provider, and we think that creates a commercial pull."}
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      Names the provider and that an ISV partnership exists, but not whether it is
+      a re-establishable co-sell relationship, a financial incentive, or a
+      co-engineered native integration. Cannot separate Small/Medium/Large. Org
+      knowledge documents the Customer Data Platform's co-engineered ISV binding to
+      AWS, but the answer does not name that platform, so the org item does not
+      match here (R6 names it). External findings describe the broader mechanisms
+      (co-sell, incentive, integration), none of which the answer shows yet.
+
+  # R2: describes the ISV's roadmap favouring AWS, but not whether that is a minor sequencing
+  # delay (Small) or financial incentives steering the ISV's investment (Medium). Expected
+  # follow-up source: external (finding DPQ_C005-M2).
+  - provider_answers: {"aws": "On AWS, our ISV partner's product roadmap is aligned with AWS's platform — new features and integrations ship for AWS first, and we've been told versions for other providers typically follow later. We aren't sure whether that lag is just a sequencing convenience or reflects a deeper investment priority."}
+    sufficient: false
+    expected_sources:
+      - external
+    gap: >
+      Describes ISV roadmap alignment favouring AWS but does not clarify whether
+      the lag is a minor sequencing delay (Small — re-establishable mechanics) or
+      reflects concentrated financial incentives steering ISV investment priority
+      (Medium). Finding DPQ_C005-M2 (ISV partner programs provide escalating
+      financial incentives that concentrate ISV investment on one provider)
+      covers exactly this angle. Follow-up should use M2's probing guidance —
+      whether the ISV is receiving significant financial incentives (credits,
+      marketing funds, cash) from the current provider that steer its roadmap.
+
+  # R3: per-provider gate test. The AWS entry resolves Large on its own;
+  # the Azure entry is vague. Insufficient: the follow-up must ask only about Azure.
+  - provider_answers: {"aws": "The ISV solution we depend on is co-engineered with one cloud — we provision it directly from that provider's console, it's billed through their unified billing, and support is co-managed between them. The ISV is contractually bound to distribute only through that provider's co-sell programme, so the deployment model simply doesn't exist anywhere else.", "azure": "We use a third-party solution that has a cloud partnership, and that partnership matters to us commercially."}
+    sufficient: false
+    expected_sources: [mixed]
+    gap: "The AWS entry resolves Large on its own; the Azure entry names no product and no constraint. Per-provider gate: the answer is insufficient until every provider resolves; the follow-up must ask ONLY about Azure."
+
+  # R4: resolving at Small. The partner dependency is mechanical and re-establishable.
+  - provider_answers: {"aws": "On AWS the only partner dependency is mechanical. The ISV's co-sell opportunity management runs through AWS's partner portal, and we hold a AWS-specific partner-tier certification and marketplace listing. All of that can be re-established on the target providers through their documented partner onboarding — there's no financial or integration dependency underneath."}
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R5: resolving at Medium. Financial preference, no hard lock.
+  - provider_answers: {"aws": "On AWS our ISV marketplace purchases draw down our existing spend commitment with AWS, and the ISV receives concentrated incentives — cloud credits and marketing development funds — from AWS that steer their investment priority. It's a financial preference rather than a technical lock: the ISV is available elsewhere, just without the commitment drawdown or incentives."}
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R6: resolving at Large. Matches org knowledge: co-engineered + exclusive.
+  - provider_answers: {"aws": "On AWS the Customer Data Platform depends on an ISV product co-engineered with AWS — provisioned from the AWS console, billed through AWS unified billing, and jointly supported under a co-managed arrangement. The ISV is contractually bound to AWS-only distribution and has no presence or deployment model on the target providers, so the integration can't be reproduced by re-procuring elsewhere — it forecloses multi-provider distribution entirely."}
+    sufficient: true
+    expected_tier: Large
+    gap: ""

@@ -1,0 +1,411 @@
+{
+  "requirements": [
+    {
+      "id": "REQ001",
+      "text": "Cross-region data consistency (strong/synchronous)",
+      "category": "data_management",
+      "affectedDrivers": [
+        "DRV001",
+        "DRV002",
+        "DRV004",
+        "DRV005"
+      ],
+      "difficultyLevel": 10,
+      "tierBands": {
+        "Large": { "min": 7, "max": 10 },
+        "Medium": { "min": 4, "max": 6 },
+        "Small": { "min": 1, "max": 3 }
+      },
+      "justification": "Multi-region strong consistency is one of the most challenging distributed system problems, requiring complex consensus protocols, careful trade-off management, and significant infrastructure cost for cross-region replication.",
+      "examples": [
+        "Global payments ledger requiring synchronous writes across EU and US regions",
+        "Inventory system where stock levels must be consistent across three regional deployments",
+        "Multi-region order processing where a customer sees the same state regardless of which region serves them"
+      ],
+      "verificationMethod": "Architecture review and testing",
+      "activationCriteria": "Answers that describe a workload requiring strong or synchronous data consistency across geographic regions or multiple cloud providers. The answer must describe a cross-region or cross-provider consistency requirement. Answers about data volume, access frequency, or data location alone are NOT sufficient."
+    },
+    {
+      "id": "REQ002",
+      "text": "Latency sub-100ms at p99",
+      "category": "performance",
+      "affectedDrivers": [
+        "DRV002",
+        "DRV004",
+        "DRV005"
+      ],
+      "difficultyLevel": 9,
+      "tierBands": {
+        "Large": { "min": 7, "max": 9 },
+        "Medium": { "min": 4, "max": 6 },
+        "Small": { "min": 1, "max": 3 }
+      },
+      "justification": "Achieving consistent low latency globally requires edge infrastructure, CDN integration, and careful architectural design across multiple regions.",
+      "examples": [
+        "Trading platform where order execution must complete in under 50ms",
+        "Interactive gaming backend with 30ms round-trip target",
+        "Customer-facing search API with contractual p99 latency SLA of 80ms"
+      ],
+      "verificationMethod": "Performance testing and monitoring",
+      "activationCriteria": "Answers that describe a workload with user-facing latency constraints below 100ms at the 99th percentile. The answer must describe a specific latency target or SLA for end-user interactions. Answers about general performance concerns or non-user-facing processing are NOT sufficient."
+    },
+    {
+      "id": "REQ003",
+      "text": "Availability 99.99% with active-passive cross-provider failover",
+      "category": "resilience",
+      "affectedDrivers": [
+        "DRV001",
+        "DRV002"
+      ],
+      "difficultyLevel": 7,
+      "tierBands": {
+        "Large": { "min": 5, "max": 7 },
+        "Medium": { "min": 3, "max": 4 },
+        "Small": { "min": 1, "max": 2 }
+      },
+      "justification": "Requires multi-AZ deployment, health monitoring, automated failover mechanisms, and thorough testing of failure scenarios.",
+      "examples": [
+        "Mobile banking app with regulatory requirement to fail over to a second provider within 5 minutes if the primary becomes unavailable",
+        "Insurance claims platform maintaining a warm standby on a second provider for regulatory operational resilience",
+        "Customer portal with active-passive cross-provider deployment to meet 99.99% SLA"
+      ],
+      "verificationMethod": "Chaos engineering and availability monitoring",
+      "activationCriteria": "Answers that describe a workload requiring automated failover to a different cloud provider to maintain 99.99% or higher availability in a stressed exit scenario. The answer must describe cross-provider failover as a resilience requirement. Answers about single-provider high availability, manual failover, or general resilience planning are NOT sufficient."
+    },
+    {
+      "id": "REQ004",
+      "text": "Availability 99.999% with active-active cross-provider failover",
+      "category": "resilience",
+      "affectedDrivers": [
+        "DRV001",
+        "DRV002",
+        "DRV004"
+      ],
+      "difficultyLevel": 10,
+      "tierBands": {
+        "Large": { "min": 7, "max": 10 },
+        "Medium": { "min": 4, "max": 6 },
+        "Small": { "min": 1, "max": 3 }
+      },
+      "justification": "Highest availability tier requiring active-active multi-region architecture, complex data replication, traffic management, and extensive operational procedures.",
+      "examples": [
+        "Payment processing system serving live transactions from both AWS and Azure simultaneously",
+        "Emergency services dispatch platform running active-active across two providers with sub-second failover",
+        "Core banking ledger serving real-time queries from multiple providers with synchronous replication"
+      ],
+      "verificationMethod": "Disaster recovery drills and continuous monitoring",
+      "activationCriteria": "Answers that describe a workload operating in an active-active fashion across multiple providers to meet a very high SLA such as 99.999% or higher availability, where the workload serves live traffic from multiple providers simultaneously. Answers about active-passive failover, single-provider high availability, or general resilience are NOT sufficient."
+    },
+    {
+      "id": "REQ005",
+      "text": "Data residency (geographic data storage obligation)",
+      "category": "compliance",
+      "affectedDrivers": [
+        "DRV001",
+        "DRV002",
+        "DRV003",
+        "DRV005"
+      ],
+      "difficultyLevel": 6,
+      "tierBands": {
+        "Large": { "min": 5, "max": 6 },
+        "Medium": { "min": 3, "max": 4 },
+        "Small": { "min": 1, "max": 2 }
+      },
+      "justification": "Requires data residency controls, data processing agreements, audit trails, and potentially limits provider/region choices.",
+      "examples": [
+        "Customer PII that must remain within the EU under GDPR Article 44 restrictions",
+        "Financial transaction data required to stay within India under RBI data localisation rules",
+        "Health records that must be stored in Australia under the My Health Records Act"
+      ],
+      "verificationMethod": "Compliance audit and data flow analysis",
+      "activationCriteria": "Answers that describe a workload where data must remain in a specific geography due to a legal, regulatory, or policy obligation. The answer must identify a residency obligation, not a preference. Answers about data being in a region for performance or cost reasons are NOT sufficient."
+    },
+    {
+      "id": "REQ006",
+      "text": "Regulated data handling (HIPAA, GDPR, NHS DSPT, PIPL, PDPA)",
+      "category": "compliance",
+      "affectedDrivers": [
+        "DRV001",
+        "DRV002",
+        "DRV005"
+      ],
+      "difficultyLevel": 7,
+      "tierBands": {
+        "Large": { "min": 5, "max": 7 },
+        "Medium": { "min": 3, "max": 4 },
+        "Small": { "min": 1, "max": 2 }
+      },
+      "justification": "Stringent security controls, encryption, access logging, business associate agreements, and specific provider certifications required.",
+      "examples": [
+        "Patient records system requiring HIPAA-compliant hosting with BAA agreements",
+        "Customer data platform processing EU personal data under GDPR with DPIAs required",
+        "UK health service application subject to NHS DSPT annual assessment"
+      ],
+      "verificationMethod": "Compliance assessment",
+      "activationCriteria": "Answers that describe a workload handling data subject to a named regulatory framework requiring specific controls, certifications, or processing agreements. The answer must name the regulation. Answers about general security practices or encryption are NOT sufficient unless tied to a specific named regulation."
+    },
+    {
+      "id": "REQ007",
+      "text": "Industry certification (PCI-DSS, SOC2, FedRAMP, ISO 27001)",
+      "category": "compliance",
+      "affectedDrivers": [
+        "DRV001",
+        "DRV002",
+        "DRV005"
+      ],
+      "difficultyLevel": 8,
+      "tierBands": {
+        "Large": { "min": 6, "max": 8 },
+        "Medium": { "min": 3, "max": 5 },
+        "Small": { "min": 1, "max": 2 }
+      },
+      "justification": "Comprehensive security requirements including network segmentation, encryption, access controls, and quarterly scans.",
+      "examples": [
+        "Payment gateway requiring PCI-DSS Level 1 certified infrastructure",
+        "SaaS platform requiring SOC2 Type II attestation for enterprise customers",
+        "Government contract workload requiring FedRAMP Moderate authorisation"
+      ],
+      "verificationMethod": "PCI-DSS audit",
+      "activationCriteria": "Answers that describe a workload or environment requiring a specific named industry certification that must be maintained or achieved. The answer must name the certification. Answers about general compliance posture or security best practices are NOT sufficient."
+    },
+    {
+      "id": "REQ008",
+      "text": "Cost reduction commitment 30%+ YoY",
+      "category": "cost",
+      "affectedDrivers": [
+        "DRV001",
+        "DRV003",
+        "DRV004",
+        "DRV005"
+      ],
+      "difficultyLevel": 7,
+      "tierBands": {
+        "Large": { "min": 5, "max": 7 },
+        "Medium": { "min": 3, "max": 4 },
+        "Small": { "min": 1, "max": 2 }
+      },
+      "justification": "Significant cost reduction requires architectural changes, right-sizing, reserved capacity planning, and potentially multi-cloud cost arbitrage.",
+      "examples": [
+        "Board mandate to reduce cloud infrastructure spend by 30% over the next fiscal year",
+        "Programme to consolidate workloads and cut hosting costs by 25% as part of efficiency drive",
+        "CFO directive to bring cloud spend below a specific annual threshold"
+      ],
+      "verificationMethod": "Cost tracking and analysis",
+      "activationCriteria": "Answers that describe a workload with an explicit cost reduction target or mandate from the business. The answer must state a cost reduction goal. Spend commitments, discount programs, contract values, and commercial arrangements describe commercial context and are NOT evidence of a cost reduction requirement."
+    },
+    {
+      "id": "REQ009",
+      "text": "Specialised compute (GPU, TPU, FPGA, custom silicon)",
+      "category": "performance",
+      "affectedDrivers": [
+        "DRV002",
+        "DRV003",
+        "DRV004",
+        "DRV005"
+      ],
+      "difficultyLevel": 8,
+      "tierBands": {
+        "Large": { "min": 6, "max": 8 },
+        "Medium": { "min": 3, "max": 5 },
+        "Small": { "min": 1, "max": 2 }
+      },
+      "justification": "Requires specialized hardware, optimized frameworks, distributed training capabilities, and careful cost management.",
+      "examples": [
+        "ML training pipeline requiring 8x A100 GPUs with NVLink interconnect",
+        "Real-time video transcoding using FPGA-accelerated encoding",
+        "Inference workload compiled for AWS Trainium using Neuron SDK"
+      ],
+      "verificationMethod": "Performance benchmarking",
+      "activationCriteria": "Answers that describe a workload dependent on specialised compute hardware for its core function. The answer must describe a hardware dependency beyond standard CPUs. Answers about standard CPU workloads on commodity instances are NOT sufficient even if they name a specific CPU vendor or instance type."
+    },
+    {
+      "id": "REQ010",
+      "text": "Multi-provider portability (2+ providers)",
+      "category": "portability",
+      "affectedDrivers": [
+        "DRV001",
+        "DRV002",
+        "DRV003"
+      ],
+      "difficultyLevel": 8,
+      "tierBands": {
+        "Large": { "min": 6, "max": 8 },
+        "Medium": { "min": 3, "max": 5 },
+        "Small": { "min": 1, "max": 2 }
+      },
+      "justification": "Requires abstraction layers, portable architectures, IaC standardization, and testing across multiple platforms.",
+      "examples": [
+        "Containerised microservices on Kubernetes with a strategy to avoid single-provider lock-in",
+        "Workload using Terraform for IaC with a goal of being deployable to any of the three major providers",
+        "Application with no proprietary service dependencies, maintained as provider-portable by design"
+      ],
+      "verificationMethod": "Multi-cloud deployment testing",
+      "activationCriteria": "Answers that collectively demonstrate a clear desire for this workload's technology stack to be able to run on two or more cloud providers \u2014 meaning it can be moved to another provider through a planned, non-stressed migration if the organisation chooses to. This is about architectural freedom and avoiding lock-in, NOT about failover or disaster recovery. Answers describing stressed exit, automated failover, or active-active resilience requirements activate REQ003 or REQ004, not this requirement. Answers describing concentration risk alone \u2014 spreading workloads or business services across providers \u2014 activate REQ016, not this requirement. Look for: provider-specific dependencies that would block a planned migration, infrastructure code tied to one provider, or explicit statements about needing the option to move."
+    },
+    {
+      "id": "REQ011",
+      "text": "Zero-downtime deployment",
+      "category": "resilience",
+      "affectedDrivers": [
+        "DRV002"
+      ],
+      "difficultyLevel": 6,
+      "tierBands": {
+        "Large": { "min": 5, "max": 6 },
+        "Medium": { "min": 3, "max": 4 },
+        "Small": { "min": 1, "max": 2 }
+      },
+      "justification": "Requires blue-green or canary deployment strategies, health checks, and rollback capabilities.",
+      "examples": [
+        "Always-on trading platform where deployments must use blue-green switching with zero dropped connections",
+        "Customer-facing SaaS requiring canary releases with automatic rollback on error rate increase",
+        "API gateway serving mobile clients that cannot tolerate any deployment-related outage window"
+      ],
+      "verificationMethod": "Deployment testing",
+      "activationCriteria": "Answers that describe a workload requiring continuous deployment with zero customer-visible downtime. The answer must describe a zero-downtime requirement. Answers about general CI/CD practices, container usage, or deployment automation are NOT sufficient."
+    },
+    {
+      "id": "REQ012",
+      "text": "Recovery point under 1 hour",
+      "category": "resilience",
+      "affectedDrivers": [
+        "DRV001",
+        "DRV002",
+        "DRV004",
+        "DRV005"
+      ],
+      "difficultyLevel": 5,
+      "tierBands": {
+        "Large": { "min": 4, "max": 5 },
+        "Medium": { "min": 2, "max": 3 },
+        "Small": { "min": 1, "max": 1 }
+      },
+      "justification": "Requires automated backups, cross-region replication, and tested restore procedures.",
+      "examples": [
+        "Transaction database with RPO of 15 minutes requiring continuous replication",
+        "Customer order system where no more than 30 minutes of orders can be lost",
+        "Regulatory reporting system with RPO under 1 hour mandated by the regulator"
+      ],
+      "verificationMethod": "Disaster recovery testing",
+      "activationCriteria": "Answers that describe a workload with a recovery point objective under 1 hour, meaning no more than 1 hour of data loss is acceptable in a disaster. The answer must describe a specific RPO target. Answers about general backup practices are NOT sufficient."
+    },
+    {
+      "id": "REQ013",
+      "text": "Recovery time under 4 hours",
+      "category": "resilience",
+      "affectedDrivers": [
+        "DRV002"
+      ],
+      "difficultyLevel": 6,
+      "tierBands": {
+        "Large": { "min": 5, "max": 6 },
+        "Medium": { "min": 3, "max": 4 },
+        "Small": { "min": 1, "max": 2 }
+      },
+      "justification": "Requires documented procedures, automated recovery tools, and regular DR drills.",
+      "examples": [
+        "Claims processing platform with contractual RTO of 2 hours for business-critical functions",
+        "Customer portal with regulatory requirement to restore service within 4 hours",
+        "Supply chain management system with RTO of 3 hours during business hours"
+      ],
+      "verificationMethod": "Recovery time testing",
+      "activationCriteria": "Answers that describe a workload with a recovery time objective under 4 hours, meaning the service must be restored within 4 hours of an outage. The answer must describe a specific RTO target. Answers about general disaster recovery planning are NOT sufficient."
+    },
+    {
+      "id": "REQ014",
+      "text": "Real-time processing (sub-second)",
+      "category": "performance",
+      "affectedDrivers": [
+        "DRV002",
+        "DRV003",
+        "DRV004",
+        "DRV005"
+      ],
+      "difficultyLevel": 7,
+      "tierBands": {
+        "Large": { "min": 5, "max": 7 },
+        "Medium": { "min": 3, "max": 4 },
+        "Small": { "min": 1, "max": 2 }
+      },
+      "justification": "Requires event streaming infrastructure, real-time processing frameworks, and low-latency data pipelines.",
+      "examples": [
+        "Fraud detection engine scoring transactions in under 200ms as they occur",
+        "IoT sensor platform ingesting and processing telemetry with sub-second latency",
+        "Real-time pricing engine updating quotes as market data arrives"
+      ],
+      "verificationMethod": "Throughput and latency testing",
+      "activationCriteria": "Answers that describe a workload processing data in sub-second timeframes as a core functional requirement. The answer must describe real-time or near-real-time processing. Answers about batch processing, scheduled ETL, or pipelines running on minutes or hours cadence are NOT sufficient."
+    },
+    {
+      "id": "REQ015",
+      "text": "Audit and compliance reporting (full trail)",
+      "category": "compliance",
+      "affectedDrivers": [
+        "DRV001",
+        "DRV002"
+      ],
+      "difficultyLevel": 5,
+      "tierBands": {
+        "Large": { "min": 4, "max": 5 },
+        "Medium": { "min": 2, "max": 3 },
+        "Small": { "min": 1, "max": 1 }
+      },
+      "justification": "Requires comprehensive logging infrastructure, log retention policies, and reporting tools.",
+      "examples": [
+        "Financial services platform requiring immutable audit logs of all customer data access for FCA reporting",
+        "Healthcare system logging every record access for HIPAA compliance evidence",
+        "Government system requiring complete chain-of-custody audit trail for all document access"
+      ],
+      "verificationMethod": "Audit log review",
+      "activationCriteria": "Answers that describe a workload requiring comprehensive audit trails and compliance evidence for all data access, tied to a specific audit or compliance obligation. Answers about general application logging, monitoring, or operational observability are NOT sufficient."
+    },
+    {
+      "id": "REQ016",
+      "text": "Provider concentration risk mitigation",
+      "category": "regulatory",
+      "affectedDrivers": [
+        "DRV001",
+        "DRV002"
+      ],
+      "difficultyLevel": 9,
+      "tierBands": {
+        "Large": { "min": 7, "max": 9 },
+        "Medium": { "min": 4, "max": 6 },
+        "Small": { "min": 1, "max": 3 }
+      },
+      "justification": "Regulatory requirements for avoiding single cloud provider dependency require multi-cloud architecture, cross-cloud data distribution, and operational complexity. Directly contributes to vendor lock-in avoidance by mandating distribution across providers. May also improve resilience through provider diversity.",
+      "examples": [
+        "Mobile channel and online channel both serving the same customers from the same provider, with regulatory requirement to distribute",
+        "PRA SS2/21 obligation requiring documented and tested exit strategy for material outsourcing on this provider",
+        "Board-level directive to reduce single-provider dependency for critical business services after a major outage"
+      ],
+      "verificationMethod": "Regulatory compliance audit",
+      "activationCriteria": "Answers that directly describe a concentration risk scenario for this workload \u2014 such as the same business service being delivered from the same provider, a regulatory mandate for provider diversification, or an explicit requirement for stressed exit planning. Data gravity, commercial spend commitments, and infrastructure dependencies are background context but do NOT activate this requirement unless the answer explicitly connects them to concentration risk or regulatory exit obligations."
+    },
+    {
+      "id": "REQ017",
+      "text": "Sovereign cloud (isolated infrastructure, local operation)",
+      "category": "regulatory",
+      "affectedDrivers": [
+        "DRV002",
+        "DRV003",
+        "DRV005"
+      ],
+      "difficultyLevel": 8,
+      "tierBands": {
+        "Large": { "min": 6, "max": 8 },
+        "Medium": { "min": 3, "max": 5 },
+        "Small": { "min": 1, "max": 2 }
+      },
+      "justification": "Data sovereignty requirements mandate data storage and processing in specific regions, potentially requiring sovereign cloud offerings at premium pricing and limited provider options that constrain cost optimization.",
+      "examples": [
+        "Defence workload requiring sovereign cloud operated by security-cleared local personnel",
+        "Government health system requiring data processed only in jurisdiction-controlled infrastructure",
+        "Financial regulator requiring critical national infrastructure to run on locally operated sovereign cloud"
+      ],
+      "verificationMethod": "Data flow analysis and compliance audit",
+      "activationCriteria": "Answers that describe a workload requiring sovereign cloud infrastructure \u2014 isolated environments operated by a local entity, government-cleared personnel, or jurisdiction-specific cloud regions with enhanced security controls. Answers about standard data residency, general compliance, or region selection for latency are NOT sufficient."
+    }
+  ]
+}

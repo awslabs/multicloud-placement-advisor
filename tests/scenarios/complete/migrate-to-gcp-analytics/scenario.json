@@ -1,0 +1,317 @@
+{
+  "workload_context": {
+    "name": "GCP Analytics Migration Candidate",
+    "description": "Fully portable analytics platform currently on AWS but with growing GCP data gravity (BigQuery analytics estate) and a GCP commercial commitment; organisation is open to moving.",
+    "current_provider": "aws",
+    "target_platforms": [
+      "aws",
+      "azure",
+      "gcp"
+    ],
+    "provider_labels": {
+      "aws": "AWS",
+      "azure": "Azure",
+      "gcp": "GCP"
+    },
+    "operating_model": "single"
+  },
+  "question_responses": [
+    {
+      "question_id": "WCQ001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ009",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ010",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G001",
+      "answer": true,
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_G001-L1",
+      "supporting_evidence": "ANSWER QUOTE & CRITERION: The answer states \"1.5PB analytics estate in BigQuery, primary data location\" for GCP. This names the provider (GCP), describes petabyte-scale data (1.5PB), identifies BigQuery as the analytics platform hosting it, and designates it as the primary data location. The Large tier resolution criterion states: \"The answer names the provider AND describes petabyte-scale data, or data warehouses/analytics platforms querying it continuously, or extensive catalog/governance configurations built on top of it. Any one of these signals Large.\" The answer meets the petabyte-scale signal directly (1.5PB >> petabyte scale) and also names an analytics platform (BigQuery), satisfying the criterion doubly.\n\nTIER RESOLUTION: Large is forced. 1.5PB is unambiguously petabyte-scale, and BigQuery is the analytics platform co-located with that data. Operating this workload away from GCP would be economically prohibitive and operationally impractical per the tier description.\n\nFINDING MATCH: DPQ_G001-L1 — \"Petabyte-scale datasets make migration economically and operationally prohibitive due to transfer duration, egress cost, and data growth.\" Directly applicable. DPQ_G001-L2 also applies: \"Analytics platforms require data co-location; cross-provider queries face degraded performance, feature limits, and added egress costs\" — BigQuery as primary data location reinforces this.\n\nPRODUCT RULE: BigQuery is a named managed cloud service (product). The tier does not turn on a sub-detail of BigQuery's configuration; the petabyte-scale data in an analytics platform is sufficient to force Large. No unestablished product detail could move the tier down.\n\nORGANISATIONAL KNOWLEDGE: None used. All facts drawn from the answer text.",
+      "provider_answers": {
+        "gcp": "1.5PB analytics estate in BigQuery, primary data location"
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "severity_tier": "Large",
+          "is_sufficient": true,
+          "rationale": "Large: names the provider AND describes petabyte-scale data with an analytics platform (BigQuery) as primary data location — quote: \"1.5PB analytics estate in BigQuery, primary data location\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_G002",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "gcp": "The workload has no geographic or jurisdictional data residency requirement. The 40TB/month ingestion into BigQuery is driven by data gravity (the existing 1.5PB BigQuery analytics estate) and the commercial commitment with this provider, not by any regulatory mandate or sovereignty obligation. All major providers operate regions in the relevant geography, and standard compliance certifications (SOC 2, ISO 27001) are held equivalently across all of them in those locations. Region selection is a configuration choice, not an architectural or legal constraint."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: ALL of: (1) the answer describes a region preference or a standard compliance programme (e.g., SOC 2, ISO 27001 region scoping) satisfiable by region configuration; AND (2) no law, regulator, binding contract or internal mandate forces the location. — quote: \"no geographic or jurisdictional data residency requirement ... not by any regulatory mandate or sovereignty obligation ... Region selection is a configuration choice, not an architectural or legal constraint\""
+        }
+      ],
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_G002-S2",
+      "supporting_evidence": "GCP entry: The response states \"no geographic or jurisdictional data residency requirement\" and \"not by any regulatory mandate or sovereignty obligation\" and \"Region selection is a configuration choice, not an architectural or legal constraint.\"\n\nThese words meet the Small tier resolution criterion:\n(1) The residency need is satisfiable by region configuration — \"Region selection is a configuration choice\" unambiguously states this. The response also notes that \"All major providers operate regions in the relevant geography, and standard compliance certifications (SOC 2, ISO 27001) are held equivalently across all of them in those locations,\" confirming it is a standard compliance programme satisfiable by region configuration.\n(2) No law, regulator, binding contract or internal mandate forces the location — explicitly stated: \"no geographic or jurisdictional data residency requirement,\" \"not by any regulatory mandate or sovereignty obligation,\" and confirmed as \"not an architectural or legal constraint.\"\n\nRequired fact — Source of the requirement: The response explicitly states the data placement is driven by \"data gravity (the existing 1.5PB BigQuery analytics estate) and the commercial commitment with this provider, not by any regulatory mandate or sovereignty obligation.\" This clearly identifies the source as a best-practice/commercial preference, not a law, regulator, binding contract, or internal mandate. Fact is stated.\n\nNo Large or Medium tier applies: there is no external law/regulator/binding contract (ruling out Large), and no internal mandate or re-architecture requirement (ruling out Medium). The response explicitly rules these out.\n\nRelevant finding (Severity Test knowledge): DPQ_G002-S2 (Standard compliance programme region scoping) is analogous — SOC 2 and ISO 27001 are explicitly mentioned as held equivalently across providers."
+    },
+    {
+      "question_id": "DPQ_G003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D009",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D010",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D011",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D012",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O001",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "gcp": "The data engineering team holds certifications here; this investment is spread across the team rather than concentrated in a small number of individuals, and we have no deep production troubleshooting or incident-response dependency tied specifically to this provider's tooling."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names a provider AND ANY ONE of: (1) certification investment; (2) use of provider-native operational tooling; (3) a hiring pipeline oriented to one provider — AND no deep production troubleshooting dependency or key-person concentration. — quote: \"The data engineering team holds certifications here ... we have no deep production troubleshooting or incident-response dependency tied specifically to this provider's tooling.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_O001-M1",
+      "supporting_evidence": "Entry: GCP\n\nanswer_quote: \"The data engineering team holds certifications here ... we have no deep production troubleshooting or incident-response dependency tied specifically to this provider's tooling.\"\n\ncriterion_met: Medium — The answer names a provider (GCP, identified via the provider field) AND states (1) certification investment: \"holds certifications here\" unambiguously states the team has invested in certifications on this provider. The resolution criterion requires at least one of the three conditions; certifications satisfy condition (1). Additionally, the response explicitly states \"no deep production troubleshooting or incident-response dependency tied specifically to this provider's tooling,\" satisfying the negative condition required for Medium (no deep production troubleshooting dependency or key-person concentration). The investment being \"spread across the team rather than concentrated in a small number of individuals\" also rules out key-person concentration.\n\nThe Large tier requires deep production troubleshooting/incident-response skills or key-person concentration — the response explicitly denies both. The Small tier requires cross-provider experience, vendor-neutral tooling, or an established cross-cloud training programme — none of these is stated.\n\nRequired facts:\n1. Provider named: satisfied via the provider field (GCP). Per rules, the provider field names it; the response does not need to repeat it.\n2. Certification investment: \"holds certifications here\" — stated.\n3. No deep production troubleshooting dependency or key-person concentration: \"no deep production troubleshooting or incident-response dependency tied specifically to this provider's tooling\" and \"spread across the team rather than concentrated in a small number of individuals\" — stated.\n\nFinding used (Severity Test / finding DPQ_O001-M1): provider-specific certification investment fits Medium. No organisational knowledge was used to change the tier."
+    },
+    {
+      "question_id": "DPQ_O002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O005",
+      "answer": false,
+      "confidence": "high"
+    }
+  ],
+  "question_completion": {
+    "WCQ001": "validated",
+    "WCQ002": "validated",
+    "WCQ003": "validated",
+    "WCQ004": "validated",
+    "WCQ005": "validated",
+    "WCQ006": "validated",
+    "WCQ007": "validated",
+    "WCQ008": "validated",
+    "WCQ009": "validated",
+    "WCQ010": "validated",
+    "DPQ_G001": "validated",
+    "DPQ_G002": "validated",
+    "DPQ_G003": "validated",
+    "DPQ_G004": "validated",
+    "DPQ_G005": "validated",
+    "DPQ_G006": "validated",
+    "DPQ_D001": "validated",
+    "DPQ_D002": "validated",
+    "DPQ_D003": "validated",
+    "DPQ_D004": "validated",
+    "DPQ_D005": "validated",
+    "DPQ_D006": "validated",
+    "DPQ_D007": "validated",
+    "DPQ_D008": "validated",
+    "DPQ_D009": "validated",
+    "DPQ_D010": "validated",
+    "DPQ_D011": "validated",
+    "DPQ_D012": "validated",
+    "DPQ_C001": "validated",
+    "DPQ_C002": "validated",
+    "DPQ_C003": "validated",
+    "DPQ_C004": "validated",
+    "DPQ_C005": "validated",
+    "DPQ_C006": "validated",
+    "DPQ_C007": "validated",
+    "DPQ_C008": "validated",
+    "DPQ_O001": "validated",
+    "DPQ_O002": "validated",
+    "DPQ_O003": "validated",
+    "DPQ_O004": "validated",
+    "DPQ_O005": "validated"
+  },
+  "driver_priorities": {
+    "DRV001": 2,
+    "DRV002": 3,
+    "DRV003": 3,
+    "DRV004": 2,
+    "DRV005": 1
+  }
+}

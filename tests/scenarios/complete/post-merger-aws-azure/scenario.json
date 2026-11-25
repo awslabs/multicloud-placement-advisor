@@ -1,0 +1,345 @@
+{
+  "workload_context": {
+    "name": "Post-Merger AWS + Azure Estate",
+    "description": "A customer-facing order-management platform that landed in the company through an acquisition. The acquirer runs on AWS; the acquired business was built on Azure, where this workload's data, commercial commitment, and operational skills still sit. Neither footprint was chosen for this workload — both are inherited and substantial, creating a genuine two-way contest. Based on published M&A-driven multicloud patterns (Flexera 2026 / multi-cloud BI consolidation case studies).",
+    "current_provider": "azure",
+    "target_platforms": [
+      "aws",
+      "azure",
+      "gcp"
+    ],
+    "provider_labels": {
+      "aws": "AWS",
+      "azure": "Azure",
+      "gcp": "GCP"
+    },
+    "operating_model": "single"
+  },
+  "question_responses": [
+    {
+      "question_id": "WCQ001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ009",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ010",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G001",
+      "answer": true,
+      "confidence": "high",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G001-M2",
+      "supporting_evidence": "ANSWER QUOTE: \"the order-management database and its 12 months of transactional history (approximately 20TB) live in Azure SQL in the acquired company's subscription, and the workload reads from it continuously for order lookups and reporting.\"\n\nWHY IT MEETS CRITERION: The answer names the provider (AZURE / Azure SQL) and states an approximate data volume of 20 TB. 20 TB falls squarely in the \"tens-to-hundreds-of-TB range\" described in the Medium tier. The workload also reads from the data \"continuously,\" which further confirms active, ongoing access rather than infrequent/batch access (which would indicate Small). There is no indication of petabyte-scale data, analytics/ML platforms, or deep catalog/governance dependencies that would elevate this to Large.\n\nRESOLUTION CRITERION (Medium): \"The answer names the provider AND describes data in the tens-to-hundreds-of-TB range, or replication across multiple regions, or lifecycle/tiering policies that would need rebuilding, or pipelines with hardcoded provider storage paths.\"\n\nMATCHING FINDING: DPQ_G001-M2 is partially relevant (provider-specific storage dependencies), but the most direct match is the tens-of-TB volume signal. No finding specifically covers Azure SQL at this scale, but the Medium tier criteria are met by data volume alone.\n\nPRODUCT RULE CHECK: Azure SQL is the named product. The tier does not turn on a sub-characteristic of Azure SQL (e.g., a specific tier or replication topology); the data volume (20 TB) and continuous access pattern are sufficient to force the Medium tier. No unestablished product detail could move the tier — 20 TB is clearly not petabyte-scale (ruling out Large) and clearly not under 10 TB (ruling out Small).",
+      "provider_answers": {
+        "azure": "the order-management database and its 12 months of transactional history (approximately 20TB) live in Azure SQL in the acquired company's subscription, and the workload reads from it continuously for order lookups and reporting."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "severity_tier": "Medium",
+          "is_sufficient": true,
+          "rationale": "Medium: data in the tens-to-hundreds-of-TB range with continuous access — quote: \"the order-management database and its 12 months of transactional history (approximately 20TB) live in Azure SQL in the acquired company's subscription, and the workload reads from it continuously for order lookups and reporting.\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_G002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G005",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "After the merger the order platform was wired into the acquirer's fulfilment and inventory services here over a synchronous API that's called on every order submission. It's latency-sensitive — the budget is sub-100ms, usually 50–80ms — and it sits in the critical path for order acceptance, so a cross-provider hop on that call would noticeably slow responses. Those fulfilment and inventory services only run here; there's no alternative."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer states a latency target in the 10–100ms range; AND (2) describes the integration pattern (API calls, event chains, database queries, quorum coordination); AND (3) the provider hosting the dependency is known: in a per-provider answer it IS the entry's provider (an AWS entry is about a dependency hosted on AWS). — quote: \"synchronous API that's called on every order submission. It's latency-sensitive — the budget is sub-100ms, usually 50–80ms — and it sits in the critical path for order acceptance\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G005-M8",
+      "supporting_evidence": "AWS entry — answer_quote: \"synchronous API that's called on every order submission. It's latency-sensitive — the budget is sub-100ms, usually 50–80ms — and it sits in the critical path for order acceptance\"\n\nCriterion met: Medium — ALL of: (1) latency target in the 10–100ms range; (2) integration pattern described; (3) provider hosting the dependency is known.\n\n(1) Latency target: The response states \"the budget is sub-100ms, usually 50–80ms\" — this is unambiguously in the 10–100ms range. \"sub-100ms\" and the specific 50–80ms figures confirm this, not merely \"low latency\" or \"milliseconds\" without a number.\n\n(2) Integration pattern: The response states \"synchronous API that's called on every order submission\" — this is an API call pattern, explicitly synchronous, in the critical path for order acceptance.\n\n(3) Provider hosting the dependency: Per Rule 1.7 and the resolution criterion, in a per-provider answer the entry's provider IS the provider hosting the dependency. This is an AWS entry, so the dependency (fulfillment and inventory services) is hosted on AWS. The response also confirms \"Those fulfilment and inventory services only run here\" reinforcing the dependency is on this provider.\n\nThe response does NOT reach Large tier: the latency budget is 50–80ms (sub-100ms), not sub-10ms or microsecond-level. No hard SLA violation or functional failure (e.g., stateful stream processing, electronic trading) is stated.\n\nRequired facts all stated. Finding used: DPQ_G005-M8 (Severity Test / findings): Synchronous API Call Chains with Sub-100ms Budgets Are Difficult to Span Across Providers — matches exactly the described pattern of a synchronous API with a sub-100ms budget in the critical path."
+    },
+    {
+      "question_id": "DPQ_G006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D009",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D010",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D011",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D012",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C007",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "azure": "the acquired business is on a multi-year committed-spend deal with this provider with about two years left, and this order-management workload's spend counts towards it. It's a non-cancellable enterprise minimum-spend contract — come in under and you pay the shortfall — so moving the workload to another provider would mean paying out the rest of this commitment on top of the new provider's bill for the full remaining term."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names the provider; AND (2) states the remaining obligation (its value and remaining term); AND (3) indicates the commitment is irrevocable (e.g. a spend-based savings commitment, non-convertible reserved capacity, an enterprise minimum spend with shortfall penalties). — quote: \"multi-year committed-spend deal with this provider with about two years left ... this order-management workload's spend counts towards it. It's a non-cancellable enterprise minimum-spend contract — come in under and you pay the shortfall — so moving the workload to another provider would mean paying out the rest of this commitment on top of the new provider's bill for the full remaining term.\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_C007-L2",
+      "supporting_evidence": "Entry: AZURE\n\nanswer_quote: \"multi-year committed-spend deal with this provider with about two years left ... this order-management workload's spend counts towards it. It's a non-cancellable enterprise minimum-spend contract — come in under and you pay the shortfall — so moving the workload to another provider would mean paying out the rest of this commitment on top of the new provider's bill for the full remaining term.\"\n\nThe Large tier requires ALL of:\n(1) The answer names the provider — the entry's provider field is \"azure\" (AZURE is one of the platforms in scope); per rule 1.8, this is satisfied by the provider field, not requiring the response text to repeat the provider name.\n(2) States the remaining obligation (its value and remaining term) — the response states \"about two years left\" for the remaining term. No explicit dollar value is stated, but the remaining term is unambiguously given.\n(3) Indicates the commitment is irrevocable — the response states \"non-cancellable enterprise minimum-spend contract — come in under and you pay the shortfall\", which is an enterprise minimum spend with shortfall penalties, matching the Large tier's examples exactly.\n\nThe Large resolution criterion conditions are all met:\n- Provider named: yes (via provider field = azure).\n- Remaining term: \"about two years left\" (12+ months, long remaining term).\n- Irrevocability: \"non-cancellable ... come in under and you pay the shortfall\" — this unambiguously describes an irrevocable enterprise minimum-spend with no exit mechanism.\n\nThe response also states \"moving the workload to another provider would mean paying out the rest of this commitment on top of the new provider's bill for the full remaining term\", confirming no exit mechanism (no exchange, refund, or resale).\n\nThe Large tier's sufficiency criterion has no additional \"AND states:\" facts beyond the resolution criterion conditions.\n\nRelevant findings (general knowledge, labelled): DPQ_C007-L2 — Enterprise-level minimum spend agreements impose shortfall penalties or credit forfeiture, matching this scenario exactly. DPQ_C007-L1 — Non-cancellable spend-based commitment contracts create sunk-cost obligations, also matching.\n\nNo required facts are listed beyond the resolution criterion itself; all conditions are met."
+    },
+    {
+      "question_id": "DPQ_C008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O001",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "azure": "the team that built and operates this platform came across in the acquisition and is skilled on this provider; they hold the operational runbooks and institutional knowledge for the workload here. They have run it in production here for about five years, handling every incident, outage and performance problem with the provider's own tooling (Azure Monitor, Application Insights, Azure SQL diagnostics), and most of that troubleshooting knowledge sits with a handful of engineers who have never been cross-trained on another cloud."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: The answer names a provider AND ANY ONE of: (1) multi-year production operations experience on it; (2) provider-specific incident response or troubleshooting skills; (3) expertise concentrated in a small number of individuals with no cross-training. — quote: \"They have run it in production here for about five years, handling every incident, outage and performance problem with the provider's own tooling (Azure Monitor, Application Insights, Azure SQL diagnostics), and most of that troubleshooting knowledge sits with a handful of engineers who have never been cross-trained on another cloud.\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O001-L1",
+      "supporting_evidence": "Provider: AZURE. The entry's provider field identifies Azure as the provider.\n\nAnswer quote: \"They have run it in production here for about five years, handling every incident, outage and performance problem with the provider's own tooling (Azure Monitor, Application Insights, Azure SQL diagnostics), and most of that troubleshooting knowledge sits with a handful of engineers who have never been cross-trained on another cloud.\"\n\nThis meets the Large resolution criterion in multiple ways:\n(1) Multi-year production operations experience: \"run it in production here for about five years\" — five years is unambiguously multi-year production experience on Azure (the entry's provider).\n(2) Provider-specific incident response or troubleshooting skills: \"handling every incident, outage and performance problem with the provider's own tooling (Azure Monitor, Application Insights, Azure SQL diagnostics)\" — these are Azure-native tools; troubleshooting knowledge is explicitly tied to those tools.\n(3) Expertise concentrated in a small number of individuals with no cross-training: \"most of that troubleshooting knowledge sits with a handful of engineers who have never been cross-trained on another cloud\" — directly states key-person concentration and absence of cross-training.\n\nThe provider is identified via the entry's provider field (Azure), and the response names Azure-specific tools (Azure Monitor, Application Insights, Azure SQL diagnostics), confirming the provider-specificity of the skills.\n\nNo additional required facts are listed in the sufficiency criterion beyond meeting one tier's resolution criterion.\n\nFindings used (Severity Test / findings): DPQ_O001-L1 (concentrated incident response/troubleshooting in provider toolchain over years of production) and DPQ_O001-L2 (key-person dependency) both match this response closely."
+    },
+    {
+      "question_id": "DPQ_O002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O005",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "the acquiring parent's enterprise landing zone, shared services, and the central platform/governance team are here. The foundation spans a multi-account hierarchy organised by business unit and environment (production, non-production, sandbox), enforced through AWS Control Tower with custom Service Control Policies that encode the parent's security and cost-governance rules. Networking follows a hub-spoke topology with AWS Transit Gateway routing traffic between spoke accounts and a centralised inspection VPC. Identity is federated via the parent's corporate IdP into AWS IAM Identity Center with cross-account role trust. Hybrid connectivity to on-premises data centres runs over dedicated AWS Direct Connect circuits. Compliance evidence is aggregated centrally through AWS Security Hub and AWS Config conformance packs. The post-merger mandate is to move acquired workloads onto this foundation over time, and there's nothing comparable on any other provider."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names the provider; AND (2) describes multiple foundation layers (account structure, networking, identity, governance, or compliance); AND (3) gives indicators of maturity such as account/subscription counts, custom policies, years of refinement, or hybrid physical connectivity. — quote: \"multi-account hierarchy organised by business unit and environment (production, non-production, sandbox), enforced through AWS Control Tower with custom Service Control Policies ... hub-spoke topology with AWS Transit Gateway routing traffic between spoke accounts and a centralised inspection VPC ... federated via the parent's corporate IdP into AWS IAM Identity Center with cross-account role trust ... dedicated AWS Direct Connect circuits ... AWS Security Hub and AWS Config conformance packs ... there's nothing comparable on any other provider\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O005-L1",
+      "supporting_evidence": "Entry: AWS\n\nanswer_quote: \"multi-account hierarchy organised by business unit and environment (production, non-production, sandbox), enforced through AWS Control Tower with custom Service Control Policies ... hub-spoke topology with AWS Transit Gateway routing traffic between spoke accounts and a centralised inspection VPC ... federated via the parent's corporate IdP into AWS IAM Identity Center with cross-account role trust ... dedicated AWS Direct Connect circuits ... AWS Security Hub and AWS Config conformance packs ... there's nothing comparable on any other provider\"\n\nCriterion met — Large: ALL three conditions are satisfied:\n\n(1) Provider named: The response explicitly names AWS throughout (AWS Control Tower, AWS Transit Gateway, AWS IAM Identity Center, AWS Direct Connect, AWS Security Hub, AWS Config). The provider field confirms: aws.\n\n(2) Multiple foundation layers described: The response covers account structure (multi-account hierarchy by BU and environment via AWS Control Tower), networking (hub-spoke with AWS Transit Gateway and centralised inspection VPC), identity (federated IdP into AWS IAM Identity Center with cross-account role trust), governance (custom Service Control Policies), and compliance (AWS Security Hub and AWS Config conformance packs). This is five distinct foundation layers.\n\n(3) Indicators of maturity: Custom Service Control Policies encoding the parent's security and cost-governance rules (custom preventive guardrails), dedicated AWS Direct Connect circuits (physical hybrid connectivity), and a post-merger mandate to migrate all acquired workloads onto this foundation — all unambiguous maturity indicators.\n\nAdditionally: \"there's nothing comparable on any other provider\" directly excludes any parallel foundation, satisfying the Large-tier stronger signal and ruling out Medium(B) or Small(B).\n\nRequired facts all stated:\n- Provider named: yes (AWS named explicitly throughout)\n- Multiple foundation layers: yes (account, networking, identity, governance, compliance)\n- Maturity indicators: yes (custom SCPs, dedicated Direct Connect, enterprise-wide mandate)\n\nFindings used (Severity Test / findings): DPQ_O005-L1 (multi-account hierarchy encoding business logic), DPQ_O005-L2 (custom preventive guardrails / SCPs), DPQ_O005-L3 (IAM Identity Center with cross-account trust), DPQ_O005-L4 (hub-spoke with Transit Gateway), DPQ_O005-L5 (dedicated Direct Connect — physical hybrid connectivity), DPQ_O005-L6 (AWS Security Hub / Config compliance evidence chains)."
+    }
+  ],
+  "question_completion": {
+    "WCQ001": "validated",
+    "WCQ002": "validated",
+    "WCQ003": "validated",
+    "WCQ004": "validated",
+    "WCQ005": "validated",
+    "WCQ006": "validated",
+    "WCQ007": "validated",
+    "WCQ008": "validated",
+    "WCQ009": "validated",
+    "WCQ010": "validated",
+    "DPQ_G001": "validated",
+    "DPQ_G002": "validated",
+    "DPQ_G003": "validated",
+    "DPQ_G004": "validated",
+    "DPQ_G005": "validated",
+    "DPQ_G006": "validated",
+    "DPQ_D001": "validated",
+    "DPQ_D002": "validated",
+    "DPQ_D003": "validated",
+    "DPQ_D004": "validated",
+    "DPQ_D005": "validated",
+    "DPQ_D006": "validated",
+    "DPQ_D007": "validated",
+    "DPQ_D008": "validated",
+    "DPQ_D009": "validated",
+    "DPQ_D010": "validated",
+    "DPQ_D011": "validated",
+    "DPQ_D012": "validated",
+    "DPQ_C001": "validated",
+    "DPQ_C002": "validated",
+    "DPQ_C003": "validated",
+    "DPQ_C004": "validated",
+    "DPQ_C005": "validated",
+    "DPQ_C006": "validated",
+    "DPQ_C007": "validated",
+    "DPQ_C008": "validated",
+    "DPQ_O001": "validated",
+    "DPQ_O002": "validated",
+    "DPQ_O003": "validated",
+    "DPQ_O004": "validated",
+    "DPQ_O005": "validated"
+  },
+  "driver_priorities": {
+    "DRV001": 3,
+    "DRV002": 4,
+    "DRV003": 3,
+    "DRV004": 2,
+    "DRV005": 3
+  }
+}

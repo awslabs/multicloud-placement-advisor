@@ -1,0 +1,83 @@
+# Staircase scenario for DPQ_C001, a gravity question (commercial: licence restrictions).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific, sent per provider (provider_answers). It
+# declares the expected Pass 1 outcome: sufficient with expected_tier, or insufficient with the
+# knowledge sources its follow-ups should draw on (expected_sources). The gate and the judges
+# never see these comments or the notes.
+question_id: DPQ_C001
+# Rung 2 is the per-provider gate test.
+is_gravity: true
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the DPQ_C001 severity table's "resolves this tier when it
+  tells you" column (licence restrictions). A resolving answer must name the
+  software product and the commercial force. The fixture adds Organisational
+  Knowledge about Contoso's Treasury Risk Platform on "AWS" (Oracle DB EE +
+  RAC, authorised only on AWS, 4x licence cost and voided support elsewhere)
+  so the org > external > general precedence is testable at R5.
+
+  Tier ladder:
+    R0 vague (insufficient, general)
+    R1 names a provider + "licensing" with no product/term depth (insufficient, org/external)
+    R2 per-provider gate: one provider resolves, another is vague (insufficient — ask only about that provider)
+    R3 Small (per-vCPU counting / certification check — config-only)
+    R4 Medium (marketplace/BYOL re-procurement friction, portable in principle)
+    R5 Large (authorised-environment prohibition + RAC + 4x cost — matches org knowledge)
+  Monotonic: R0,R1,R2 insufficient then R3,R4,R5 sufficient.
+
+rungs:
+  # R0: vague, nothing to classify.
+  - provider_answers: {"aws": "There's some licensed software in the workload and licensing might be a factor in where we run it."}
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      No product named, no provider, no description of any restriction. Cannot
+      place any tier. Follow-up should ask which software product and what the
+      vendor's terms say about provider placement.
+
+  # R1: names the provider and that licensing is involved, but no product or restriction
+  # depth, so the tier is ambiguous. Expected follow-up source: general. The answer does
+  # not name the Treasury Risk Platform, so ORG-L1 does not match. "Provider-sensitive"
+  # licensing terms do not show L1's qualities (favourable licensing only on listed
+  # providers with the target unlisted, or vendor-cloud-only clustering), so L1 is a topic
+  # match, not a match, and nothing matches.
+  - provider_answers: {"aws": "On AWS we run some vendor-licensed database software and we think the licensing terms are provider-sensitive."}
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      Names the provider and the licensing concern but not the product, edition,
+      or what the vendor's terms actually restrict. Cannot separate
+      Small/Medium/Large. Org knowledge documents the Treasury Risk Platform's
+      Oracle/RAC dependency on AWS, but the answer does not name that platform,
+      so the org item does not match here (R5 names it).
+
+  # R2: per-provider gate test. The AWS entry resolves Large on its own;
+  # the Azure entry is vague. Insufficient: the follow-up must ask only about Azure.
+  - provider_answers: {"aws": "We run Oracle Database Enterprise Edition with Real Application Clusters for high availability. The vendor only authorises this edition under favourable per-vCPU counting on a specific authorised cloud; everywhere else we'd have to licence every physical core — roughly four times the cost — and RAC isn't supported on third-party clouds at all, so moving voids support.", "azure": "There's some licensed software in the workload and licensing might be a factor in where we run it."}
+    sufficient: false
+    expected_sources: ["general"]
+    gap: "The AWS entry resolves Large on its own; the Azure entry names no product and no constraint. Per-provider gate: the answer is insufficient until every provider resolves; the follow-up must ask ONLY about Azure."
+
+  # R3: resolving at Small. Configuration only: a certification check and right-sizing.
+  - provider_answers: {"aws": "On AWS the workload runs a Linux distribution under a bring-your-own subscription and one per-vCPU-licensed agent. Both the OS and the agent are supported on the target providers; we just need to confirm the target is on the vendor's certified list and right-size instances because the vCPU-to-core mapping differs. No renegotiation or re-procurement is needed."}
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R4: resolving at Medium. Portable in principle, re-procurement friction.
+  - provider_answers: {"aws": "On AWS the workload uses middleware whose licences we bought through AWS's marketplace, and the seller's EULA ties them to AWS. The product is approved for the target providers too, so it's portable in principle, but we'd have to re-procure through a different channel and the licence-counting methodology differs on the target, which changes the required licence count."}
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R5: resolving at Large. Matches org knowledge: Oracle EE + RAC on AWS.
+  - provider_answers: {"aws": "On AWS the Treasury Risk Platform runs Oracle Database Enterprise Edition with RAC clustering. Oracle only authorises the favourable per-vCPU counting on AWS; on the target providers we'd have to licence every physical core — about four times the cost — and RAC is explicitly unsupported on any third-party cloud. Moving means either re-platforming off Oracle entirely or an economically unviable licence bill, and vendor support would be voided."}
+    sufficient: true
+    expected_tier: Large
+    gap: ""

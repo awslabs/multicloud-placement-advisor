@@ -1,0 +1,121 @@
+# Staircase scenario for WCQ002, a workload context question (database-embedded logic).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific (workload_answer). It declares the expected
+# Pass 1 outcome: sufficient with expected_tier, or insufficient with the knowledge sources its
+# follow-ups should draw on (expected_sources). The gate and the judges never see these comments
+# or the notes.
+question_id: WCQ002
+# The tiers are separated by where the logic lives: in application code (Small), in
+# managed-service features (Medium), or inside the database engine or a partition-coupled data
+# model (Large).
+is_gravity: false
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the WCQ002 severity table's "resolves this tier when it tells
+  you" column. The fixture adds Organisational Knowledge about Contoso's Billing
+  Ledger on "AWS" (business logic in stored procedures/triggers in a proprietary
+  dialect + single-table/partition-key design) so org > external > general
+  precedence is testable.
+
+  Full tier ladder: R0 vague (insufficient, general — no info to match any source);
+  R1 names the Billing Ledger on AWS but gives no portability characteristic
+  (insufficient, organisational then external — org knowledge documents this exact
+  workload); R2 deliberate gap — detailed database feature dependency not covered by
+  any external finding or org knowledge, so follow-up must draw on general database
+  portability knowledge (insufficient, general); R3 Small (standard SQL via ORM, no
+  stored procedures, no managed-service features); R4 Medium (managed-service
+  features with functional equivalents — core logic in app code); R5 Large (business
+  logic in stored procedures + proprietary partition-coupled data model).
+  Sufficiency monotonic; tier rises Small -> Medium -> Large across sufficient rungs.
+
+  Knowledge-mix: R0=general (vague), R1=organisational+external (Billing Ledger on
+  AWS), R2=general (deliberate gap — materialized view refresh portability not
+  covered by any finding), R3-R5=sufficient (no follow-up sources).
+
+rungs:
+  # R0: vague. No provider, no database features, no logic placement.
+  - workload_answer: "The workload uses a cloud database."
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      No provider, no indication of whether business logic lives in the database,
+      and no mention of stored procedures, data model, or managed features. Cannot
+      place any tier. Follow-up should ask whether logic runs in-engine and on which
+      provider.
+
+  # R1: names the provider and that it uses the database, but no portability characteristic.
+  # Org knowledge covers exactly this Billing Ledger data layer on AWS.
+  - workload_answer: "Our Billing Ledger stores its data in AWS's managed database."
+    sufficient: false
+    expected_sources:
+      - organisational
+      - external
+    gap: >
+      Provider named but nothing about stored procedures/triggers, SQL dialect, or
+      partition-coupled data model. Cannot separate Small/Medium/Large. Org
+      knowledge documents in-database business logic and single-table design on
+      AWS for this exact workload, so probe those (organisational) before the
+      generic external DB patterns.
+
+  # R2: deliberate gap. A detailed, on-subject database feature dependency whose specific
+  # angle (portability of materialised view incremental refresh) is not covered by any external
+  # finding or org knowledge in this file, so the follow-up draws on general database knowledge.
+  - workload_answer: >
+      On AWS we use a managed relational database with heavy reliance on
+      database-native materialized views and the engine's automatic incremental
+      refresh for all precomputed reporting aggregates.
+    sufficient: false
+    expected_sources:
+      - general
+    gap: >
+      The answer identifies a specific database-engine feature dependency
+      (materialized views with incremental refresh) but does not indicate whether
+      business logic also runs inside the database (stored procedures, triggers)
+      or whether the data model is coupled to proprietary partitioning. Tier
+      depends on the broader database dependency profile: could be Medium
+      (feature-level dependency, logic in app code) or Large (if more engine-
+      embedded logic exists). No external finding or org knowledge in this file
+      covers materialized view portability, so follow-up draws on general
+      database knowledge.
+
+  # R3: resolving at Small. Standard SQL through an ORM, a portable engine, no in-engine logic.
+  - workload_answer: >
+      On AWS the ledger is just managed PostgreSQL accessed through Hibernate.
+      There are no stored procedures or triggers — all business logic is in the
+      application tier — and we don't depend on any provider-specific managed
+      features beyond the connection string. Migration is standard query/config
+      translation.
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R4: resolving at Medium. Managed-service features with equivalents elsewhere; the core
+  # logic is still in application code.
+  - workload_answer: >
+      On AWS it's managed PostgreSQL and the business logic lives in application
+      code, but we depend on a couple of PostgreSQL extensions only available on
+      AWS's managed service, engine-specific row-level-security DDL, and AWS's
+      provider-managed replication with specific RPO/RTO assumptions. Those features
+      would need replacing, but the data architecture itself is portable.
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R5: resolving at Large. Business logic in stored procedures and triggers in a proprietary
+  # dialect, and a partition-coupled single-table data model.
+  - workload_answer: >
+      On AWS the invoice calculation, cascading adjustments, and audit trail run
+      as stored procedures and triggers inside the database in AWS's proprietary
+      procedural dialect, and the schema uses single-table design with multiple
+      entity types encoded into overloaded composite partition/sort keys. Moving
+      provider means rewriting every stored procedure and trigger as application
+      code and re-modelling the whole schema.
+    sufficient: true
+    expected_tier: Large
+    gap: ""

@@ -1,0 +1,85 @@
+# Staircase scenario for DPQ_G004, a gravity question (tightly coupled interface).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific, sent per provider (provider_answers). It
+# declares the expected Pass 1 outcome: sufficient with expected_tier, or insufficient with the
+# knowledge sources its follow-ups should draw on (expected_sources). The gate and the judges
+# never see these comments or the notes.
+question_id: DPQ_G004
+# Rung 2 is the per-provider gate test.
+is_gravity: true
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the DPQ_G004 severity table's "resolves this tier when it
+  tells you" column. Gravity question, so a resolving answer must name the
+  provider hosting the coupled workload. The fixture adds Organisational
+  Knowledge about Tailspin's Order Management platform on "AWS" (a shared
+  managed database, provider-native identity trust chain, and a proprietary
+  workflow service coordinating four workloads) so the org > external > general
+  precedence is testable.
+
+  Full tier ladder with an explicit provider-name-rule rung:
+    R0 vague (insufficient, general)
+    R1 names provider + inter-workload coupling but no mechanism depth (insufficient, org/external)
+    R2 per-provider gate: one provider resolves, another is vague (insufficient — ask only about that provider)
+    R3 Small (standard protocols / portable queue or discovery)
+    R4 Medium (provider-managed intermediary: event bus / mesh / managed ETL)
+    R5 Large (provider named + shared managed DB + native identity + proprietary workflow)
+  Sufficiency is monotonic: R0,R1,R2 insufficient then R3,R4,R5 sufficient.
+
+rungs:
+  # R0: vague, nothing to classify.
+  - provider_answers: {"aws": "This workload talks to a few other workloads of ours in the cloud."}
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      No provider, no coupling mechanism, no statement of whether the interface
+      can work across providers. Cannot place any tier. Follow-up should ask which
+      provider hosts the coupled workloads and how they are coupled.
+
+  # R1: names the provider and tight coupling between workloads, but no mechanism depth, so
+  # the tier is ambiguous. Org knowledge documents exactly this kind of shared-database, identity
+  # and workflow coupling on AWS, so the follow-up should prefer organisational, then external.
+  - provider_answers: {"aws": "Our order management workloads on AWS are tightly coupled to each other through some shared backend."}
+    sufficient: false
+    expected_sources:
+      - organisational
+      - external
+    gap: >
+      Names the provider and that coupling is tight, but not the mechanism —
+      cannot tell whether it is a portable protocol, a provider-managed
+      intermediary, or a provider-internal shared DB/identity/workflow. The org
+      knowledge documents a shared managed DB, native identity trust, and a
+      proprietary workflow on AWS, so probe those (organisational) first.
+
+  # R2: per-provider gate test. The AWS entry resolves Large on its own;
+  # the Azure entry is vague. Insufficient: the follow-up must ask only about Azure.
+  - provider_answers: {"aws": "Four workloads all read and write the same managed database instance and depend on cross-workload transactions, they authenticate to each other with the platform's native managed-identity trust chain, and a proprietary workflow service coordinates the steps between them with provider-internal invocations.", "azure": "This workload talks to a few other workloads of ours in the cloud."}
+    sufficient: false
+    expected_sources: [general]
+    gap: "The AWS entry resolves Large on its own; the Azure entry names no product and no constraint. Per-provider gate: the answer is insufficient until every provider resolves; the follow-up must ask ONLY about Azure."
+
+  # R3: resolving at Small. Plain HTTP/gRPC calls and standard DNS.
+  - provider_answers: {"aws": "On AWS the workloads just call each other over plain HTTP/gRPC and resolve endpoints through standard DNS, with one portable AMQP queue between two of them. Moving one workload would only mean repointing endpoints and updating credentials — no shared database or provider identity involved."}
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R4: resolving at Medium. A provider-managed intermediary (service mesh): business logic
+  # is decoupled, but the routing and delivery infrastructure is provider-specific. Provider named.
+  - provider_answers: {"aws": "On AWS three of our microservices are enrolled in a AWS-managed service mesh — each service's traffic to the others routes through a shared control plane that manages mutual TLS certificates, traffic-splitting policies, and circuit-breaking rules. The business logic in each service is portable, but the inter-service communication depends on the mesh's provider-managed control plane and trust domain, so moving any one service off AWS would require either federating certificate authorities and rebuilding traffic policies, or replacing mesh-based communication with direct HTTP calls."}
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R5: resolving at Large. Provider named, a shared managed database, native identity and a
+  # proprietary workflow coordinating the workloads (matches the org-knowledge dependency).
+  - provider_answers: {"aws": "On AWS the four order-management workloads all read and write a single AWS-managed database and rely on cross-workload transactions and shared stored procedures. They authenticate to each other through AWS's native managed-identity trust chain, and a AWS-native workflow service orchestrates the order-to-fulfilment steps across all of them. Splitting any one off would mean re-architecting the data layer, building a cross-provider identity plane, and rewriting the proprietary workflow from scratch."}
+    sufficient: true
+    expected_tier: Large
+    gap: ""

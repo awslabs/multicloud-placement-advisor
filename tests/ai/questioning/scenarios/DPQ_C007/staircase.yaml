@@ -1,0 +1,82 @@
+# Staircase scenario for DPQ_C007, a gravity question (commercial: existing spend commitment).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific, sent per provider (provider_answers). It
+# declares the expected Pass 1 outcome: sufficient with expected_tier, or insufficient with the
+# knowledge sources its follow-ups should draw on (expected_sources). The gate and the judges
+# never see these comments or the notes.
+question_id: DPQ_C007
+# Rung 2 is the per-provider gate test.
+is_gravity: true
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the DPQ_C007 severity table's "resolves this tier when it
+  tells you" column (existing spend commitment). A resolving answer must name the
+  provider and the commitment's remaining obligation and revocability. The
+  fixture adds Organisational Knowledge about Contoso's Analytics Data Lake on
+  "AWS" (non-cancellable savings plan, ~USD 6M / ~36 months remaining, workload
+  is a major share) so the org > external > general precedence is testable at R5.
+
+  Tier ladder:
+    R0 vague (insufficient, general)
+    R1 names a provider + "commitment" with no term/revocability depth (insufficient, org/external)
+    R2 per-provider gate: one provider resolves, another is vague (insufficient — ask only about that provider)
+    R3 Small (near-expiry / small value / tier-based / negligible share)
+    R4 Medium (6-12mo remaining or moderate value, or exchange/resale available)
+    R5 Large (non-cancellable, 12+mo, large value, major share — matches org knowledge)
+  Monotonic: R0,R1,R2 insufficient then R3,R4,R5 sufficient.
+
+rungs:
+  # R0: vague, nothing to classify.
+  - provider_answers: {"aws": "We have a spend commitment with a cloud provider and it probably affects where this workload should go."}
+    sufficient: false
+    expected_sources:
+      - general
+    gap: >
+      No provider, no remaining term, no revocability or share. Cannot place any
+      tier. Follow-up should ask which provider and the commitment's remaining
+      obligation and whether it can be exited.
+
+  # R1: names the provider and a commitment, no depth. Org knowledge documents the data
+  # lake savings plan on AWS, so the follow-up should prefer organisational, then external.
+  - provider_answers: {"aws": "On AWS we have an existing spend commitment that this workload's services run under, and we think it ties us to this provider."}
+    sufficient: false
+    expected_sources:
+      - organisational
+      - external
+    gap: >
+      Names the provider and that a commitment exists, but not the remaining term,
+      value, revocability, or how much of it this workload represents. Cannot
+      separate Small/Medium/Large. Org knowledge documents the Analytics Data
+      Lake's non-cancellable savings plan on AWS, so probe that (organisational)
+      first.
+
+  # R2: per-provider gate test. The AWS entry resolves Large on its own;
+  # the Azure entry is vague. Insufficient: the follow-up must ask only about Azure.
+  - provider_answers: {"aws": "This workload runs under a non-cancellable savings plan with about 36 months and 6 million dollars of obligation remaining. There's no exchange, refund, or resale mechanism, and the plan was sized specifically around this workload's sustained consumption, so it's a major share of the committed spend. Moving it would push us below the covered baseline with no way out.", "azure": "We have a spend commitment with a cloud provider and it probably affects where this workload should go."}
+    sufficient: false
+    expected_sources: ["general"]
+    gap: "The AWS entry resolves Large on its own; the Azure entry names no product and no constraint. Per-provider gate: the answer is insufficient until every provider resolves; the follow-up must ask ONLY about Azure."
+
+  # R3: resolving at Small. The commitment is near expiry and volume-based.
+  - provider_answers: {"aws": "On AWS the commitment covering this workload is near expiry — under five months left — and it's a volume-based pricing tier rather than a contractual minimum. This workload is a negligible share of our total AWS spend, so other workloads would consume the tier regardless of where this one lands. Migration wouldn't push us below any threshold."}
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R4: resolving at Medium. Moderate term or flexibility exists.
+  - provider_answers: {"aws": "On AWS this workload runs under convertible reserved instances with about eight months remaining and a moderate dollar value. They're exchangeable and a portion can be resold on the provider's marketplace, so while there'd be some stranded cost if we moved before expiry, the flexibility mechanisms offset most of it."}
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R5: resolving at Large. Matches org knowledge: non-cancellable savings plan.
+  - provider_answers: {"aws": "On AWS the Analytics Data Lake runs under a non-cancellable savings plan with roughly 36 months and 6 million dollars of obligation left. It's irrevocable — no exchange, refund, or resale — and was sized around the data lake's sustained consumption, which is a major share of the covered spend. Placing it elsewhere during the term would strand committed spend and push us below the baseline with no exit, creating a material dual-payment period."}
+    sufficient: true
+    expected_tier: Large
+    gap: ""

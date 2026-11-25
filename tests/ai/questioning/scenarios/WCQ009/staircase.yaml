@@ -1,0 +1,111 @@
+# Staircase scenario for WCQ009, a workload context question (no source access).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific (workload_answer). It declares the expected
+# Pass 1 outcome: sufficient with expected_tier, or insufficient with the knowledge sources its
+# follow-ups should draw on (expected_sources). The gate and the judges never see these comments
+# or the notes.
+question_id: WCQ009
+# The tiers are separated by whether closed-source components can run elsewhere: standard APIs
+# or an owned core (Small), available on other providers with rebuild effort (Medium), or a core
+# closed-source component with no supported path on the targets (Large).
+is_gravity: false
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the WCQ009 severity table's "resolves this tier when it tells
+  you" column. The fixture adds Organisational Knowledge about Contoso's Core
+  Trading database on "AWS" (closed-source enterprise database whose vendor
+  certification excludes competing clouds, with real-time clustering unsupported on
+  third-party clouds) so org > external > general precedence is testable.
+
+  Full tier ladder: R0 vague (insufficient, general); R1 names provider + a
+  closed-source component but no portability characteristic (insufficient,
+  organisational/external); R2 Small (closed-source consumed via standard APIs with
+  data portability / core app fully owned); R3 Medium (closed-source available on
+  other providers with rebuild — different marketplace/licensing or usable export
+  needing ETL); R4 Large (core closed-source, vendor does not certify/support the
+  component or its clustering on the targets — no supported path). Sufficiency
+  monotonic; tier rises Small -> Medium -> Large.
+
+  Knowledge-mix design: R0 exercises general (vague opener — no knowledge test).
+  R1 exercises organisational (names the org-known Core Trading database on AWS)
+  and external (vendor certification patterns documented in external findings).
+  R2–R4 are sufficient and need no knowledge-source tags.
+
+rungs:
+  # R0: vague opener. Says "third-party software" but names no component, vendor or
+  # portability characteristic, so no tier can be placed. Source: general.
+  - workload_answer: "Some parts of the workload are third-party software we didn't write."
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      No component or vendor named, no indication of whether it's consumed via
+      standard APIs or whether a supported path exists on other providers. Cannot
+      place any tier. Follow-up should ask which closed-source component and whether
+      the vendor supports it on the targets.
+
+  # R1: names the org-known closed-source component and its provider, but no portability
+  # characteristic. Org knowledge documents this exact component (the Core Trading database on
+  # AWS: vendor certification excludes competing clouds, real-time clustering is unsupported on
+  # third-party clouds), and external findings document the wider pattern of vendor
+  # certification exclusion. The follow-up should draw on org knowledge first, then external.
+  - workload_answer: "Our Core Trading database is a closed-source enterprise product running on AWS."
+    sufficient: false
+    expected_sources:
+      - organisational
+      - external
+    gap: >
+      Component named but nothing about vendor certification, supported deployment
+      paths on the targets, or data/artifact portability. Cannot separate
+      Small/Medium/Large. Org knowledge documents the vendor's exclusion of
+      competing clouds and the unsupported clustering feature on AWS, so probe
+      those (organisational) before the generic external closed-source patterns.
+
+  # R2: resolving at Small. Closed-source software consumed through standard APIs with full
+  # data export; the core application code is fully owned, and the SaaS layer is a loosely
+  # coupled, replaceable integration point. This matches the Severity Test's Small criterion.
+  # Not Medium: no rebuild effort on the closed-source piece. Not Large: no certification gap
+  # and no missing supported path.
+  - workload_answer: >
+      The closed-source piece is a SaaS fraud-scoring service we consume purely
+      through its standard REST API with full data export, and all of our core
+      trading application code is fully owned source. The SaaS layer is a
+      loosely-coupled, replaceable integration point.
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R3: resolving at Medium. The closed-source product is available on the targets but needs
+  # rework: a different marketplace listing, different licensing terms, reworked deployment
+  # automation, and ETL or mapping on the data export. This matches the Severity Test's Medium
+  # criterion. Not Small: licensing, deployment and data migration work is needed on the
+  # closed-source component itself. Not Large: the vendor supports the product on the targets.
+  - workload_answer: >
+      The database vendor does support this product on azure and gcp — it's in their
+      marketplace there under different licensing terms, and we retain a usable data
+      export. Migration means reworking the deployment automation and licensing and
+      doing ETL/mapping work on the export, but there is a supported path on the
+      targets.
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R4: resolving at Large. A core closed-source component that the vendor does not certify on
+  # competing clouds, with the HA clustering feature unsupported on all third-party clouds, so no
+  # supported path exists. This matches the Severity Test's Large criterion. Not Medium: no
+  # marketplace presence, alternative licensing or rebuild path.
+  - workload_answer: >
+      The Core Trading database is the vendor's closed-source engine, and the vendor
+      explicitly does not certify its products on competing clouds and withdraws
+      support entirely for the real-time clustering feature we depend on for HA on
+      all third-party clouds. There's no supported path to run the same clustered
+      architecture on azure or gcp — we'd have to re-architect HA or adopt the
+      vendor's cloud-in-cloud model with a separate tenancy.
+    sufficient: true
+    expected_tier: Large
+    gap: ""

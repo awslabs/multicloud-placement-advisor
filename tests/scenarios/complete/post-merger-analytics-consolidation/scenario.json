@@ -1,0 +1,387 @@
+{
+  "workload_context": {
+    "name": "Post-merger analytics consolidation",
+    "description": "An acquired online-marketplace analytics platform, currently running on its own cloud, is being folded into the acquiring retail group's data estate. Finance consolidation and customer analytics need the marketplace data joined daily with the group data lake, while overlapping commitments, split skills and divergent landing-zone standards shape where the platform should ultimately run.",
+    "current_provider": "gcp",
+    "target_platforms": [
+      "gcp",
+      "aws"
+    ],
+    "provider_labels": {
+      "gcp": "GCP",
+      "aws": "AWS"
+    },
+    "operating_model": "primary_secondary"
+  },
+  "question_responses": [
+    {
+      "question_id": "WCQ001",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ002",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ003",
+      "answer": true,
+      "workload_answer": "About 18 TB of order and clickstream history sits in BigQuery native tables. The application only reads and writes it with standard SQL, and the pipelines already write a nightly Parquet export of every table to S3-compatible object storage for a downstream partner, so the data itself and the way it is accessed are portable. What is provider-specific is the table partitioning and the lifecycle (expiry) rules, which would be recreated on the new warehouse. The team estimates two to three weeks to move the tables and repoint the pipelines.",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "WCQ003-M1",
+      "supporting_evidence": "WORKLOAD ANSWER ANALYSIS:\n\nAnswer quote: \"About 18 TB of order and clickstream history sits in BigQuery native tables. The application only reads and writes it with standard SQL ... What is provider-specific is the table partitioning and the lifecycle (expiry) rules, which would be recreated on the new warehouse.\"\n\nTIER ASSESSMENT:\n\nLarge tier check: The resolution criterion requires one of several specific Large conditions (proprietary object API, processing inside storage, WORM compliance, archive restore in critical path, hybrid gateway, parallel FS, client-side encryption with locked keys, rich object metadata). The response explicitly states data is accessed via \"standard SQL\" only. No Large condition is stated. The nightly Parquet export goes to \"S3-compatible object storage\" — explicitly S3-compatible, ruling out WCQ003-L1. No WORM, archive restore, hybrid gateway, parallel FS, or rich metadata dependency is mentioned.\n\nMedium tier check: The resolution criterion requires (1) data access via S3-compatible API or standard protocol AND (2) dependency on a listed provider-specific management feature such as lifecycle rules. The response states: (1) data is accessed with \"standard SQL\" (BigQuery's standard SQL interface is a broadly supported, standard query interface for the warehouse); the pipelines use \"S3-compatible object storage\" for exports; (2) \"What is provider-specific is the table partitioning and the lifecycle (expiry) rules\" — lifecycle/expiry rules are explicitly listed as a Medium feature (\"lifecycle or automatic tiering rules\"). This unambiguously meets the Medium criterion.\n\nSmall tier check: Small requires no dependency on any Large or Medium feature. The response explicitly states lifecycle (expiry) rules are provider-specific, which is a named Medium feature, so Small is excluded.\n\nREQUIRED FACTS: The sufficiency criterion states only that one tier's resolution criterion is met. Both parts of the Medium criterion are met:\n- Data access via standard protocol/API: \"standard SQL\" and \"S3-compatible object storage\" ✓\n- Provider-specific management feature (lifecycle rules): \"lifecycle (expiry) rules\" explicitly stated ✓\n\nRelevant finding (Severity Test knowledge): WCQ003-M1 — \"The workload's automated storage management depends on lifecycle rules, whose format, conditions and actions differ on every provider.\" This matches the stated lifecycle (expiry) rules dependency.\n\nNo organisational knowledge was used to change the tier."
+    },
+    {
+      "question_id": "WCQ004",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ005",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ006",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ007",
+      "answer": true,
+      "workload_answer": "Around 25 dashboards and 40 alert rules are defined in Cloud Monitoring and Cloud Logging. Most service instrumentation already emits OpenTelemetry, so only the dashboard and alert definitions are provider-specific and would be rebuilt in the group's monitoring stack, which the team estimates at about a week.",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "WCQ007-M3",
+      "supporting_evidence": "The answer states: \"Most service instrumentation already emits OpenTelemetry, so only the dashboard and alert definitions are provider-specific and would be rebuilt in the group's monitoring stack, which the team estimates at about a week.\" This directly maps to the Medium tier resolution criterion: \"The answer indicates OpenTelemetry or open-standard instrumentation is in place, but identifies proprietary dependencies in dashboards, alerting rules, log routing, custom metrics pipelines, or provider-specific log enrichment that need reconfiguration — or describes a query/alerting/synthetic-monitoring estate that is real but not large, complex, or business-critical in scale.\"\n\nThe answer confirms: (1) OpenTelemetry instrumentation is used for most services (open-standard instrumentation in place), and (2) 25 dashboards and 40 alert rules are defined in Cloud Monitoring and Cloud Logging (proprietary GCP tooling) that would need to be rebuilt. The estimated rebuild time of ~one week indicates the estate is real but not large/complex/business-critical in scale, consistent with Medium rather than Large.\n\nThis does NOT meet Small because the proprietary dependencies go beyond mere collector config, notification channel setup, or retention policy remapping — they include dashboard and alerting rule definitions (Cloud Monitoring/Cloud Logging artifacts). It does NOT meet Large because there is no mention of proprietary tracing SDKs, substantial saved-query libraries in a proprietary query language, ML anomaly detection, or complex synthetic monitoring scripts.\n\nRelevant findings: WCQ007-M3 (Dashboard Definitions and Visualisation Complexity) and WCQ007-S1 (Notification and Alerting Integration Reconfiguration) both apply. The 25 dashboards and 40 alert rules are a modest, real estate — Medium by scale.\n\nNo product-rule issue: the characteristics (OpenTelemetry instrumentation + Cloud Monitoring/Cloud Logging dashboards and alerts) are forced by the answer's words, not chosen."
+    },
+    {
+      "question_id": "WCQ008",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ009",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ010",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G001",
+      "answer": true,
+      "provider_answers": {
+        "gcp": "The acquired marketplace platform keeps about 18 TB of order, event and clickstream history in a BigQuery native-storage warehouse, and queries it many times a day to build the finance and customer feeds. The Dataflow and scheduled-query pipelines behind those feeds have dataset names and gs:// bucket paths written into them throughout, and the warehouse uses partitioning, clustering and table-level lifecycle rules that we'd set up again on the new warehouse. It's not a large volume, but with that many reads a day and the paths baked into the pipelines, moving it means reworking the pipelines, not just copying data across.",
+        "aws": "The group data lake holds roughly 300 TB in S3 under a Glue Data Catalog, with lifecycle policies tiering older partitions to Glacier Instant Retrieval. The consolidation needs the marketplace data joined against this lake every day, and the Glue and EMR jobs that run those joins have s3:// paths and catalog database names written in directly. It's a few hundred TB with that tiering and those pipeline paths to re-point, and the joins run once a day rather than continuously."
+      },
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G001-M3",
+      "supporting_evidence": "\nGCP: The answer states \"keeps about 18 TB of order, event and clickstream history in a BigQuery native-storage warehouse, and queries it many times a day\" along with \"Dataflow and scheduled-query pipelines ... have dataset names and gs:// bucket paths written into them throughout\" and \"partitioning, clustering and table-level lifecycle rules.\" This meets the Medium resolution criterion: \"names the provider AND describes data in the tens-to-hundreds-of-TB range, or lifecycle/tiering policies that would need rebuilding, or pipelines with hardcoded provider storage paths.\" 18 TB sits in the low end of tens-of-TB, and the hardcoded gs:// paths and lifecycle rules independently satisfy the Medium criterion. Finding DPQ_G001-M3 (ETL/ELT pipelines embed provider-specific storage paths) and DPQ_G001-M2 (provider-specific storage lifecycle configurations) are both analogous. Not Large because volume is not petabyte-scale and there is no description of continuous querying by an analytics/ML platform at that scale; not Small because 18 TB exceeds the ~10 TB threshold and pipelines have hardcoded paths.\n\nAWS: The answer states \"roughly 300 TB in S3 under a Glue Data Catalog, with lifecycle policies tiering older partitions to Glacier Instant Retrieval\" and \"Glue and EMR jobs that run those joins have s3:// paths and catalog database names written in directly.\" This meets the Medium resolution criterion: hundreds-of-TB range, provider-specific storage tiering (Glacier Instant Retrieval lifecycle policies), and pipelines with hardcoded s3:// paths. Finding DPQ_G001-M2 (provider-specific storage lifecycle/tiering) and DPQ_G001-M3 (pipelines embed provider-specific storage URIs) match directly. Not Large because volume is hundreds of TB, not petabyte-scale, and joins run once a day rather than continuously. Not Small because volume is far above 10 TB and pipelines have hardcoded paths.\n\nBoth providers resolve to Medium. Highest tier = Medium.\n",
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "severity_tier": "Medium",
+          "is_sufficient": true,
+          "rationale": "Medium: data in the tens-to-hundreds-of-TB range, or lifecycle/tiering policies that would need rebuilding, or pipelines with hardcoded provider storage paths — quote: \"keeps about 18 TB of order, event and clickstream history in a BigQuery native-storage warehouse, and queries it many times a day ... The Dataflow and scheduled-query pipelines behind those feeds have dataset names and gs:// bucket paths written into them throughout, and the warehouse uses partitioning, clustering and table-level lifecycle rules\""
+        },
+        {
+          "provider": "aws",
+          "severity_tier": "Medium",
+          "is_sufficient": true,
+          "rationale": "Medium: data in the tens-to-hundreds-of-TB range, or lifecycle/tiering policies that would need rebuilding, or pipelines with hardcoded provider storage paths — quote: \"roughly 300 TB in S3 under a Glue Data Catalog, with lifecycle policies tiering older partitions to Glacier Instant Retrieval ... Glue and EMR jobs that run those joins have s3:// paths and catalog database names written in directly\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_G002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G003",
+      "answer": true,
+      "provider_answers": {
+        "gcp": "There's one in-warehouse ML model, for product ranking, built and called with plain SQL — CREATE MODEL and ML.PREDICT run inside the warehouse with no proprietary SQL extensions beyond standard syntax. It's a single non-critical model refreshed weekly, and the target warehouse has the same kind of in-warehouse ML, so moving it comes down to re-running a few SQL statements and pointing them at the new warehouse."
+      },
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_G003-S1",
+      "supporting_evidence": "Entry: provider=GCP. Response: \"There's one in-warehouse ML model, for product ranking, built and called with plain SQL — CREATE MODEL and ML.PREDICT run inside the warehouse with no proprietary SQL extensions beyond standard syntax. It's a single non-critical model refreshed weekly, and the target warehouse has the same kind of in-warehouse ML, so moving it comes down to re-running a few SQL statements and pointing them at the new warehouse.\"\n\nTier assessment — Small resolution criterion: (1) the service is accessed via standard protocols or open-source APIs (e.g. standard SQL); AND (2) provider specificity is only at connection or configuration level.\n\nCondition (1): The response explicitly states \"plain SQL — CREATE MODEL and ML.PREDICT run inside the warehouse with no proprietary SQL extensions beyond standard syntax.\" The user describes the service as accessed through standard SQL, satisfying the standard protocol/API condition.\n\nCondition (2): The response states \"moving it comes down to re-running a few SQL statements and pointing them at the new warehouse.\" This indicates provider specificity is only at connection/configuration level (pointing at the new warehouse), not in non-portable artefacts or proprietary extensions.\n\nNo Large tier: Large requires non-exportable artefacts locked to the provider (custom-trained models with no equivalent elsewhere, proprietary DSL). The response explicitly states \"no proprietary SQL extensions beyond standard syntax\" and that the target warehouse \"has the same kind of in-warehouse ML,\" so there are no non-portable artefacts.\n\nNo Medium tier: Medium requires usage beyond the standard API surface (proprietary SQL extensions, provider-specific routing). The response explicitly negates this: \"no proprietary SQL extensions beyond standard syntax.\"\n\nSufficiency criterion: The answer meets one tier's resolution criterion (Small). No additional AND states facts are listed in the sufficiency criterion beyond meeting the tier.\n\nKnowledge used (Severity Test — general reference): Small tier description — managed service built on open/standard protocols where migration follows documented procedures with minimal code changes. Finding DPQ_G003-S1 (managed open-source services with standard API) is the closest analogy by reference only.",
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: ALL of: (1) the answer describes a service accessed via standard protocols or open-source APIs (e.g. standard SQL); AND (2) provider specificity is only at connection or configuration level. — quote: \"plain SQL — CREATE MODEL and ML.PREDICT run inside the warehouse with no proprietary SQL extensions beyond standard syntax ... moving it comes down to re-running a few SQL statements and pointing them at the new warehouse\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_G004",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G005",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G006",
+      "answer": true,
+      "provider_answers": {
+        "aws": "Once joined, the consolidated marketplace-plus-group dataset is consumed every day here by group finance consolidation and customer-360 analytics. Those consumers are built on QuickSight with SPICE in-memory datasets and proprietary calculated-field expressions, and on Glue ETL jobs written against the DynamicFrame API that feed a Redshift reporting model. The finance measures, row-level security and customer-join logic are encoded in these provider-proprietary semantic models and transformation jobs with no conversion path, so serving the data from anywhere else would mean re-authoring every dashboard measure and ETL job from scratch.",
+        "gcp": "The acquired company's own trading team still reads two Looker dashboards here each morning for marketplace sales and seller performance. These are scheduled to be rebuilt on the group's reporting stack within the integration plan, and the team has agreed to switch once the joined data is available there, so the tie is short-lived and small."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names the provider; AND (2) describes consumers using provider-proprietary formats, APIs or governance layers that cannot be reproduced — e.g. BI semantic models with proprietary measures, embedded analytics through a provider SDK with identity-based multi-tenant row-level security, a provider-native ETL service with a proprietary transformation API, provider feature-store definitions. — quote: \"consumers are built on QuickSight with SPICE in-memory datasets and proprietary calculated-field expressions, and on Glue ETL jobs written against the DynamicFrame API that feed a Redshift reporting model. The finance measures, row-level security and customer-join logic are encoded in these provider-proprietary semantic models and transformation jobs with no conversion path, so serving the data from anywhere else would mean re-authoring every dashboard measure and ETL job from scratch\""
+        },
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: ALL of: (1) the answer describes consumption volume or frequency and the access method; AND (2) the coupling is economic or configuration-level, not architectural. — quote: \"The acquired company's own trading team still reads two Looker dashboards here each morning for marketplace sales and seller performance. These are scheduled to be rebuilt on the group's reporting stack within the integration plan, and the team has agreed to switch once the joined data is available there, so the tie is short-lived and small.\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_G006-L1",
+      "supporting_evidence": "AWS entry: The response (provider field = AWS) states consumers are \"built on QuickSight with SPICE in-memory datasets and proprietary calculated-field expressions, and on Glue ETL jobs written against the DynamicFrame API.\" QuickSight semantic models with proprietary calculated fields and RLS are provider-proprietary BI semantic model formats (matches DPQ_G006-L1). Glue ETL jobs using the DynamicFrame API are a provider-native ETL service with a proprietary transformation API (matches DPQ_G006-L3). The response explicitly states \"no conversion path\" and \"re-authoring every dashboard measure and ETL job from scratch,\" confirming the cannot-be-reproduced condition. Provider is identified via the entry's provider field (AWS). Both Large resolution criterion conditions are met: (1) provider named via entry field; (2) consumers use provider-proprietary formats/APIs that cannot be reproduced. Tier: Large.\n\nGCP entry: The response (provider field = GCP) states \"two Looker dashboards here each morning\" — this gives frequency (each morning = daily) and access method (Looker dashboards). The response also explicitly states the tie is \"short-lived and small\" and that the dashboards are \"scheduled to be rebuilt,\" indicating the coupling is not architectural. The Small resolution criterion requires (1) consumption volume/frequency and access method, and (2) coupling that is economic or configuration-level, not architectural — both are met. Tier: Small.\n\nOverall answer severity: Large (highest of Large and Small).\n\nKnowledge used (Severity Test): Large tier criterion requires provider-proprietary formats/APIs with no reproduction path; Small tier criterion requires frequency/access method with non-architectural coupling. Finding DPQ_G006-L1 (BI semantic models, provider-proprietary format) and DPQ_G006-L3 (provider-native ETL with proprietary API) are relevant to the AWS entry."
+    },
+    {
+      "question_id": "DPQ_D001",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D004",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D005",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D006",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D007",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D008",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D009",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D010",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D011",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D012",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C001",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C004",
+      "answer": true,
+      "provider_answers": {
+        "aws": "The consolidated analytics workload qualifies for the discount programmes the group already runs — Compute Savings Plans on its compute, plus reserved-node pricing on Redshift and OpenSearch, which the central FinOps team tops up as Cost Explorer flags opportunities. For this workload they'd buy new one-year Compute Savings Plans sized to its analytics compute. Those Savings Plans cover any instance family and region, so they don't tie it to specific hardware, but they stack on top of the commitments already in place."
+      },
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_C004-M2",
+      "supporting_evidence": "The answer states: \"they'd buy new one-year Compute Savings Plans sized to its analytics compute ... they don't tie it to specific hardware ... reserved-node pricing on Redshift and OpenSearch, which the central FinOps team tops up as Cost Explorer flags opportunities.\"\n\nThis meets the Medium tier resolution criterion: \"The answer describes commitments with some flexibility (convertible, resaleable, or <12 months remaining), references automatic usage-based discounts, describes staggered/overlapping commitment tranches without a single clean expiry point, or indicates the organisation follows provider cost-optimisation recommendations that deepen commitment coverage.\"\n\nSpecifically:\n1. The new one-year Compute Savings Plans are <12 months (exactly 12 months), placing them in the flexible/short-term bucket rather than the >12-month Large tier.\n2. Cost Explorer flagging opportunities and the FinOps team topping up reservations is a direct match to \"indicates the organisation follows provider cost-optimisation recommendations that deepen commitment coverage\" (finding DPQ_C004-M2).\n3. Reserved-node pricing on Redshift and OpenSearch are service-specific commitments. While DPQ_C004-L4 covers service-specific reservations with no exit path, the answer does not describe these as multi-year or non-cancellable; they are described as being topped up incrementally, consistent with staggered/overlapping tranches (Medium), not stranded multi-year commitments (Large).\n4. The Savings Plans are described as flexible (covering any instance family and region), ruling out the Large-tier specificity penalty (DPQ_C004-M1 is not triggered negatively here).\n5. No dollar value, remaining term >12 months, or enterprise minimum-spend penalty is stated, so Large is not forced.\n6. The commitments are contractual (not pay-as-you-go or spot), so Small is ruled out.\n\nThe answer forces Medium: flexible one-year commitments, Cost Explorer-driven deepening of coverage, and service-specific reservations topped up incrementally.",
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "severity_tier": "Medium",
+          "is_sufficient": true,
+          "rationale": "Medium: describes commitments with some flexibility (<12 months remaining for new one-year plans), references automatic usage-based optimisation via Cost Explorer recommendations deepening commitment coverage, and notes service-specific reservations (Redshift, OpenSearch) being topped up — quote: \"they'd buy new one-year Compute Savings Plans sized to its analytics compute ... they don't tie it to specific hardware ... reserved-node pricing on Redshift and OpenSearch, which the central FinOps team tops up as Cost Explorer flags opportunities\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_C005",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C006",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C007",
+      "answer": true,
+      "provider_answers": {
+        "gcp": "The acquired company's commitment on that platform is nearly done — under a year left and about 85% already used, with roughly $1.2M of balance remaining. Other workloads from the acquired business unit already run more than that residual through the platform every month, so taking this analytics platform off it wouldn't leave anything unspent.",
+        "aws": "The group holds a three-year enterprise discount agreement with this provider worth about $60M, with 26 months left, and it's currently running around 20% behind the committed annual minimum. The agreement can't be cancelled and any shortfall is billed at the end of the term, so anything under-consumed is money lost. Putting the consolidated analytics workload here is specifically earmarked to help close that shortfall."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: The answer names the provider AND ANY ONE of: (1) a short remaining term; (2) low financial exposure (judged on the total remaining obligation, not the hourly rate); (3) tier-based discounts rather than contractual obligations; (4) other workloads on the provider would consume the commitment regardless of this workload's placement. — quote: \"commitment on that platform is nearly done — under a year left and about 85% already used, with roughly $1.2M of balance remaining. Other workloads from the acquired business unit already run more than that residual through the platform every month, so taking this analytics platform off it wouldn't leave anything unspent.\""
+        },
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names the provider; AND (2) states the remaining obligation (its value and remaining term); AND (3) indicates the commitment is irrevocable (e.g. a spend-based savings commitment, non-convertible reserved capacity, an enterprise minimum spend with shortfall penalties). — quote: \"group holds a three-year enterprise discount agreement with this provider worth about $60M, with 26 months left, and it's currently running around 20% behind the committed annual minimum. The agreement can't be cancelled and any shortfall is billed at the end of the term\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_C007-L2",
+      "supporting_evidence": "GCP entry — The response states \"commitment on that platform is nearly done — under a year left and about 85% already used, with roughly $1.2M of balance remaining. Other workloads from the acquired business unit already run more than that residual through the platform every month, so taking this analytics platform off it wouldn't leave anything unspent.\" The provider is GCP (from provider field, rule 1.7). This meets the Small resolution criterion: (a) under a year left is a short remaining term, and (b) other workloads on GCP already consume more than the $1.2M residual every month, so the commitment would be consumed regardless of this workload's placement. Required fact 'names the provider': satisfied via the provider field (GCP). No flexibility mechanisms are mentioned; the Small tier is clearly met and no other tier applies. Finding DPQ_C007-M4 (general knowledge) supports that the residual left behind is consumed by other workloads.\n\nAWS entry — The response states \"group holds a three-year enterprise discount agreement with this provider worth about $60M, with 26 months left, and it's currently running around 20% behind the committed annual minimum. The agreement can't be cancelled and any shortfall is billed at the end of the term.\" The provider is AWS (from provider field). This meets all three Large resolution criteria: (1) provider named via provider field; (2) remaining obligation stated: ~$60M value, 26 months remaining term; (3) irrevocable enterprise minimum spend with shortfall penalties: \"can't be cancelled\" and \"shortfall is billed at the end of the term.\" All three required facts are stated in the response text. Finding DPQ_C007-L2 (knowledge): enterprise minimum-spend agreements with shortfall penalties — directly matches. No flexibility/exchange mechanisms are mentioned; Large tier is unambiguously met."
+    },
+    {
+      "question_id": "DPQ_C008",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O001",
+      "answer": true,
+      "provider_answers": {
+        "gcp": "The acquired marketplace team is about 12 engineers, most holding Professional Data Engineer certifications, operating the platform through native tooling such as BigQuery, Dataflow and Cloud Composer with provider-native monitoring. Their skills are certification-backed and tied to that provider's tooling, but the underlying data-engineering competencies are adaptable, so retraining onto another platform is a structured effort of weeks to months. There is no deep multi-year incident-response dependency or single key-person concentration beyond the normal spread of a small team.",
+        "aws": "The group platform organisation is roughly 80 engineers who have run the group data lake, Redshift and the wider analytics estate in production here for more than six years. Incident response, performance tuning and cost diagnostics are deeply embedded in the provider's native tooling and in runbooks built up over that time, and that operational muscle memory would take many months of production operation to rebuild elsewhere. This depth of long-run production expertise strongly anchors the consolidated workload here."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names a provider AND ANY ONE of: (1) certification investment; (2) use of provider-native operational tooling; (3) a hiring pipeline oriented to one provider — AND no deep production troubleshooting dependency or key-person concentration. — quote: \"most holding Professional Data Engineer certifications, operating the platform through native tooling such as BigQuery, Dataflow and Cloud Composer with provider-native monitoring ... no deep multi-year incident-response dependency or single key-person concentration beyond the normal spread of a small team\""
+        },
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: The answer names a provider AND ANY ONE of: (1) multi-year production operations experience on it; (2) provider-specific incident response or troubleshooting skills; (3) expertise concentrated in a small number of individuals with no cross-training. — quote: \"roughly 80 engineers who have run the group data lake, Redshift and the wider analytics estate in production here for more than six years. Incident response, performance tuning and cost diagnostics are deeply embedded in the provider's native tooling and in runbooks built up over that time\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O001-L1",
+      "supporting_evidence": "**GCP entry:**\nAnswer quote: \"most holding Professional Data Engineer certifications, operating the platform through native tooling such as BigQuery, Dataflow and Cloud Composer with provider-native monitoring ... no deep multi-year incident-response dependency or single key-person concentration beyond the normal spread of a small team\"\n\nThis meets the Medium resolution criterion. The provider is GCP (from the provider field). The response states: (1) certification investment — \"Professional Data Engineer certifications\"; (2) use of provider-native operational tooling — \"native tooling such as BigQuery, Dataflow and Cloud Composer with provider-native monitoring\". It also explicitly negates deep production troubleshooting dependency (\"no deep multi-year incident-response dependency\") and key-person concentration (\"no … single key-person concentration\"), satisfying the AND condition for Medium. This rules out Large (which requires at least one of multi-year incident-response dependency or key-person concentration). All required facts are stated. Finding DPQ_O001-M1 and DPQ_O001-M3 are relevant.\n\n**AWS entry:**\nAnswer quote: \"roughly 80 engineers who have run the group data lake, Redshift and the wider analytics estate in production here for more than six years. Incident response, performance tuning and cost diagnostics are deeply embedded in the provider's native tooling and in runbooks built up over that time\"\n\nThis meets the Large resolution criterion. The provider is AWS (from the provider field). The response states: (1) multi-year production operations experience — \"more than six years\"; (2) provider-specific incident response or troubleshooting skills — \"Incident response, performance tuning and cost diagnostics are deeply embedded in the provider's native tooling\". Both conditions (1) and (2) of the Large criterion are satisfied simultaneously. The required fact of naming a provider is satisfied via the provider field (AWS). All required facts are stated. Finding DPQ_O001-L1 is directly relevant (incident response and troubleshooting expertise in proprietary toolchains over years of production)."
+    },
+    {
+      "question_id": "DPQ_O002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O004",
+      "answer": true,
+      "provider_answers": {
+        "aws": "The group's mandatory security and governance baseline is built in code here: a Control Tower landing zone, a large library of in-house Config rules and CloudFormation Guard hooks, Security Hub FSBP conformance packs, and SSM runbooks that auto-remediate, with SOC 2 and PCI evidence collected through Audit Manager in this provider's formats. The CISO has given the acquired platform only a time-limited exception, and when it expires in six months the workload has to run inside this estate. Standing those custom rules, the remediation and the evidence chain back up on another cloud would take months."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ANY ONE of: (1) custom-written policy rules (e.g. serverless-function, guard-DSL, JSON or CEL policy definitions); (2) automated remediation runbooks; (3) a governance-as-code landing zone; (4) regulatory evidence locked in provider-native formats — AND the answer names or implies the provider. — quote: \"a Control Tower landing zone, a large library of in-house Config rules and CloudFormation Guard hooks, Security Hub FSBP conformance packs, and SSM runbooks that auto-remediate, with SOC 2 and PCI evidence collected through Audit Manager in this provider's formats ... Standing those custom rules, the remediation and the evidence chain back up on another cloud would take months.\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O004-L1",
+      "supporting_evidence": "Entry: AWS provider.\n\nAnswer quote: \"a Control Tower landing zone, a large library of in-house Config rules and CloudFormation Guard hooks, Security Hub FSBP conformance packs, and SSM runbooks that auto-remediate, with SOC 2 and PCI evidence collected through Audit Manager in this provider's formats ... Standing those custom rules, the remediation and the evidence chain back up on another cloud would take months.\"\n\nThis meets the Large tier resolution criterion on multiple grounds simultaneously:\n\n(1) Custom-written policy rules: \"a large library of in-house Config rules and CloudFormation Guard hooks\" — these are explicitly described as in-house (custom-written) rules using AWS Config (JSON-based rule definitions) and CloudFormation Guard (guard-DSL), which are AWS-native policy languages. This is true of every use of these named products.\n\n(2) Automated remediation runbooks: \"SSM runbooks that auto-remediate\" — SSM (AWS Systems Manager) runbooks are AWS-native automation documents that auto-remediate policy violations. This is true of every use of SSM runbooks in this context.\n\n(3) A governance-as-code landing zone: \"a Control Tower landing zone\" — AWS Control Tower is an AWS-native governance-as-code landing zone construct. This is true of every use of AWS Control Tower.\n\n(4) Regulatory evidence locked in provider-native formats: \"SOC 2 and PCI evidence collected through Audit Manager in this provider's formats\" — AWS Audit Manager collects evidence in AWS-native schemas/formats, and the response explicitly states the evidence is in \"this provider's formats.\"\n\nThe provider is AWS (from the entry's provider field), which is confirmed by the named AWS-specific services (Control Tower, Config, CloudFormation Guard, SSM, Security Hub, Audit Manager). The answer explicitly states recreation \"would take months,\" consistent with the Large tier description of months of development and re-validation.\n\nSeverity Test (knowledge source): Large tier — multiple resolution criteria met simultaneously.\nFinding DPQ_O004-L1: custom compliance rule libraries (in-house Config rules, Guard hooks).\nFinding DPQ_O004-L2: auto-remediation pipelines (SSM runbooks that auto-remediate).\nFinding DPQ_O004-L3: landing zone governance (Control Tower landing zone).\nFinding DPQ_O004-L4: compliance evidence archives in provider-native formats (Audit Manager, \"this provider's formats\")."
+    },
+    {
+      "question_id": "DPQ_O005",
+      "answer": true,
+      "provider_answers": {
+        "aws": "The group runs its foundation here with account vending through Control Tower across about 60 accounts, a Transit Gateway hub-and-spoke network with centralised traffic inspection, IAM federated from the corporate identity provider, and Direct Connect links back to on-prem. Custom Service Control Policies and centralised logging and tagging standards are baked in and have been built up over several years. There's nothing equivalent on the group's other clouds.",
+        "gcp": "The acquired marketplace runs in a single flat project here — no organisation policies, no shared-VPC hub, no centralised logging or governance baseline, and no hybrid connectivity. It's the minimal setup the original startup team stood up, not an enterprise landing zone."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names the provider; AND (2) describes multiple foundation layers (account structure, networking, identity, governance, or compliance); AND (3) gives indicators of maturity such as account/subscription counts, custom policies, years of refinement, or hybrid physical connectivity. — quote: \"account vending through Control Tower across about 60 accounts, a Transit Gateway hub-and-spoke network with centralised traffic inspection, IAM federated from the corporate identity provider, and Direct Connect links back to on-prem. Custom Service Control Policies and centralised logging and tagging standards are baked in and have been built up over several years. There's nothing equivalent on the group's other clouds.\""
+        },
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: EITHER (A) the answer describes a simple setup (few accounts, no transit networking, no custom governance) — quote: \"acquired marketplace runs in a single flat project here — no organisation policies, no shared-VPC hub, no centralised logging or governance baseline, and no hybrid connectivity. It's the minimal setup the original startup team stood up, not an enterprise landing zone.\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O005-L2",
+      "supporting_evidence": "AWS entry — answer_quote: \"account vending through Control Tower across about 60 accounts, a Transit Gateway hub-and-spoke network with centralised traffic inspection, IAM federated from the corporate identity provider, and Direct Connect links back to on-prem. Custom Service Control Policies and centralised logging and tagging standards are baked in and have been built up over several years. There's nothing equivalent on the group's other clouds.\"\n\nThis meets the Large resolution criterion on all three conditions:\n(1) Provider named: AWS is identified via the provider field (rule 1.7/1.8); no requirement for the response text to repeat it.\n(2) Multiple foundation layers described: account structure (Control Tower, ~60 accounts), networking (Transit Gateway hub-and-spoke, traffic inspection), identity (federated IAM), governance (Custom SCPs, centralised logging and tagging) — four distinct layers.\n(3) Maturity indicators: ~60 accounts (account count), Custom Service Control Policies (custom policies), \"built up over several years\" (years of refinement), Direct Connect (hybrid physical connectivity) — multiple strong maturity signals. \"There's nothing equivalent on the group's other clouds\" explicitly confirms no equivalent foundation on other providers.\n\nRelevant findings (general knowledge, Severity Test): DPQ_O005-L2 (custom preventive guardrails), DPQ_O005-L4 (hub-spoke transit networking), DPQ_O005-L5 (hybrid physical connectivity via Direct Connect), DPQ_O005-L3 (federated IAM).\n\nGCP entry — answer_quote: \"acquired marketplace runs in a single flat project here — no organisation policies, no shared-VPC hub, no centralised logging or governance baseline, and no hybrid connectivity. It's the minimal setup the original startup team stood up, not an enterprise landing zone.\"\n\nThis meets the Small resolution criterion (A): single flat project (few accounts/no hierarchy), no transit networking (no shared-VPC hub), no custom governance (no organisation policies), no hybrid connectivity — a simple minimal setup explicitly described as not an enterprise landing zone.\n\nOverall answer severity: highest entry tier is Large (AWS)."
+    }
+  ],
+  "question_completion": {
+    "WCQ001": "validated",
+    "WCQ002": "validated",
+    "WCQ003": "validated",
+    "WCQ004": "validated",
+    "WCQ005": "validated",
+    "WCQ006": "validated",
+    "WCQ007": "validated",
+    "WCQ008": "validated",
+    "WCQ009": "validated",
+    "WCQ010": "validated",
+    "DPQ_G001": "validated",
+    "DPQ_G002": "validated",
+    "DPQ_G003": "validated",
+    "DPQ_G004": "validated",
+    "DPQ_G005": "validated",
+    "DPQ_G006": "validated",
+    "DPQ_D001": "validated",
+    "DPQ_D002": "validated",
+    "DPQ_D003": "validated",
+    "DPQ_D004": "validated",
+    "DPQ_D005": "validated",
+    "DPQ_D006": "validated",
+    "DPQ_D007": "validated",
+    "DPQ_D008": "validated",
+    "DPQ_D009": "validated",
+    "DPQ_D010": "validated",
+    "DPQ_D011": "validated",
+    "DPQ_D012": "validated",
+    "DPQ_C001": "validated",
+    "DPQ_C002": "validated",
+    "DPQ_C003": "validated",
+    "DPQ_C004": "validated",
+    "DPQ_C005": "validated",
+    "DPQ_C006": "validated",
+    "DPQ_C007": "validated",
+    "DPQ_C008": "validated",
+    "DPQ_O001": "validated",
+    "DPQ_O002": "validated",
+    "DPQ_O003": "validated",
+    "DPQ_O004": "validated",
+    "DPQ_O005": "validated"
+  },
+  "driver_priorities": {
+    "DRV001": 3,
+    "DRV002": 4,
+    "DRV003": 3,
+    "DRV004": 2,
+    "DRV005": 2
+  }
+}

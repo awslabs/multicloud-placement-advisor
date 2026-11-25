@@ -1,0 +1,114 @@
+# Staircase scenario for DPQ_D010, a gravity question (superior uptime).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific, sent per provider (provider_answers). It
+# declares the expected Pass 1 outcome: sufficient with expected_tier, or insufficient with the
+# knowledge sources its follow-ups should draw on (expected_sources). The gate and the judges
+# never see these comments or the notes.
+question_id: DPQ_D010
+# Rung 3 is the per-provider gate test.
+is_gravity: true
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the DPQ_D010 severity table's "resolves this tier when it
+  tells you" column (superior uptime). Differentiation question, so a resolving
+  answer must name the provider whose uptime track record the workload depends
+  on. The fixture adds Organisational Knowledge about Contoso's Payments
+  Platform BU on "AWS" (99.999% multi-region database tier + provider-native
+  resilience-testing suite) so the org > external > general precedence is
+  testable.
+
+  Knowledge mix: expected_sources are deliberate by causation.
+    R0 vague (insufficient, general — no detail to match any source)
+    R1 org-anchored (insufficient, organisational — "our ledger" maps to org knowledge)
+    R2 external-anchored (insufficient, external — control-plane recovery dependency maps to L1)
+    R3 per-provider gate: one provider resolves, another is vague (insufficient — ask only about that provider)
+    R4 Small (general SLA/reputation comparison, no workload-specific evidence)
+    R5 Medium (measured better uptime for equivalent services, benefit not dependency)
+    R6 Large (provider named + 99.999% tier + native resilience tooling dependency)
+  Sufficiency is monotonic: R0–R3 insufficient then R4–R6 sufficient.
+
+rungs:
+  # R0: vague, nothing to classify. Source: general (no detail to match any knowledge source).
+  - provider_answers: {"aws": "One provider seems to have better uptime for the services we care about."}
+    sufficient: false
+    expected_sources:
+      - general
+    gap: >
+      No provider named, no services named, no evidence or architectural
+      dependency. Cannot place any tier. Follow-up should ask which provider,
+      which services, and whether the workload is built to depend on the uptime
+      advantage.
+
+  # R1: names the organisation's own reliability dependency but lacks the depth to resolve a
+  # tier. Source: organisational (the answer describes Contoso's payments ledger set-up, which
+  # matches the Organisational Knowledge on the 99.999% database tier and resilience-testing
+  # suite on AWS).
+  - provider_answers: {"aws": "Our payments ledger relies on a provider-specific high-availability database tier and we have built our recovery validation entirely on that provider's native resilience-testing framework."}
+    sufficient: false
+    expected_sources:
+      - organisational
+    gap: >
+      Names the organisation's own provider-specific reliability dependency
+      (HA database tier + native resilience testing) but does not name the
+      provider, does not specify whether the availability tier is exclusive or
+      has equivalents elsewhere, and does not clarify whether the architecture
+      is locked to that tier or merely benefits from it. Cannot separate
+      Small/Medium/Large. The org knowledge documents the specific 99.999%
+      multi-region database and native resilience-testing suite on AWS —
+      probe those organisational details first.
+
+  # R2: describes a recovery procedure that depends on control-plane operations during
+  # incidents. Source: external (DPQ_D010-L1 documents that management-plane availability is
+  # four times worse than data-plane availability, and that recovery procedures which provision
+  # new resources fail during incidents). The tier is ambiguous without knowing whether the
+  # workload has been re-architected for static stability.
+  - provider_answers: {"aws": "We are worried that our failover procedures depend on launching new compute instances and modifying load-balancer configurations during an incident, and we have read that the management layer has significantly worse availability than the data layer — something like four times more downtime. We have not tested our runbook with the management APIs disabled."}
+    sufficient: false
+    expected_sources:
+      - external
+    gap: >
+      Identifies a recovery-procedure dependency on control-plane operations
+      during incidents (matching external finding L1 on management-plane vs
+      data-plane availability), but does not name the provider, does not
+      quantify the impact on the workload's specific recovery time, and does
+      not say whether the workload has been re-architected for static stability.
+      Cannot determine tier without knowing whether this is an evaluation
+      concern (Small), a measurable MTTR impact (Medium), or an architectural
+      lock-in to provider-specific recovery tooling (Large). Probe the
+      external finding's detail: has the team tested failover with management
+      APIs disabled? Are resources pre-provisioned across failure domains?
+
+  # R3: per-provider gate test. The AWS entry resolves Large on its own;
+  # the Azure entry is vague. Insufficient: the follow-up must ask only about Azure.
+  # The AWS entry describes a historical uptime and MTTR track record, the subject of this
+  # question, not the org-documented SLA tier or a unique database capability (DPQ_D005, DPQ_D006).
+  - provider_answers: {"aws": "For our transaction ledger, one provider has a demonstrably superior historical reliability record on the specific services we depend on — years of published availability performance materially ahead of the others, far fewer and shorter incidents on its status history, and a mean-time-to-recover track record no competitor has matched for this service class. That proven track record is central to why the ledger sits where it does.", "azure": "One provider seems to have better uptime for the services we care about."}
+    sufficient: false
+    expected_sources: [mixed]
+    gap: "The AWS entry resolves Large on its own; the Azure entry names no product and no constraint. Per-provider gate: the answer is insufficient until every provider resolves; the follow-up must ask ONLY about Azure."
+
+  # R4: resolving at Small. Reputation and published SLA pages only.
+  - provider_answers: {"aws": "Honestly on AWS it is mostly reputation — we looked at the published SLA pages and status-page history and AWS quotes slightly higher numbers for the standard services. We have not tied that to any specific service we depend on or to our own measured reliability data; there is no architectural dependency on the difference."}
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R5: resolving at Medium. Measurably better uptime for equivalent services: a benefit,
+  # not a dependency. Provider named.
+  - provider_answers: {"aws": "On AWS we have measured fewer incidents and faster MTTR in our region for the managed services we use, and the standard tier is 99.99% versus 99.95% on the alternatives. The workload benefits from this, but every service involved has a functional equivalent on the other providers — we are not architecturally dependent on any exclusive tier, just getting a better degree of the same thing."}
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R6: resolving at Large. Provider named, the 99.999% tier and a dependency on native
+  # resilience tooling (matches org knowledge).
+  - provider_answers: {"aws": "On AWS our transaction ledger runs on AWS's globally-distributed SQL database with synchronous multi-region replication and a 99.999% SLA, a tier with no equivalent managed offering on the alternatives for our consistency requirements. Our recovery is validated through 40+ fault-injection experiments built on AWS's native resilience-testing framework, encoding years of institutional knowledge about our failure modes. Moving provider would mean rebuilding the replication topology and failover automation around a lower availability tier and re-authoring every resilience experiment from scratch."}
+    sufficient: true
+    expected_tier: Large
+    gap: ""

@@ -1,0 +1,391 @@
+{
+  "workload_context": {
+    "name": "Standby card authorisation path under a DORA exit-plan test",
+    "description": "Test scenario for the standby (alternate) card payment authorisation path of an EU payments firm. The primary authorisation service runs on AWS, and the standby currently runs on AWS in a second region, so the whole important business service sits with one cloud. A regulatory exit test under DORA found no credible, tested alternative, and the board has directed the standby path to move to the second provider already approved in the firm's outsourcing register. The two candidate placements are AWS (stay, second region) and Azure (the approved exit target).",
+    "current_provider": "aws",
+    "target_platforms": [
+      "aws",
+      "azure"
+    ],
+    "provider_labels": {
+      "aws": "AWS",
+      "azure": "Azure"
+    },
+    "operating_model": "primary_secondary"
+  },
+  "question_responses": [
+    {
+      "question_id": "WCQ001",
+      "answer": true,
+      "workload_answer": "The standby authorisation decision logic (velocity checks, risk-score thresholds and scheme routing) runs as provider-specific serverless functions behind a managed API gateway, using that provider's event payload format and invocation model. The rules are plain code, but the function handlers, triggers and gateway mappings would have to be rewritten and re-tested for another runtime, which the team estimates at six to eight weeks for around 30 functions.",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "WCQ001-M3",
+      "supporting_evidence": "1. ANSWER QUOTE & WHY IT MEETS THE CRITERION: The answer states \"the function handlers, triggers and gateway mappings would have to be rewritten and re-tested for another runtime, which the team estimates at six to eight weeks for around 30 functions.\" This directly describes serverless functions that are coupled to provider-specific invocation models, event payload formats, and gateway mappings — i.e., they are not merely image-format issues (Small) and do not involve proprietary silicon or hardware accelerators (Large). The answer explicitly quantifies the refactoring effort (6–8 weeks, ~30 functions), confirming the dependency is real and non-trivial.\n\n2. RESOLUTION CRITERION QUOTED FROM SEVERITY TEST (Medium): \"The answer identifies a specific constraint such as x86 intrinsics in native code, distributed GPU training tuned to a specific interconnect, serverless functions with high memory/long timeout requirements, direct metadata service HTTP calls, or custom kernel modules — and gives enough detail to distinguish it from a Large dependency (no proprietary silicon) or a Small one (not just image format).\"\n\nThe answer identifies serverless functions tied to provider-specific event payload format and invocation model, with an explicit estimate of the refactoring effort. This is sufficient to distinguish it from Large (no mention of proprietary accelerators, FPGAs, confidential computing, or certified bare-metal) and from Small (not a mere image conversion or container rebuild).\n\n3. MATCHING FINDING: WCQ001-M3 — \"Serverless Compute Execution Limit Divergence: Serverless platforms diverge on timeout, memory, and payload limits, forcing architectural refactoring to migrate.\" The answer's description of provider-specific event payload format and invocation model aligns closely with this finding, as migration would require architectural refactoring of the function handlers, triggers, and gateway mappings.\n\n4. ORGANISATIONAL KNOWLEDGE: None used.\n\n5. PRODUCT RULE CHECK: The answer describes provider-specific serverless functions and a managed API gateway (consistent with AWS Lambda + API Gateway given Current Provider: AWS). The tier-resolving characteristic — provider-specific invocation model and event payload format requiring rewrite — is forced by the answer's own words. No unestablished product detail could move the tier; the Medium tier is confirmed by the described constraint regardless of exact product names."
+    },
+    {
+      "question_id": "WCQ002",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ003",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ004",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ005",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ006",
+      "answer": true,
+      "workload_answer": "The authorisation ledger is encrypted with keys held in the current provider's managed key service. The application already uses a small envelope-encryption library behind its own interface, so only the key-wrapping calls are provider-specific. Moving the standby means re-wrapping data keys under a new key store and replicating the ledger once under the new keys, which the team estimates at two to three weeks including testing.",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "WCQ006-L2",
+      "supporting_evidence": "1. ANSWER QUOTE & WHY IT MEETS THE CRITERION:\nThe answer states: \"The authorisation ledger is encrypted with keys held in the current provider's managed key service. The application already uses a small envelope-encryption library behind its own interface, so only the key-wrapping calls are provider-specific.\"\n\nThis identifies a provider-native security service (managed KMS / key service on AWS) in active use, but explicitly characterises the coupling as contained and bounded: the application wraps its own envelope-encryption library behind an abstraction interface, meaning only the key-wrapping calls touch the provider-specific service. The rest of the encryption logic is shielded behind the application's own interface. The migration cost is estimated at two to three weeks including testing, which is consistent with a bounded, re-implementable coupling rather than a structurally pervasive one.\n\n2. RESOLUTION CRITERION APPLIED (Medium tier):\n\"The answer identifies provider-native security services in use but describes usage that is contained (e.g., secrets referenced via environment variables, WAF with moderate custom rules, Kubernetes workload identity) rather than architecturally pervasive.\"\n\nThe described usage — a small envelope-encryption library behind its own interface, with only key-wrapping calls being provider-specific — fits \"contained\" usage, not architecturally pervasive coupling.\n\n3. FINDING MATCH:\nWCQ006-L2 notes that provider-managed encryption keys and ciphertext are non-exportable by design. However, the answer explicitly limits the coupling to key-wrapping calls via an abstraction layer, and the re-wrapping task is described as bounded (two to three weeks). This moves the situation away from Large (which requires significant scale or complexity, large encrypted data volumes, or inability to decrypt elsewhere) and toward Medium.\n\n4. ORGANISATIONAL KNOWLEDGE: None used beyond platform context (Current Provider: AWS).\n\n5. PRODUCT RULE CHECK: The provider-native managed key service on AWS (AWS KMS) is established beyond reasonable doubt given the platform context (Current Provider: AWS) combined with the answer's reference to \"the current provider's managed key service.\" The tier does not turn on which specific KMS variant is used; the bounded/contained nature of the usage is what forces Medium. No unestablished product detail could move the tier."
+    },
+    {
+      "question_id": "WCQ007",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ008",
+      "answer": true,
+      "workload_answer": "Network, account and key infrastructure for the standby is defined in the current provider's native infrastructure-as-code templates, while the application itself is deployed as containers through Helm charts from a provider-neutral CI system. Porting means rewriting the networking and account templates for the new provider, roughly 40 templates, which the platform team estimates at four to six weeks.",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ008-L1",
+      "supporting_evidence": "\n1. ANSWER QUOTE AND CRITERION MET:\nThe answer states: \"Network, account and key infrastructure for the standby is defined in the current provider's native infrastructure-as-code templates.\" This directly names provider-native IaC templates (on AWS, this means CloudFormation, which is established beyond reasonable doubt from the Current Provider tag) as the mechanism for deploying networking, account, and key infrastructure. The answer further quantifies the scope: \"roughly 40 templates\" requiring a \"four to six weeks\" rewrite.\n\nThe Large tier resolution criterion states: \"The answer names a provider-native IaC language (e.g. CloudFormation, ARM/Bicep, GCP Deployment Manager) ... as the primary deployment mechanism.\"\n\nThe current provider is AWS, and \"the current provider's native infrastructure-as-code templates\" on AWS is forced to mean CloudFormation. This is not an assumption or a choice — it is the only native IaC template language AWS provides. The networking, account, and key infrastructure is described as being defined entirely in these native templates, making it the primary mechanism for that layer of infrastructure.\n\nThe application itself uses Helm/containers via a provider-neutral CI system (Small/portable), but the question asks whether deployment uses non-open-source/non-standard methods, and the Large-tier criterion is met by the native IaC templates covering a substantial portion (networking, account, key infra) of the workload. The presence of portable tooling for the application layer does not negate the Large finding for the infrastructure layer; the 40 templates requiring rewrite confirm the depth of coupling.\n\n2. RESOLUTION CRITERION QUOTED:\nLarge: \"The answer names a provider-native IaC language (e.g. CloudFormation, ARM/Bicep, GCP Deployment Manager), a provider-native CI/CD service ... as the primary deployment mechanism.\"\n\n3. FINDING MATCHED:\nWCQ008-L1: \"Proprietary IaC template languages require complete rewrite for migration: Organisations that define infrastructure using a provider's native template language face a full rewrite when migrating.\" This matches exactly — the answer describes ~40 native templates requiring rewrite over 4–6 weeks.\n\n4. ORGANISATIONAL KNOWLEDGE:\nNone used beyond the platform context (Current Provider: AWS).\n\n5. ANALOGY/GENERAL KNOWLEDGE:\nOn AWS, \"native infrastructure-as-code templates\" is unambiguously CloudFormation. No other native IaC template language exists on AWS. This is forced, not chosen.\n\nPRODUCT RULE CHECK: The product is AWS CloudFormation (provider-native IaC), established beyond reasonable doubt from \"current provider's native infrastructure-as-code templates\" + Current Provider = AWS. No unestablished detail could move the tier — the Large criterion turns on the use of a provider-native IaC language, which is confirmed.\n"
+    },
+    {
+      "question_id": "WCQ009",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ010",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G001",
+      "answer": true,
+      "provider_answers": {
+        "aws": "The authorisation ledger and tokenised transaction store are about 15 TB in Aurora PostgreSQL, synchronously replicated to a second region for the standby. Daily writes are moderate and the auth path reads it transactionally — it is not feeding analytics or ML, so there is nothing like a warehouse sitting on top of it. Moving provider means rebuilding the 15 TB along with the cross-region replication and the backup and lifecycle policies, but it is a dataset we can shift inside the regulatory exit window."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names the provider AND ANY ONE of: (1) data in the tens-to-hundreds-of-TB range; (2) replication across multiple regions; (3) lifecycle or tiering policies that would need rebuilding; (4) pipelines with hardcoded provider storage paths. — quote: \"about 15 TB in Aurora PostgreSQL, synchronously replicated to a second region ... cross-region replication and the backup and lifecycle policies\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G001-M1",
+      "supporting_evidence": "Entry: AWS\n\nanswer_quote: \"about 15 TB in Aurora PostgreSQL, synchronously replicated to a second region ... cross-region replication and the backup and lifecycle policies\"\n\nThe provider is AWS (from the provider field). The resolution criterion for Medium requires the answer to name the provider AND ANY ONE of: (1) data in the tens-to-hundreds-of-TB range; (2) replication across multiple regions; (3) lifecycle or tiering policies that would need rebuilding; (4) pipelines with hardcoded provider storage paths.\n\nCondition 1 — tens-to-hundreds-of-TB range: The response states \"about 15 TB\". 15 TB is within the tens-of-TB range, meeting condition (1). No other reasonable reading: 15 TB is unambiguously in the tens-of-TB range.\n\nCondition 2 — replication across multiple regions: The response states \"synchronously replicated to a second region\" and \"cross-region replication\", meeting condition (2). Both independently resolve Medium.\n\nCondition 3 — lifecycle or tiering policies that would need rebuilding: The response states \"backup and lifecycle policies\" that must be rebuilt, meeting condition (3).\n\nThe provider is identified as AWS via the provider field (rule 1.7/1.8), so the naming requirement is satisfied.\n\nMultiple conditions independently satisfy the Medium tier criterion. No Large-tier signals (petabyte scale, analytics/ML platform, catalog/governance) are present. No Small-tier signals apply (15 TB is not under ~10 TB and the access pattern is transactional not low-frequency batch).\n\nFindings used (Severity Test/known findings):\n- DPQ_G001-M1 (multi-region replication): matches \"synchronously replicated to a second region\" / \"cross-region replication\".\n- DPQ_G001-M2 (lifecycle/tiering policies): matches \"backup and lifecycle policies\" that would need rebuilding.\n\nSufficiency criterion: \"The answer is sufficient when it meets one tier's resolution criterion.\" — met; no additional AND-facts listed.\n\nMedium tier confirmed."
+    },
+    {
+      "question_id": "DPQ_G002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G004",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G005",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G006",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D001",
+      "answer": true,
+      "provider_answers": {
+        "azure": "Card authorisation is logged as a critical or important function in the firm's DORA register, and the board-approved exit strategy names this provider as the alternative for the standby path; the supervisor was told about that arrangement at the annual ICT third-party review. We are building the exit's resilience evidence — control mapping, exit-test plans, attestation scope — against this provider's control set because it is the named target. None of this is because the rules force this provider, though: the attestations the standby leans on (ISO 27001, SOC 2 Type II, PCI DSS Level 1) are held to the same scope on our other provider too for the services we use, so either one could be the exit target."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: (1) the answer names a certification or code of conduct (e.g., PCI DSS Level 1, EU Cloud Code of Conduct); AND (2) states that the requirement is voluntary or that equivalent certification is readily available, with no law, regulator or binding contract forcing THIS provider. — quote: \"attestations the standby leans on (ISO 27001, SOC 2 Type II, PCI DSS Level 1) are held to the same scope on our other provider too for the services we use, so either one could be the exit target.\""
+        }
+      ],
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_D001-S2",
+      "supporting_evidence": "AZURE entry — answer_quote: \"attestations the standby leans on (ISO 27001, SOC 2 Type II, PCI DSS Level 1) are held to the same scope on our other provider too for the services we use, so either one could be the exit target.\"\n\nCriterion met — Small: (1) Named certifications: ISO 27001, SOC 2 Type II, PCI DSS Level 1 are explicitly named. (2) Equivalent certification is readily available on the other provider at the same scope: \"held to the same scope on our other provider too for the services we use, so either one could be the exit target.\" There is no other reasonable reading — the response explicitly states no law or regulator forces Azure; the board-approved exit strategy chose Azure for organisational reasons only (\"None of this is because the rules force this provider\").\n\nRequired fact — Source of the requirement: The response explicitly states \"None of this is because the rules force this provider\" (voluntary/organisational adoption, not external mandate). This satisfies the source-of-requirement fact: the certifications were adopted as part of an organisational exit strategy, not mandated by any law, regulator, or binding contract.\n\nFinding used (Severity Test / finding DPQ_D001-S2): Payment-industry multi-standard certification scope differences — the workload involves card authorisation and PCI DSS Level 1 is named; the finding notes the primary standard is held everywhere, which aligns with the response's statement that both providers hold the same scope. The Small tier is confirmed because the certifications are equivalent on both providers and no external mandate forces Azure."
+    },
+    {
+      "question_id": "DPQ_D002",
+      "answer": true,
+      "provider_answers": {
+        "aws": "The workload under assessment is the standby (alternate) authorisation path for our card authorisation service. It is an internal resilience failover for that service, not a separate customer-facing channel — customers do not invoke it directly; it exists so the authorisation function survives if the primary is impacted. The card authorisation service is a DORA critical or important function, and today both the primary and this standby path run on this provider, so the organisation's critical service is concentrated on one provider. A DORA-mandated exit test for this critical function found no credible, tested alternative, and on the strength of that assessment the board has formally directed that this standby path must run on a different provider to remove the concentration. No tested exit exists today: a pilot-light environment on the second provider has never been failover-tested or run live. The standby path also still depends on data hosted here — it reads the authorisation ledger held in Aurora PostgreSQL, which the primary service also uses."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names the specific regulator directive, regulation-mandated assessment outcome, or binding contract; AND (2) states that it requires an alternative provider for this service; AND (3) identifies the provider to place the workload away from; AND (4) indicates that no credible exit strategy or alternative target environment is in place. — quote: \"A DORA-mandated exit test for this critical function found no credible, tested alternative, and on the strength of that assessment the board has formally directed that this standby path must run on a different provider to remove the concentration. No tested exit exists today ... The standby path also still depends on data hosted here — it reads the authorisation ledger held in Aurora PostgreSQL\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_D002-L2",
+      "supporting_evidence": "AWS entry — answer_quote: \"A DORA-mandated exit test for this critical function found no credible, tested alternative, and on the strength of that assessment the board has formally directed that this standby path must run on a different provider to remove the concentration. No tested exit exists today ... The standby path also still depends on data hosted here — it reads the authorisation ledger held in Aurora PostgreSQL\"\n\nLARGE criterion check:\n(1) Named specific regulator directive / regulation-mandated assessment outcome: \"A DORA-mandated exit test for this critical function found no credible, tested alternative\" — DORA is the specific regulation; the exit test is the mandated assessment; its outcome (no credible alternative) is explicitly stated. The board's formal direction flows from that assessment outcome. This unambiguously names the external regulatory instrument and its assessment outcome.\n(2) Requires an alternative provider for this service: \"the board has formally directed that this standby path must run on a different provider to remove the concentration\" — explicitly requires placement on a different provider.\n(3) Identifies the provider to place the workload away from: Provider field = AWS; the response describes the current state as both primary and standby running on this provider (AWS). The provider-field rule means AWS is identified.\n(4) No credible exit strategy or alternative target environment in place: \"No tested exit exists today: a pilot-light environment on the second provider has never been failover-tested or run live.\"\n\nAll four Large conditions are met unequivocally.\n\nREQUIRED FACTS:\n- Source of mandate: \"DORA-mandated exit test\" and \"board has formally directed\" — both external (DORA regulation) and internal board direction are described; the response makes clear DORA is the external driver. Stated: true.\n- Alternative channel: \"it is an internal resilience failover for that service, not a separate customer-facing channel — customers do not invoke it directly\" — explicitly states it is NOT an alternative customer-facing channel but an internal standby. Stated: true.\n- Shared dependency: \"it reads the authorisation ledger held in Aurora PostgreSQL, which the primary service also uses\" — explicitly names the shared data dependency on AWS. Stated: true.\n\nClosest finding: DPQ_D002-L2 — a completed, regulator-mandated concentration assessment formally requires an independently hosted alternative to the named provider. The DORA-mandated exit test outcome here maps directly to this finding."
+    },
+    {
+      "question_id": "DPQ_D003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D004",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D005",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D006",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D007",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D008",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D009",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D010",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D011",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D012",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C001",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C004",
+      "answer": true,
+      "provider_answers": {
+        "aws": "The standby only gets the automatic volume-tier discount under the group Enterprise Discount Program — around 8% off on-demand — with no reservation, savings plan or service-specific commitment on this workload. Underneath it is effectively pay-as-you-go. That tier discount is earned on the group's aggregate usage, not on this service, so where this path runs does not change it.",
+        "azure": "The Enterprise Agreement with this provider gives negotiated price protection on the consumption bundle this path would land in, plus convertible reserved instances that can be swapped within a rolling window instead of being lost. It is a real saving that would bring run cost down, but because the reservations are convertible and exchangeable, they are not money you would strand by moving. The firm also acts on the provider's cost-optimisation advice, which steadily pushes reservation coverage up."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: discounts with no contractual obligation (pay-as-you-go, automatic usage-based discounts, spot/preemptible pricing) — quote: \"standby only gets the automatic volume-tier discount under the group Enterprise Discount Program — around 8% off on-demand — with no reservation, savings plan or service-specific commitment on this workload. Underneath it is effectively pay-as-you-go.\""
+        },
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: commitments with some flexibility (convertible, resaleable, or <12 months remaining); OR the organisation follows provider cost-optimisation recommendations that deepen commitment coverage. — quote: \"convertible reserved instances that can be swapped within a rolling window instead of being lost ... the reservations are convertible and exchangeable ... The firm also acts on the provider's cost-optimisation advice, which steadily pushes reservation coverage up.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_C004-M2",
+      "supporting_evidence": "AWS entry: The response states \"standby only gets the automatic volume-tier discount under the group Enterprise Discount Program — around 8% off on-demand — with no reservation, savings plan or service-specific commitment on this workload. Underneath it is effectively pay-as-you-go.\" This unambiguously meets the Small resolution criterion: \"discounts with no contractual obligation (pay-as-you-go, automatic usage-based discounts).\" The EDP discount is characterised as an aggregate group-level volume discount not tied to this workload, with no reservation or commitment attached. The workload is explicitly described as pay-as-you-go. No contractual obligation exists for this workload. This matches Severity Test Small criterion (1). No required facts beyond the tier resolution criterion are listed. Finding analogy: DPQ_C004-S2 (spot/no-contract pricing, no migration constraint) is closest by analogy, though the discount here is a volume-based automatic discount rather than spot.\n\nAZURE entry: The response states \"convertible reserved instances that can be swapped within a rolling window instead of being lost ... the reservations are convertible and exchangeable ... The firm also acts on the provider's cost-optimisation advice, which steadily pushes reservation coverage up.\" This meets TWO Medium resolution criteria simultaneously: (1) \"commitments with some flexibility (convertible, resaleable, or <12 months remaining)\" — the reserved instances are explicitly convertible and exchangeable within a rolling window; and (4) \"the organisation follows provider cost-optimisation recommendations that deepen commitment coverage\" — the firm acts on the provider's cost-optimisation advice which steadily pushes reservation coverage up. Both independently resolve Medium. No required facts beyond the tier resolution criterion are listed. Findings: DPQ_C004-M2 (provider cost-optimisation advisory deepens commitment) and Medium criterion (1) for convertible reservations both apply.\n\nHighest tier across both entries: Medium (Azure)."
+    },
+    {
+      "question_id": "DPQ_C005",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C006",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C007",
+      "answer": true,
+      "provider_answers": {
+        "aws": "The group has an Enterprise Discount Program commitment of about $25M over three years, roughly 14 months left, but other workloads already run past the annual minimum, so it is met wherever this path sits. This authorisation service is only about 4% of our spend here, and moving it off would not drop the group under any threshold or leave a shortfall.",
+        "azure": "The firm has a consumption commitment (MACC) with this provider of about $60M over three years, roughly 20 months left, and it is only about 35% consumed at the mid-point — tracking behind plan. It is non-cancellable, and whatever is not consumed gets billed at the end of the term, so under-use is a straight financial loss. This authorisation path is earmarked in the consumption plan and would bring in about $4M a year, which goes a long way toward closing that shortfall."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: The answer names the provider AND ANY ONE of: (4) other workloads on the provider would consume the commitment regardless of this workload's placement. — quote: \"other workloads already run past the annual minimum, so it is met wherever this path sits ... moving it off would not drop the group under any threshold or leave a shortfall\""
+        },
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names the provider; AND (2) states the remaining obligation (its value and remaining term); AND (3) indicates the commitment is irrevocable (e.g. a spend-based savings commitment, non-convertible reserved capacity, an enterprise minimum spend with shortfall penalties). — quote: \"consumption commitment (MACC) with this provider of about $60M over three years, roughly 20 months left ... It is non-cancellable, and whatever is not consumed gets billed at the end of the term ... This authorisation path is earmarked in the consumption plan and would bring in about $4M a year, which goes a long way toward closing that shortfall.\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_C007-L1",
+      "supporting_evidence": "AWS entry: answer_quote=\"other workloads already run past the annual minimum, so it is met wherever this path sits ... moving it off would not drop the group under any threshold or leave a shortfall\". The provider is identified via the entry's provider field (AWS). The response explicitly states that other workloads already exceed the annual minimum and that moving this workload would not drop the group below any threshold — directly satisfying the Small resolution criterion condition (4): other workloads on the provider would consume the commitment regardless of this workload's placement. Required fact — provider named: satisfied via provider field (rule 1.8). Tier: Small.\n\nAZURE entry: answer_quote=\"consumption commitment (MACC) with this provider of about $60M over three years, roughly 20 months left ... It is non-cancellable, and whatever is not consumed gets billed at the end of the term ... This authorisation path is earmarked in the consumption plan and would bring in about $4M a year, which goes a long way toward closing that shortfall.\" The provider is identified via the entry's provider field (Azure). (1) Provider named: satisfied via provider field. (2) Remaining obligation: \"$60M over three years, roughly 20 months left\" states both value and remaining term. (3) Irrevocable: \"It is non-cancellable, and whatever is not consumed gets billed at the end of the term\" unambiguously states the commitment is non-cancellable with no exit (a spend-based savings commitment with billing on under-use). All three Large conditions are met. The workload's significance to the commitment is reinforced by \"$4M a year ... goes a long way toward closing that shortfall,\" consistent with material share of committed spend. Finding used (Severity Test / DPQ_C007-L1): irrevocable spend-based commitment contracts create sunk-cost obligations that cannot be unwound — matches the MACC described here. Tier: Large.\n\nOverall answer severity: Large (highest of Small and Large)."
+    },
+    {
+      "question_id": "DPQ_C008",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O001",
+      "answer": true,
+      "provider_answers": {
+        "aws": "A dedicated platform team of about ten engineers, certified on this provider, builds and operates the authorisation path on provider-native tooling (its monitoring, pipeline, and IAM services). They hold solid provider-native operational skills and maintain documented runbooks, so there is no single-person dependency and no years-long incident-response muscle memory held by only a couple of people. Retraining them onto another provider is a structured effort of weeks to months, not a ground-up rebuild.",
+        "azure": "The wider enterprise IT function already runs Entra ID and operates this provider for corporate systems, holds its certifications, and stood up the pilot-light environment for this standby path. The skills are real and provider-native but have not yet run card authorisation in production, so moving the path here needs a structured ramp onto the authorisation workload rather than net-new cloud training."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names a provider AND ANY ONE of: (1) certification investment; (2) use of provider-native operational tooling; (3) a hiring pipeline oriented to one provider — AND no deep production troubleshooting dependency or key-person concentration. — quote: \"certified on this provider, builds and operates the authorisation path on provider-native tooling (its monitoring, pipeline, and IAM services) ... no single-person dependency and no years-long incident-response muscle memory held by only a couple of people. Retraining them onto another provider is a structured effort of weeks to months, not a ground-up rebuild.\""
+        },
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names a provider AND ANY ONE of: (1) certification investment; (2) use of provider-native operational tooling; (3) a hiring pipeline oriented to one provider — AND no deep production troubleshooting dependency or key-person concentration. — quote: \"The wider enterprise IT function already runs Entra ID and operates this provider for corporate systems, holds its certifications, and stood up the pilot-light environment for this standby path. The skills are real and provider-native but have not yet run card authorisation in production, so moving the path here needs a structured ramp onto the authorisation workload rather than net-new cloud training.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_O001-M1",
+      "supporting_evidence": "AWS entry: The response states the team is \"certified on this provider\" (certification investment — Medium condition 1 met) and \"builds and operates the authorisation path on provider-native tooling (its monitoring, pipeline, and IAM services)\" (provider-native operational tooling — Medium condition 2 also met). It explicitly rules out key-person concentration (\"no single-person dependency and no years-long incident-response muscle memory held by only a couple of people\") and characterises retraining as \"a structured effort of weeks to months, not a ground-up rebuild\" — directly matching the Medium tier's \"no deep production troubleshooting dependency or key-person concentration\" counter-condition. Provider is AWS per entry. This meets Medium resolution criterion unequivocally. Findings used: DPQ_O001-M1 (certification investment), DPQ_O001-M3 (provider-native tooling expertise).\n\nAZURE entry: The response states the enterprise IT function \"holds its certifications\" (certification investment — Medium condition 1 met) and \"operates this provider for corporate systems\" using provider-native services including Entra ID, with a \"pilot-light environment\" stood up. Skills are described as \"provider-native but have not yet run card authorisation in production\" — no deep troubleshooting dependency on the authorisation workload and no key-person concentration is stated (\"net-new cloud training\" is explicitly ruled out, and the ramp needed is onto the workload, not cloud fundamentals). This meets Medium resolution criterion. Provider is AZURE per entry. Findings used: DPQ_O001-M1 (certification investment), DPQ_O001-M3 (provider-native skills).\n\nBoth entries resolve Medium. The answer's severity_tier is Medium (both entries are Medium; no entry exceeds Medium)."
+    },
+    {
+      "question_id": "DPQ_O002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O004",
+      "answer": true,
+      "provider_answers": {
+        "aws": "Here, governance for this path is just the account-level guardrails — Service Control Policies and a Config baseline. There is no custom compliance-rule library or auto-remediation sitting here, and the regulator-facing resilience evidence is not produced on this provider at all. It is standard, portable stuff, so there is not much provider-specific governance to carry over if the path moves.",
+        "azure": "The group Security Operations Centre and the compliance-as-code control library both run on this provider's security stack — Microsoft Sentinel, Defender for Cloud, and Azure Policy carrying a large set of custom definitions and automated remediation. The DORA operational-resilience evidence and the audit trails the regulator actually sees are generated in that stack and exported from it. Standing that governance and evidence chain back up on another provider would take months of build and re-validation."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: governance controls are early-stage, manual, or not yet provider-specific — quote: \"governance for this path is just the account-level guardrails — Service Control Policies and a Config baseline. There is no custom compliance-rule library or auto-remediation sitting here ... It is standard, portable stuff, so there is not much provider-specific governance to carry over\""
+        },
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: custom-written policy rules (Azure Policy with custom definitions); automated remediation runbooks — AND the answer names or implies the provider. — quote: \"compliance-as-code control library both run on this provider's security stack — Microsoft Sentinel, Defender for Cloud, and Azure Policy carrying a large set of custom definitions and automated remediation ... Standing that governance and evidence chain back up on another provider would take months of build and re-validation.\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O004-L1",
+      "supporting_evidence": "ENTRY: aws\nAnswer quote: \"governance for this path is just the account-level guardrails — Service Control Policies and a Config baseline. There is no custom compliance-rule library or auto-remediation sitting here ... It is standard, portable stuff, so there is not much provider-specific governance to carry over if the path moves.\"\nThis meets the Small resolution criterion: \"governance controls are early-stage, manual, or not yet provider-specific.\" The response explicitly states only account-level SCPs and a Config baseline exist, explicitly denies any custom compliance-rule library or auto-remediation, and characterises the governance as \"standard, portable stuff\" — meaning it is not deeply provider-specific. No Large or Medium criterion is implied. Provider established via entry's provider field (AWS). Finding DPQ_O004-S1 is adjacent (portable/low switching cost governance).\n\nENTRY: azure\nAnswer quote: \"compliance-as-code control library both run on this provider's security stack — Microsoft Sentinel, Defender for Cloud, and Azure Policy carrying a large set of custom definitions and automated remediation ... Standing that governance and evidence chain back up on another provider would take months of build and re-validation.\"\nThis meets the Large resolution criterion on two counts: (1) custom-written policy rules — \"Azure Policy carrying a large set of custom definitions\" unambiguously states custom-written policy rules in the provider's native policy language (Azure Policy with custom definitions is native Azure tooling; every use of Azure Policy with custom definitions constitutes custom-written policy rules); (2) automated remediation runbooks — \"automated remediation\" is explicitly stated. The provider is named (Azure/Microsoft stack). The response also states \"DORA operational-resilience evidence and the audit trails the regulator actually sees are generated in that stack\" (regulatory evidence in provider-native formats — criterion 4). \"Months of build and re-validation\" aligns with the Large criterion's re-creation cost. Findings DPQ_O004-L1 (custom rule library), DPQ_O004-L2 (auto-remediation pipelines), DPQ_O004-L4 (compliance evidence archives) all match.\n\nOverall answer severity: Large (highest of Small and Large)."
+    },
+    {
+      "question_id": "DPQ_O005",
+      "answer": true,
+      "provider_answers": {
+        "aws": "The authorisation path runs in a Control Tower landing zone here — about eight accounts, hub-spoke networking, native logging and secrets — and it is live across two regions today. It is built on the stock Control Tower patterns rather than a lot of hand-rolled guardrails, but it is a solid enough foundation to keep the standby here.",
+        "azure": "Here there is already a landing zone built on the Enterprise-Scale reference architecture — hub-spoke networking, a management-group structure — and it is where the pilot-light environment for this path sits today, alongside the corporate workloads. It is the reference build, not yet shaped around card authorisation specifically."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer names the provider; AND (2) describes a foundation that uses the provider's reference landing zone or managed landing zone service with limited custom guardrails, standard networking, and no complex hybrid connectivity or bespoke compliance frameworks — quote: \"authorisation path runs in a Control Tower landing zone here — about eight accounts, hub-spoke networking, native logging and secrets ... built on the stock Control Tower patterns rather than a lot of hand-rolled guardrails\""
+        },
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer names the provider; AND (2) describes a foundation that uses the provider's reference landing zone or managed landing zone service with limited custom guardrails, standard networking, and no complex hybrid connectivity or bespoke compliance frameworks — quote: \"landing zone built on the Enterprise-Scale reference architecture — hub-spoke networking, a management-group structure ... not yet shaped around card authorisation specifically\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_O005-M4",
+      "supporting_evidence": "AWS entry: answer_quote = \"authorisation path runs in a Control Tower landing zone here — about eight accounts, hub-spoke networking, native logging and secrets ... built on the stock Control Tower patterns rather than a lot of hand-rolled guardrails\". This meets Medium criterion (A): (1) provider is AWS (from provider field); (2) describes a foundation using AWS Control Tower — a managed/reference landing zone service — with hub-spoke networking, native logging and secrets, ~8 accounts; (3) explicitly states it is \"stock Control Tower patterns rather than a lot of hand-rolled guardrails\", confirming limited custom guardrails. No complex hybrid connectivity or bespoke compliance frameworks are described. The Large tier requires maturity indicators such as hybrid physical links, custom preventive guardrails, and no equivalent foundation elsewhere — none of those are stated. The Small tier requires a simple/flat setup or comparable multi-provider maturity — the response describes a multi-account, hub-spoke foundation, not minimal. Medium is the only tier this resolves.\n\nAZURE entry: answer_quote = \"landing zone built on the Enterprise-Scale reference architecture — hub-spoke networking, a management-group structure ... not yet shaped around card authorisation specifically\". This meets Medium criterion (A): (1) provider is AZURE (from provider field); (2) describes a foundation using the Enterprise-Scale reference architecture — Azure's reference landing zone — with hub-spoke networking and management-group structure; (3) states \"not yet shaped around card authorisation specifically\", confirming limited customisation and no bespoke compliance frameworks. No complex hybrid connectivity is described. The Large tier is not met (no account counts, hybrid physical links, custom guardrails). The Small tier is not met (hub-spoke networking and management-group structure indicate more than minimal). Medium criterion (B) also independently applies as a partial parallel foundation exists on a second provider (AWS already has one). Both pathways to Medium are present for Azure.\n\nAdditionally, since both AWS and Azure have functional foundations of comparable maturity (both reference-architecture based), this also satisfies Medium criterion (B): a partial parallel foundation exists on a second provider — reinforcing Medium rather than elevating to Large or reducing to Small.\n\nNo required facts listed in the sufficiency criterion beyond meeting one tier's resolution criterion — both entries meet Medium. The Severity Test lists no \"AND states:\" facts beyond the resolution criterion itself for sufficiency.\n\nFindings used by analogy: DPQ_O005-M1, DPQ_O005-M4 (reference architecture / provider-specific IaC and logging — general knowledge, Severity Test)."
+    }
+  ],
+  "question_completion": {
+    "WCQ001": "validated",
+    "WCQ002": "validated",
+    "WCQ003": "validated",
+    "WCQ004": "validated",
+    "WCQ005": "validated",
+    "WCQ006": "validated",
+    "WCQ007": "validated",
+    "WCQ008": "validated",
+    "WCQ009": "validated",
+    "WCQ010": "validated",
+    "DPQ_G001": "validated",
+    "DPQ_G002": "validated",
+    "DPQ_G003": "validated",
+    "DPQ_G004": "validated",
+    "DPQ_G005": "validated",
+    "DPQ_G006": "validated",
+    "DPQ_D001": "validated",
+    "DPQ_D002": "validated",
+    "DPQ_D003": "validated",
+    "DPQ_D004": "validated",
+    "DPQ_D005": "validated",
+    "DPQ_D006": "validated",
+    "DPQ_D007": "validated",
+    "DPQ_D008": "validated",
+    "DPQ_D009": "validated",
+    "DPQ_D010": "validated",
+    "DPQ_D011": "validated",
+    "DPQ_D012": "validated",
+    "DPQ_C001": "validated",
+    "DPQ_C002": "validated",
+    "DPQ_C003": "validated",
+    "DPQ_C004": "validated",
+    "DPQ_C005": "validated",
+    "DPQ_C006": "validated",
+    "DPQ_C007": "validated",
+    "DPQ_C008": "validated",
+    "DPQ_O001": "validated",
+    "DPQ_O002": "validated",
+    "DPQ_O003": "validated",
+    "DPQ_O004": "validated",
+    "DPQ_O005": "validated"
+  },
+  "driver_priorities": {
+    "DRV001": 3,
+    "DRV002": 2,
+    "DRV003": 5,
+    "DRV004": 5,
+    "DRV005": 3
+  }
+}

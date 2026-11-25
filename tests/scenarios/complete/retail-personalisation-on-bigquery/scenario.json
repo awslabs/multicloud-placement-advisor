@@ -1,0 +1,394 @@
+{
+  "workload_context": {
+    "name": "Real-time product recommendations for an online retailer",
+    "description": "A real-time product recommendation and personalisation platform for a large online retailer. It serves on-site recommendations from clickstream and catalogue history, built on a cloud data warehouse, a managed ML platform and a low-latency online serving store. Corporate IT is Microsoft-centric (M365, Power BI, an Azure commitment) and finance is asking whether the platform should consolidate onto the corporate cloud or stay where the data science team built it.",
+    "current_provider": "gcp",
+    "target_platforms": [
+      "gcp",
+      "azure"
+    ],
+    "provider_labels": {
+      "gcp": "GCP",
+      "azure": "Azure"
+    },
+    "operating_model": "primary_secondary"
+  },
+  "question_responses": [
+    {
+      "question_id": "WCQ001",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ002",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ003",
+      "answer": true,
+      "workload_answer": "The warehouse storage layer is built on BigQuery native (managed) tables rather than any S3-compatible or open-table interface: the roughly 250 TB of clickstream and catalogue history lives in BigQuery-managed columnar storage and is read through the BigQuery Storage API and SQL, with no portable object-storage access path. Moving the platform would mean re-ingesting the warehouse into another engine or exporting the native tables to an open format, then rewriting the ingestion and feature-query code rather than merely repointing endpoints. The online serving tier is less tightly locked: it uses Bigtable, which exposes the Apache HBase API, and Memorystore, which speaks the Redis protocol, so the serving store could move to an HBase- or Redis-compatible target with reconfiguration rather than a full rewrite. The proprietary BigQuery tables are therefore the main storage portability blocker — a multi-month data-engineering effort spanning the warehouse and the feature pipelines — while the serving store is a lighter, standard-protocol-based dependency.",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ003-L1",
+      "supporting_evidence": "The answer states: \"the roughly 250 TB of clickstream and catalogue history lives in BigQuery-managed columnar storage and is read through the BigQuery Storage API and SQL, with no portable object-storage access path. Moving the platform would mean re-ingesting the warehouse into another engine or exporting the native tables to an open format, then rewriting the ingestion and feature-query code.\"\n\nThis meets the Large resolution criterion: \"The answer names specific proprietary storage APIs or SDKs in use\" — BigQuery Storage API is explicitly named. It also describes \"storage-embedded compute (query-in-place)\" — SQL queries executed against BigQuery-managed columnar storage is a canonical example of query-in-place/storage-embedded compute. The answer further confirms that migration \"requires rewriting storage access code, redesigning compliance workflows, or replacing the storage architecture\" — specifically, rewriting ingestion and feature-query code.\n\nLarge tier criterion from the Severity Test: \"The storage layer uses proprietary APIs with no S3-compatible equivalent ... storage-embedded compute (query-in-place, transform-on-read) ... Migrating requires rewriting storage access code, redesigning compliance workflows, or replacing the storage architecture.\"\n\nFinding WCQ003-L1 is analogous: \"One major provider's object storage uses a proprietary API with no S3-compatible access layer\" — BigQuery's managed storage exposes only the BigQuery Storage API and SQL, with no S3-compatible or open-table access path, matching this finding by analogy.\n\nThe answer also addresses the serving tier (Bigtable/HBase API, Memorystore/Redis protocol) and explicitly identifies these as standard-protocol-based, lighter dependencies. The dominant storage blocker is the BigQuery-managed warehouse, which alone forces the Large tier.\n\nNo product detail is ambiguous or unchosen: BigQuery is explicitly named, its proprietary API (BigQuery Storage API) is named, and the consequence (no portable access path, full rewrite required) is explicitly stated. The tier is forced."
+    },
+    {
+      "question_id": "WCQ004",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ005",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ006",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ007",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ008",
+      "answer": true,
+      "workload_answer": "Deployment and ML orchestration are tied to GCP-specific tooling with no portable equivalent: the recommendation training and retraining pipelines run on Vertex AI Pipelines, data transforms run on Dataform and Dataflow templates, and the stack is deployed with gcloud and GCP-native infrastructure definitions rather than Terraform or Kubernetes manifests. Model serving, scheduled retraining triggers and the feature-refresh jobs are expressed as Vertex AI and Cloud Scheduler/Workflows resources whose definitions do not translate automatically to another provider's ML platform. Re-platforming would mean rebuilding the pipeline definitions, retraining orchestration and deployment automation from scratch on the target's ML tooling and revalidating every step. This is a significant engineering effort of a few months and, together with the native storage coupling, is one of the two main portability blockers.",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ008-L5",
+      "supporting_evidence": "The answer states: \"the recommendation training and retraining pipelines run on Vertex AI Pipelines, data transforms run on Dataform and Dataflow templates, and the stack is deployed with gcloud and GCP-native infrastructure definitions rather than Terraform or Kubernetes manifests.\" This directly names GCP-native services and tooling — Vertex AI Pipelines (a provider-native ML orchestration/CI/CD service), gcloud CLI, and GCP-native infrastructure definitions — as the primary deployment and orchestration mechanism, explicitly noting that Terraform or Kubernetes manifests are NOT used. The answer further states that pipeline definitions \"do not translate automatically to another provider's ML platform\" and that re-platforming \"would mean rebuilding the pipeline definitions, retraining orchestration and deployment automation from scratch.\"\n\nThe Large tier resolution criterion states: \"The answer names a provider-native IaC language (e.g. CloudFormation, ARM/Bicep, GCP Deployment Manager), a provider-native CI/CD service (e.g. CodePipeline, Azure DevOps Pipelines, Cloud Build), high-level programmatic IaC constructs … or multi-account deployment orchestration … as the primary deployment mechanism.\" Vertex AI Pipelines is a provider-native orchestration/ML CI/CD service; the use of gcloud with GCP-native infrastructure definitions (not Terraform/K8s) is equivalent to using a provider-native IaC/deployment approach. The answer explicitly contrasts this with portable alternatives (Terraform, Kubernetes), confirming no portable equivalent exists.\n\nMatching finding: WCQ008-L5 (provider-specific CI/CD pipeline definitions with no interchange standard) and WCQ008-L1 (proprietary IaC template languages require complete rewrite). The answer's description of Vertex AI Pipelines, Cloud Scheduler/Workflows, and GCP-native definitions aligns with both findings.\n\nNo product detail ambiguity: Vertex AI Pipelines is unambiguously a GCP-native service; the answer forces the Large tier. No unestablished detail could move the tier down, as the answer explicitly rules out portable alternatives."
+    },
+    {
+      "question_id": "WCQ009",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ010",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G001",
+      "answer": true,
+      "provider_answers": {
+        "gcp": "The platform's primary dataset is about 250 TB of clickstream event history and catalogue/product data in BigQuery in a single region, growing roughly 15-20 TB a month. BigQuery and Vertex AI query it continuously — hourly feature-engineering jobs and daily model retraining scan large slices of it — and there's a Dataplex and Data Catalog governance layer on top with several hundred governed tables, partitioning and access policies. Running the recommendation models away from this data would mean shifting warehouse-scale data across clouds every day and rebuilding that whole catalogue and governance layer."
+      },
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_G001-L2",
+      "supporting_evidence": "ANSWER QUOTE & CRITERION MET:\nThe answer states \"about 250 TB of clickstream event history and catalogue/product data in BigQuery in a single region, growing roughly 15-20 TB a month. BigQuery and Vertex AI query it continuously — hourly feature-engineering jobs and daily model retraining scan large slices of it — and there's a Dataplex and Data Catalog governance layer on top with several hundred governed tables, partitioning and access policies.\"\n\nThis meets the Large tier resolution criterion: \"The answer names the provider AND describes petabyte-scale data, or data warehouses/analytics platforms querying it continuously, or extensive catalog/governance configurations built on top of it. Any one of these signals Large.\"\n\nThe answer names GCP (BigQuery, Vertex AI, Dataplex, Data Catalog are all GCP services). It describes:\n1. An analytics/data warehouse platform (BigQuery + Vertex AI) querying the data continuously, with hourly feature-engineering and daily model retraining — matching \"data warehouses/analytics platforms querying it continuously.\"\n2. Extensive catalog/governance configurations: Dataplex and Data Catalog with \"several hundred governed tables, partitioning and access policies\" — matching \"extensive catalog/governance configurations built on top of it.\"\n\nEither signal alone is sufficient for Large. Both are present.\n\nRESOLUTION CRITERION (Large): \"data warehouses/analytics platforms querying it continuously, or extensive catalog/governance configurations built on top of it.\"\n\nFINDING: DPQ_G001-L2 — Analytics platforms require data co-location; cross-provider queries face degraded performance, feature limits, and added egress costs. Also relevant: DPQ_G001-L3 — Data catalogs, governance rules, and lineage metadata are non-portable, extending migration scope far beyond raw data transfer.\n\nPRODUCT RULE CHECK: BigQuery and Vertex AI are named GCP products. Their characteristics (continuous analytics access, co-location dependency) force the Large tier. No unestablished product detail could move the tier.\n\nORGANISATIONAL KNOWLEDGE: None used.\n\nCONCLUSION: Large tier is confirmed for GCP.",
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "severity_tier": "Large",
+          "is_sufficient": true,
+          "rationale": "Large: data warehouses/analytics platforms querying it continuously, or extensive catalog/governance configurations built on top of it — quote: \"about 250 TB of clickstream event history and catalogue/product data in BigQuery in a single region, growing roughly 15-20 TB a month. BigQuery and Vertex AI query it continuously — hourly feature-engineering jobs and daily model retraining scan large slices of it — and there's a Dataplex and Data Catalog governance layer on top with several hundred governed tables, partitioning and access policies.\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_G002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G003",
+      "answer": true,
+      "provider_answers": {
+        "gcp": "Recommendation features are produced and served through this provider's managed services: feature values are materialised in Vertex AI Feature Store, and several models are trained in-warehouse with BigQuery ML. Feature values export out as BigQuery tables and the models in standard formats, so the artefacts themselves aren't stuck, but the feature definitions, the in-warehouse training SQL and the serving wiring would all need re-engineering — about three months — to run on another platform."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer names a provider-specific service; AND (2) describes usage beyond the standard API surface (e.g. proprietary SQL extensions, provider-specific event routing rules, custom transformation logic); AND (3) the underlying data or business logic is portable. — quote: \"feature values are materialised in Vertex AI Feature Store, and several models are trained in-warehouse with BigQuery ML. Feature values export out as BigQuery tables and the models in standard formats, so the artefacts themselves aren't stuck, but the feature definitions, the in-warehouse training SQL and the serving wiring would all need re-engineering — about three months — to run on another platform.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G003-M1",
+      "supporting_evidence": "GCP entry: The response names two GCP-specific services — Vertex AI Feature Store and BigQuery ML — satisfying condition (1) of the Medium criterion (names a provider-specific service).\n\nCondition (2) — usage beyond standard API surface: The response describes \"feature definitions, the in-warehouse training SQL and the serving wiring\" built on BigQuery ML's proprietary in-warehouse SQL training capability (BigQuery ML's SQL-based model training is a GCP-proprietary extension not present in standard SQL), and feature store wiring specific to Vertex AI Feature Store. These are operational configurations and proprietary extensions beyond standard API use, requiring re-engineering (~3 months) to move. This meets condition (2).\n\nCondition (3) — underlying data/business logic is portable: The response explicitly states \"Feature values export out as BigQuery tables and the models in standard formats, so the artefacts themselves aren't stuck.\" This confirms portability of the underlying data and model artefacts, satisfying condition (3).\n\nLarge tier NOT met: The response explicitly states the artefacts are exportable (\"artefacts themselves aren't stuck\"), ruling out \"non-exportable artefacts locked to it\" required for Large. The re-engineering cost is integration/wiring, not rebuilding non-portable artefacts from scratch.\n\nSmall tier NOT met: The services named (Vertex AI Feature Store, BigQuery ML) are not open-source or standard-protocol services; they are GCP-proprietary managed services.\n\nClosest finding: DPQ_G003-M1 (Proprietary Analytics Query Engines with Provider-Specific Extensions) — BigQuery ML's in-warehouse SQL training is a proprietary extension of BigQuery; the logic is portable in principle but the SQL definitions and wiring are provider-specific.\n\nAll three Medium resolution criteria conditions are met. The answer is sufficient."
+    },
+    {
+      "question_id": "DPQ_G004",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G005",
+      "answer": true,
+      "provider_answers": {
+        "gcp": "On-site recommendations are served synchronously from an online serving store co-located with the Vertex AI model endpoints in the same region, on a p99 budget of about 50 ms end to end. Both the serving store and the endpoints are here today, so splitting them across providers would add cross-cloud round-trips that eat into that 50 ms. It's in the live request path, though there's a bit of room at 50 ms and you could claw some back with read replicas or edge caching."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer states a latency target in the 10–100ms range; AND (2) describes the integration pattern (API calls, event chains, database queries, quorum coordination); AND (3) the provider hosting the dependency is known: in a per-provider answer it IS the entry's provider (an AWS entry is about a dependency hosted on AWS). — quote: \"a p99 budget of about 50 ms end to end ... Both the serving store and the endpoints are here today, so splitting them across providers would add cross-cloud round-trips that eat into that 50 ms ... It's in the live request path\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G005-M9",
+      "supporting_evidence": "GCP entry — answer_quote: \"a p99 budget of about 50 ms end to end ... Both the serving store and the endpoints are here today, so splitting them across providers would add cross-cloud round-trips that eat into that 50 ms ... It's in the live request path\"\n\nCriterion met: Medium. The resolution criterion requires (1) a latency target in the 10–100ms range, (2) the integration pattern described, and (3) the provider hosting the dependency is known.\n\n(1) Latency target: \"a p99 budget of about 50 ms end to end\" — 50 ms is unambiguously within the 10–100 ms range. This is stated as a tail-latency budget, not a median.\n\n(2) Integration pattern: \"On-site recommendations are served synchronously from an online serving store co-located with the Vertex AI model endpoints\" — this describes a synchronous online ML inference serving pattern (online serving store + model endpoint), consistent with real-time ML inference pipeline (finding DPQ_G005-M9). The serving store and Vertex AI endpoints are the coupled components in the live request path.\n\n(3) Provider hosting the dependency: This is a per-provider answer for GCP. Per task rule 1.7, the provider hosting the dependency IS GCP. Both the serving store and the endpoints are stated to be on GCP today (\"Both the serving store and the endpoints are here today\").\n\nLarge tier ruled out: The latency budget is 50 ms, not sub-10 ms or microsecond-level. No sub-10 ms threshold is named.\n\nSmall tier ruled out: 50 ms is below 100 ms and the integration is synchronous and in the critical path (\"live request path\").\n\nRequired facts: All three are stated. The answer is sufficient.\n\nFinding used (general reference): DPQ_G005-M9 — Real-Time ML Inference Pipeline Components Must Share a Latency Envelope: online inference needs the feature store and model serving together inside a 10–100ms budget."
+    },
+    {
+      "question_id": "DPQ_G006",
+      "answer": true,
+      "provider_answers": {
+        "gcp": "Merchandising and category teams read the recommendation outputs and aggregated clickstream through Looker dashboards backed by scheduled BigQuery materialised views that refresh hourly, all here. If the platform moved, those dashboards and materialised views would have to be rebuilt on the target — standard work, but work.",
+        "azure": "Finance pulls a weekly aggregated extract, a few gigabytes, into Power BI on the corporate tenant for reporting. It's a scheduled file export consumed off-platform, so it's easy to repoint somewhere else."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer names the provider; AND (2) describes consumers using provider-managed services with standard patterns underneath — e.g. a stream with a dozen serverless consumers, event bus subscriptions routing to functions, materialised views refreshing for dashboards, a data catalogue whose governance can be recreated, a compliance evidence chain that can be rebuilt in parallel. — quote: \"Looker dashboards backed by scheduled BigQuery materialised views that refresh hourly ... If the platform moved, those dashboards and materialised views would have to be rebuilt on the target — standard work, but work.\""
+        },
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: ALL of: (1) the answer describes consumption volume or frequency and the access method (e.g. terabytes a month over a dedicated interconnect, a REST API serving external consumers, a nightly file export to a partner); AND (2) the coupling is economic or configuration-level, not architectural. — quote: \"Finance pulls a weekly aggregated extract, a few gigabytes, into Power BI on the corporate tenant for reporting. It's a scheduled file export consumed off-platform, so it's easy to repoint somewhere else.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G006-M5",
+      "supporting_evidence": "GCP entry: The response states \"Looker dashboards backed by scheduled BigQuery materialised views that refresh hourly ... If the platform moved, those dashboards and materialised views would have to be rebuilt on the target — standard work, but work.\" (1) The provider is identified as GCP through its provider field; Looker and BigQuery are GCP-native services. (2) Materialised views refreshing for dashboards is explicitly listed as an example of the Medium resolution criterion — provider-managed services with standard patterns underneath (DPQ_G006-M5: materialised views and pre-aggregation layers serving downstream reporting). The response also confirms the pattern is reproducible but requires rebuild effort (\"standard work, but work\"), consistent with Medium. This meets both conditions of the Medium criterion.\n\nAZURE entry: The response states \"Finance pulls a weekly aggregated extract, a few gigabytes, into Power BI on the corporate tenant for reporting. It's a scheduled file export consumed off-platform, so it's easy to repoint somewhere else.\" (1) Volume/frequency: \"a few gigabytes\" and \"weekly\" establish consumption volume and frequency. Access method: \"scheduled file export consumed off-platform\" is a standard portable access pattern. (2) Coupling is explicitly described as configuration-level, not architectural: \"it's easy to repoint somewhere else.\" This meets both conditions of the Small resolution criterion (DPQ_G006-S3: scheduled report delivery). Note: Power BI on the corporate tenant is consumed off-platform from AZURE's workload hosting perspective, and the response explicitly frames this as portable.\n\nNo required facts are listed after \"AND states:\" in the sufficiency criterion beyond what is embedded in the resolution criteria themselves. Both entries meet their respective tiers unambiguously. Highest tier across both entries is Medium (GCP)."
+    },
+    {
+      "question_id": "DPQ_D001",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D004",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D005",
+      "answer": true,
+      "provider_answers": {
+        "gcp": "This provider's data-to-AI stack — BigQuery, BigQuery ML and Vertex AI working as one vertical stack — is more tightly integrated than the competition for the real-time personalisation work, and the data science team built the recommendation platform around that integration and developer experience. The other platforms do have working warehousing and ML alternatives, they're just less joined-up, so switching would be feasible but mean meaningful re-engineering and model retuning."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer names the provider and a technology domain where it has a recognised lead or where the team has built expertise on it; AND (2) acknowledges that other providers have comparable (if less mature) offerings, so switching is feasible with effort, retuning or reduced capability. — quote: \"BigQuery, BigQuery ML and Vertex AI working as one vertical stack — is more tightly integrated than the competition for the real-time personalisation work ... The other platforms do have working warehousing and ML alternatives, they're just less joined-up, so switching would be feasible but mean meaningful re-engineering and model retuning.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_D005-M25",
+      "supporting_evidence": "GCP entry — answer_quote: \"BigQuery, BigQuery ML and Vertex AI working as one vertical stack — is more tightly integrated than the competition for the real-time personalisation work ... The other platforms do have working warehousing and ML alternatives, they're just less joined-up, so switching would be feasible but mean meaningful re-engineering and model retuning.\"\n\nCriterion_met: Medium. The resolution criterion requires (1) the provider is named and a technology domain where it has a recognised lead or where the team built expertise is identified, AND (2) an acknowledgement that other providers have comparable offerings making switching feasible with effort/retuning.\n\n(1) The provider is GCP (from the provider field, per rule 1.6/1.7). The response names BigQuery, BigQuery ML and Vertex AI as \"one vertical stack\" that is \"more tightly integrated than the competition\" for \"real-time personalisation work,\" and states the data science team \"built the recommendation platform around that integration and developer experience.\" This unambiguously identifies a technology domain (data-to-AI/ML stack) where GCP has a recognised lead and the team has built expertise.\n\n(2) \"The other platforms do have working warehousing and ML alternatives, they're just less joined-up, so switching would be feasible but mean meaningful re-engineering and model retuning.\" This unambiguously acknowledges competing providers have comparable but less mature offerings and that switching is feasible with effort and retuning.\n\nNo wording suggests the capability is unavailable elsewhere (which would be Large), and no wording suggests all providers are at equivalent maturity (which would be Small). The response resolves exactly the Medium tier.\n\nRequired facts both stated:\n- Provider + technology domain with recognised lead/team expertise: stated (BigQuery/BigQuery ML/Vertex AI stack, team built recommendation platform on it).\n- Other providers have comparable offerings, switching feasible with effort: stated (\"other platforms do have working ... alternatives ... switching would be feasible but mean meaningful re-engineering and model retuning\").\n\nClosest finding: DPQ_D005-M25 (Data Warehouse SQL Dialects Require Query-Level Rewriting) is adjacent, but DPQ_D005-M16 (Reference Architectures Create Knowledge Gravity) also partially matches the team design/expertise angle. Best match: DPQ_D005-M25 for the warehouse+ML stack rewrite aspect."
+    },
+    {
+      "question_id": "DPQ_D006",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D007",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D008",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D009",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D010",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D011",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D012",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C001",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C004",
+      "answer": true,
+      "provider_answers": {
+        "azure": "The retailer's corporate Enterprise Agreement carries negotiated discounts and savings-plan-style rates here that would apply automatically to the personalisation workload if it ran on the corporate cloud. They're usage-based discounts sitting on the EA, not a commitment tied to this workload, but they do improve the economics here, so a straight cost comparison with the provider the platform runs on today isn't like-for-like.",
+        "gcp": "Here the only discount-programme benefit is the automatic sustained-use discount — it applies to eligible usage with no sign-up, commitment or contract. (The data platform's committed-use spend commitment is a separate commercial commitment, not a discount programme.)"
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: the cost case depends on automatic usage-based discounts that another provider gives only through commitments — OR commitments with some flexibility (convertible, resaleable, or <12 months remaining) — quote: \"retailer's corporate Enterprise Agreement carries negotiated discounts and savings-plan-style rates here that would apply automatically to the personalisation workload if it ran on the corporate cloud. They're usage-based discounts sitting on the EA, not a commitment tied to this workload\""
+        },
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: discounts with no contractual obligation (pay-as-you-go, automatic usage-based discounts, spot/preemptible pricing) — quote: \"the only discount-programme benefit is the automatic sustained-use discount — it applies to eligible usage with no sign-up, commitment or contract\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_C004-M4",
+      "supporting_evidence": "AZURE entry — answer_quote: \"retailer's corporate Enterprise Agreement carries negotiated discounts and savings-plan-style rates here that would apply automatically to the personalisation workload if it ran on the corporate cloud. They're usage-based discounts sitting on the EA, not a commitment tied to this workload, but they do improve the economics here, so a straight cost comparison with the provider the platform runs on today isn't like-for-like.\"\n\nThis meets the Medium resolution criterion sub-clause (2): \"the cost case depends on automatic usage-based discounts that another provider gives only through commitments.\" The response explicitly states the EA discounts are usage-based (not a commitment tied to this workload) and that a cross-provider cost comparison is not like-for-like — meaning the discount mechanism is structurally asymmetric and distorts comparisons with GCP. This is exactly the Medium condition of asymmetric discount mechanisms. The required fact (one of the four Medium conditions) is met: the response states the discount structure makes a straight cost comparison non-like-for-like, satisfying sub-clause (2). Closest finding: DPQ_C004-M4 (automatic usage-based discounts on one provider may distort cost comparisons).\n\nGCP entry — answer_quote: \"the only discount-programme benefit is the automatic sustained-use discount — it applies to eligible usage with no sign-up, commitment or contract.\"\n\nThis meets the Small resolution criterion sub-clause (1): \"discounts with no contractual obligation (pay-as-you-go, automatic usage-based discounts).\" The response explicitly names \"automatic sustained-use discount\" and confirms \"no sign-up, commitment or contract,\" which is unambiguously a discount with no contractual obligation. The response also explicitly excludes the data platform's committed-use spend from being a discount programme for this workload. Required fact (one of the three Small conditions) is met. Closest finding: DPQ_C004-M4 (sustained-use discounts) and DPQ_C004-S2 by analogy.\n\nOverall: Azure resolves Medium, GCP resolves Small. Highest tier is Medium."
+    },
+    {
+      "question_id": "DPQ_C005",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C006",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C007",
+      "answer": true,
+      "provider_answers": {
+        "azure": "Corporate holds a consumption commitment with this provider as part of its corporate licensing relationship; the current annual tranche of roughly $2M has about 10 months remaining and is tracking a little behind plan, so placing personalisation on the corporate cloud would help draw it down. The remaining obligation is moderate and this workload would be only a modest share of it, so the commitment is a real but not decisive pull.",
+        "gcp": "The data platform runs under a committed-use/consumption commitment of about $3M over three years with roughly 11 months left on the current term, tracking on plan, and this workload is a meaningful share of that committed spend. Convertible commitments give some flexibility, so this is a moderate pull toward keeping the workload where it is."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names the provider AND ANY ONE of: (1) a shorter remaining term (6–12 months); (2) a moderate dollar value; (3) exchange, refund or resale options available for some or all of the committed capacity. — quote: \"Corporate holds a consumption commitment with this provider ... the current annual tranche of roughly $2M has about 10 months remaining ... tracking a little behind plan ... The remaining obligation is moderate and this workload would be only a modest share of it\""
+        },
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names the provider AND ANY ONE of: (1) a shorter remaining term (6–12 months); (2) a moderate dollar value; (3) exchange, refund or resale options available for some or all of the committed capacity. — quote: \"The data platform runs under a committed-use/consumption commitment of about $3M over three years with roughly 11 months left on the current term ... Convertible commitments give some flexibility\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_C007-M1",
+      "supporting_evidence": "AZURE entry: answer_quote = \"Corporate holds a consumption commitment with this provider ... the current annual tranche of roughly $2M has about 10 months remaining ... tracking a little behind plan ... The remaining obligation is moderate and this workload would be only a modest share of it\". This meets Medium criterion (1) a shorter remaining term (6–12 months) — \"about 10 months remaining\" is unambiguously within 6–12 months — AND (2) a moderate dollar value — \"$2M\" annual tranche is explicitly called moderate. The provider is Azure (from the provider field; rule 1.7/1.8). No Large-tier irrevocability indicator is stated (no mention of non-cancellable, non-convertible, or shortfall penalties). No Small-tier indicator (10 months is not under 6 months). Medium is the unambiguous tier. Required fact \"names the provider\" is satisfied via the provider field (Azure). Finding DPQ_C007-M4 (no cross-provider portability) is relevant by analogy; also DPQ_C007-M1 (flexibility mechanisms) fits the consumption commitment context.\n\nGCP entry: answer_quote = \"The data platform runs under a committed-use/consumption commitment of about $3M over three years with roughly 11 months left on the current term ... Convertible commitments give some flexibility\". This meets Medium criterion (1) shorter remaining term (6–12 months) — \"roughly 11 months left\" is within 6–12 months — AND (3) exchange/flexibility — \"Convertible commitments give some flexibility\" explicitly states flexibility/exchange options. The provider is GCP (from the provider field). \"$3M over three years\" is a moderate/larger value but the response explicitly highlights flexibility (convertible) which offsets, keeping it Medium rather than Large. No irrevocability stated (convertible is explicitly named, contradicting irrevocable). No Small-tier indicator (11 months is not under 6). Medium is the unambiguous tier. Required fact \"names the provider\" satisfied via provider field (GCP). Finding DPQ_C007-M1 (flexibility mechanisms) directly matches."
+    },
+    {
+      "question_id": "DPQ_C008",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O001",
+      "answer": true,
+      "provider_answers": {
+        "gcp": "The data science and ML platform team is about 10 to 12 engineers with Professional Data Engineer and ML Engineer certs on this provider, running the platform day to day on Vertex AI and BigQuery native tooling. The skills are provider-specific but the underlying data/ML engineering carries over, so moving to another ML platform would be weeks to a few months of retraining, and the knowledge is spread across the team rather than sitting with one or two people.",
+        "azure": "Corporate IT runs a larger platform team certified on this provider, around 25 staff, operating the corporate estate — Entra ID, the corporate landing zone, M365 — on native tooling. They could take the personalisation workload on with a ramp-up, but they don't yet have hands-on ML-platform operations experience; their footing is the certs and tooling here rather than running ML in production."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names a provider AND ANY ONE of: (1) certification investment; (2) use of provider-native operational tooling; (3) a hiring pipeline oriented to one provider — AND no deep production troubleshooting dependency or key-person concentration. — quote: \"Professional Data Engineer and ML Engineer certs on this provider, running the platform day to day on Vertex AI and BigQuery native tooling ... the knowledge is spread across the team rather than sitting with one or two people\""
+        },
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names a provider AND ANY ONE of: (1) certification investment; (2) use of provider-native operational tooling; (3) a hiring pipeline oriented to one provider — AND no deep production troubleshooting dependency or key-person concentration. — quote: \"Corporate IT runs a larger platform team certified on this provider, around 25 staff, operating the corporate estate — Entra ID, the corporate landing zone, M365 — on native tooling\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_O001-M1",
+      "supporting_evidence": "GCP entry: The response states \"Professional Data Engineer and ML Engineer certs on this provider, running the platform day to day on Vertex AI and BigQuery native tooling ... the knowledge is spread across the team rather than sitting with one or two people.\" This meets the Medium resolution criterion: certification investment (Professional Data Engineer and ML Engineer certs) AND use of provider-native operational tooling (Vertex AI and BigQuery native tooling). The response also explicitly rules out key-person concentration (\"knowledge is spread across the team rather than sitting with one or two people\"), satisfying the \"AND no deep production troubleshooting dependency or key-person concentration\" condition. The retraining estimate of \"weeks to a few months\" aligns with Medium. No Large indicator (multi-year production ops, incident-response embedding, or key-person risk) is stated. Finding DPQ_O001-M1 and DPQ_O001-M3 are relevant (provider-specific certs and native tooling).\n\nAZURE entry: The response states \"Corporate IT runs a larger platform team certified on this provider, around 25 staff, operating the corporate estate — Entra ID, the corporate landing zone, M365 — on native tooling.\" This meets the Medium resolution criterion: certification investment (\"certified on this provider\") AND use of provider-native operational tooling (\"native tooling\"). The response explicitly notes \"they don't yet have hands-on ML-platform operations experience,\" indicating no deep production troubleshooting dependency for the ML workload, and no key-person concentration is stated. The team is large (25 staff), further ruling out key-person risk. No Large indicator is present. Finding DPQ_O001-M1 and DPQ_O001-M3 are relevant.\n\nBoth providers resolve at Medium. The Severity Test has no \"AND states:\" required facts beyond the resolution criterion itself. Answer is sufficient at Medium."
+    },
+    {
+      "question_id": "DPQ_O002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O004",
+      "answer": true,
+      "provider_answers": {
+        "azure": "Corporate identity and data governance run on this provider's stack — Entra ID for identity and conditional access, Microsoft Purview for data classification and governance, and Defender for Cloud as the managed security baseline — and the retailer's compliance mappings are built against those managed services. Bringing the personalisation workload under that same governance would mean mapping and reconfiguring those baselines to cover it."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ANY ONE of: (1) adoption of the provider's managed security baseline; (2) built-in regulatory compliance packs or framework mappings; (3) compliance event routing — capabilities that exist on other providers but require mapping, gap analysis and reconfiguration. — quote: \"Entra ID for identity and conditional access, Microsoft Purview for data classification and governance, and Defender for Cloud as the managed security baseline — and the retailer's compliance mappings are built against those managed services. Bringing the personalisation workload under that same governance would mean mapping and reconfiguring those baselines to cover it.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_O004-M1",
+      "supporting_evidence": "AZURE entry:\nAnswer quote: \"Entra ID for identity and conditional access, Microsoft Purview for data classification and governance, and Defender for Cloud as the managed security baseline — and the retailer's compliance mappings are built against those managed services. Bringing the personalisation workload under that same governance would mean mapping and reconfiguring those baselines to cover it.\"\n\nThis meets the Medium resolution criterion on two counts:\n(1) \"Defender for Cloud as the managed security baseline\" = adoption of the provider's managed security baseline (Medium criterion 1). Defender for Cloud is Azure's curated managed security baseline product — this is true in every use of that named service. No other reasonable reading exists.\n(2) \"the retailer's compliance mappings are built against those managed services\" = built-in regulatory compliance packs or framework mappings (Medium criterion 2). The mappings are tied to the provider's managed services stack.\nThe response also explicitly states that extending this governance \"would mean mapping and reconfiguring those baselines to cover it,\" confirming the re-implementation cost characteristic of Medium.\n\nThe provider is Azure (from the provider field); the response names Azure-specific products (Entra ID, Microsoft Purview, Defender for Cloud), consistent with the Azure entry.\n\nNo Large-tier signals are present: no custom-written policy rules, no automated remediation runbooks, no governance-as-code landing zone, no compliance evidence archives in provider-native formats are mentioned.\nNo Small-tier signals: no cross-provider policy engines (OPA, Cloud Custodian, etc.) mentioned.\n\nThe Severity Test sufficiency criterion lists no additional required facts beyond meeting one tier's resolution criterion.\n\nClosest matching finding: DPQ_O004-M1 (Provider-specific security baselines require re-implementation on the target provider) — aligns with Defender for Cloud as the managed security baseline needing re-implementation. DPQ_O004-M2 also applies (compliance framework mappings built against provider-managed services).\n\nSource: Severity Test (Medium criterion); Finding DPQ_O004-M1; Finding DPQ_O004-M2."
+    },
+    {
+      "question_id": "DPQ_O005",
+      "answer": false
+    }
+  ],
+  "question_completion": {
+    "WCQ001": "validated",
+    "WCQ002": "validated",
+    "WCQ003": "validated",
+    "WCQ004": "validated",
+    "WCQ005": "validated",
+    "WCQ006": "validated",
+    "WCQ007": "validated",
+    "WCQ008": "validated",
+    "WCQ009": "validated",
+    "WCQ010": "validated",
+    "DPQ_G001": "validated",
+    "DPQ_G002": "validated",
+    "DPQ_G003": "validated",
+    "DPQ_G004": "validated",
+    "DPQ_G005": "validated",
+    "DPQ_G006": "validated",
+    "DPQ_D001": "validated",
+    "DPQ_D002": "validated",
+    "DPQ_D003": "validated",
+    "DPQ_D004": "validated",
+    "DPQ_D005": "validated",
+    "DPQ_D006": "validated",
+    "DPQ_D007": "validated",
+    "DPQ_D008": "validated",
+    "DPQ_D009": "validated",
+    "DPQ_D010": "validated",
+    "DPQ_D011": "validated",
+    "DPQ_D012": "validated",
+    "DPQ_C001": "validated",
+    "DPQ_C002": "validated",
+    "DPQ_C003": "validated",
+    "DPQ_C004": "validated",
+    "DPQ_C005": "validated",
+    "DPQ_C006": "validated",
+    "DPQ_C007": "validated",
+    "DPQ_C008": "validated",
+    "DPQ_O001": "validated",
+    "DPQ_O002": "validated",
+    "DPQ_O003": "validated",
+    "DPQ_O004": "validated",
+    "DPQ_O005": "validated"
+  },
+  "driver_priorities": {
+    "DRV001": 5,
+    "DRV002": 3,
+    "DRV003": 2,
+    "DRV004": 2,
+    "DRV005": 2
+  }
+}

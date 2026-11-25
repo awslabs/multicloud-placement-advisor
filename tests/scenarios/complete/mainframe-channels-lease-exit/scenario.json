@@ -1,0 +1,392 @@
+{
+  "workload_context": {
+    "name": "Banking channel API layer in front of a mainframe core, data-centre lease exit",
+    "description": "A bank's mobile and online banking API layer sits in front of a mainframe system of record and calls it synchronously for balances, eligibility and payments. The data-centre lease ends in 24 months, but the mainframe core moves to an adjacent colocation site and stays on-premises. The scenario evaluates where the channel API tier should run, comparing AWS (the bank's approved cloud for digital channels) against GCP (offering migration credits), while the latency-pinned, system-of-record dependency holds the channels next to the core.",
+    "current_provider": "on-premises",
+    "target_platforms": [
+      "aws",
+      "gcp"
+    ],
+    "provider_labels": {
+      "aws": "AWS",
+      "gcp": "GCP",
+      "on-premises": "On-Premises"
+    },
+    "operating_model": "primary_secondary"
+  },
+  "question_responses": [
+    {
+      "question_id": "WCQ001",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ002",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ003",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ004",
+      "answer": true,
+      "workload_answer": "The channel services integrate with the mainframe core through direct point-to-point IBM MQ queues and CICS transaction gateway calls, with queue names, transaction codes and endpoints hard-coded into each service and no abstraction, adapter or message-broker facade in between. Dozens of channel-to-core interfaces each bind directly to a specific queue manager and transaction, so every integration point is an independent coupling to the on-premises messaging topology. This reduces portability because moving the channels to a cloud provider cannot be a simple re-point: each call site assumes the current queue manager, addressing and transaction semantics. Removing the blocker means introducing an integration or adapter tier in front of the core and re-expressing every interface through it, roughly a multi-month effort across the interface estate before any channel service could run elsewhere.",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "WCQ004-M1",
+      "supporting_evidence": "1. The answer states: \"direct point-to-point IBM MQ queues and CICS transaction gateway calls, with queue names, transaction codes and endpoints hard-coded into each service and no abstraction, adapter or message-broker facade in between. Dozens of channel-to-core interfaces each bind directly to a specific queue manager and transaction.\" This describes provider-specific messaging (IBM MQ) and transaction gateway (CICS) used as the integration backbone, with no abstraction layer, and coupling at the call-site level — matching the Medium tier.\n\n2. The Medium resolution criterion states: \"The answer identifies provider-specific messaging, discovery, or SDK integration patterns BUT the underlying capability exists on target providers — e.g. uses provider queues with fan-out/FIFO but business logic is in application code, services call provider SDKs directly without an adapter layer, or a gateway route performs only static request/response remapping.\" IBM MQ queues and CICS transaction calls are provider/platform-specific messaging/transactional integration mechanisms; AWS (SQS, MQ, API Gateway) and GCP (Pub/Sub, Cloud Tasks) provide functional equivalents, but with different semantics and APIs. Business logic is in the application code/services, not embedded in the integration infrastructure itself.\n\n3. Finding WCQ004-M1 is directly analogous: \"When message queues serve as the integration backbone between services, the FIFO ordering model, dead-letter semantics, and filtering syntax all differ materially across providers despite each having a functional equivalent.\" IBM MQ is the on-premises equivalent — functional equivalents exist on AWS and GCP, but re-pointing is non-trivial. Finding WCQ004-M2 (synchronous call chains without abstraction) is also analogous given the CICS transaction gateway direct calls.\n\n4. No organisational knowledge was required beyond what the answer states.\n\n5. The answer does not describe business logic embedded in the integration infrastructure (which would push toward Large), nor does it describe only endpoint/config-level coupling (which would be Small). The coupling is at the messaging-topology and transaction-semantic level, with no abstraction layer — a clear Medium."
+    },
+    {
+      "question_id": "WCQ005",
+      "answer": true,
+      "workload_answer": "The channel tier relies on hard-coded IP addresses and on-premises DNS and Active Directory names to reach the mainframe, the MQ tier and the middleware, together with fixed routing and non-portable firewall rules pinned to the data-centre and colocation network. These networking assumptions are woven through configuration and application code rather than resolved through a portable service-discovery layer. The constructs involved — DNS resolution, firewall rules, routing tables and IP addressing — are not unique to any one provider; conceptually equivalent constructs exist wherever the workload might run, but each would need to be rebuilt from scratch to match the new network topology rather than simply translated. Portability is reduced because the network design assumes the on-premises topology end to end, so a move would break name resolution, routing and firewall policy rather than just relocating compute. Removing the blocker requires re-addressing the services, rebuilding DNS resolution and firewall rules for a cloud network, and replacing hard-coded addresses with discovery, a moderate-to-high effort tied to the colocation cutover.",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "WCQ005-M9",
+      "supporting_evidence": "The response describes: hard-coded IP addresses, on-premises DNS and Active Directory names (pointing to mainframe, MQ tier, middleware), fixed routing, and non-portable firewall rules all pinned to the data-centre and colocation network topology. This is networking that relies on specific configuration baked into the on-premises topology — not industry-standard open protocols alone, and not unique-to-one-provider cloud constructs.\n\nCRITERION MET — Medium:\n(1) Provider-specific configuration/defaults: The answer describes networking assumptions that are \"woven through configuration and application code\" — hard-coded IPs, DNS names tied to on-premises AD, fixed firewall rules tied to the colocation network. These are topology-specific configurations that must be rebuilt, not simply translated. This satisfies the \"relies on provider-specific configuration\" condition in the context of the current ON-PREMISES provider.\n(2) Does not depend on capabilities unique to one provider: The response explicitly states \"The constructs involved — DNS resolution, firewall rules, routing tables and IP addressing — are not unique to any one provider; conceptually equivalent constructs exist wherever the workload might run.\" This directly satisfies condition (2).\n\nThe response also notes \"each would need to be rebuilt from scratch to match the new network topology rather than simply translated\" — consistent with Medium (conceptually similar constructs exist but require rebuild, not just cosmetic translation as in Small).\n\nNo Large-tier construct is identified: no proprietary provider-unique topologies (global VPC, anycast LB, transit hub segmentation policy, dedicated interconnect at provider facilities, etc.) are named.\n\nREQUIRED FACTS: The sufficiency criterion for Medium requires (1) and (2) above — both are satisfied by explicit response text.\n\nKnowledge source (Severity Test — general reference): Medium tier matches \"provider-specific configuration that can be rebuilt on another provider using conceptually similar constructs.\"\nFinding WCQ005-M9 (private DNS zone and resolver architectures are provider-specific) is relevant by analogy — the on-premises DNS/AD resolution assumptions must be rebuilt for cloud DNS."
+    },
+    {
+      "question_id": "WCQ006",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ007",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ008",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ009",
+      "answer": true,
+      "workload_answer": "The channel-to-core integration runs on vendor-supplied middleware — a proprietary transaction-gateway and message-broker connector runtime plus packaged COBOL adapter components — and the bank holds a support contract only, with no source code. The vendor certifies the middleware for the current on-premises and colocation stack and controls where it is allowed to run; the bank cannot read or modify the binaries, so it cannot make them run on a cloud runtime or stand behind their behaviour there. The only ways forward are the vendor shipping a cloud-supported build or the bank replacing the middleware outright.",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ009-L1",
+      "supporting_evidence": "The answer states: \"The vendor certifies the middleware for the current on-premises and colocation stack and controls where it is allowed to run; the bank cannot read or modify the binaries, so it cannot make them run on a cloud runtime or stand behind their behaviour there. The only ways forward are the vendor shipping a cloud-supported build or the bank replacing the middleware outright.\"\n\nThis directly meets the Large tier resolution criterion: \"The answer names specific closed-source software/platforms AND states that the vendor does not support, certify, or offer the component on other providers — or that compiled artifacts or proprietary data cannot be extracted or rebuilt.\"\n\nSpecific closed-source components are named: a proprietary transaction-gateway, message-broker connector runtime, and packaged COBOL adapter components — collectively described as vendor-supplied middleware. The vendor's certification is explicitly limited to on-premises and colocation stacks; the vendor controls where the middleware is allowed to run, and the bank cannot make the binaries operate on a cloud runtime. The only resolution paths identified are vendor action (shipping a cloud-supported build) or full replacement — confirming no current supported path exists to cloud providers (AWS or GCP).\n\nClosest matching finding: WCQ009-L1 (enterprise software vendor has not certified its products on competing cloud platforms) and WCQ009-L3 (COTS software with provider-specific instance-level certification requirements) are both analogous — vendor certification is restricted to the current stack, explicitly excluding cloud runtimes.\n\nNo product rule gap: the components are identified (transaction-gateway, message-broker connector, COBOL adapters), and their key characteristic (vendor-controlled certification scope excluding cloud) is stated. No unestablished product detail could move the tier — the answer forces Large."
+    },
+    {
+      "question_id": "WCQ010",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G001",
+      "answer": true,
+      "provider_answers": {
+        "on-premises": "The mainframe core holds the authoritative account master, balances and transaction history in Db2 and VSAM — about 380 TB and growing — and it is the single source of truth for every channel. Every mobile and online banking request reads or writes it synchronously, 35 to 45 million balance, statement and payment operations a day at peak, so the channels need continuous access to it. The risk, fraud and regulatory-reporting warehouse also queries the core all day through change-data feeds, and the data governance that regulatory reporting relies on — the data catalogue, lineage, data classification, retention rules and data-quality controls — all sits directly on the Db2 catalogue on the mainframe. The data stays on the mainframe when it relocates to the colo, with no cloud-hosted copy, so running the channels off-box would send every request back across to it."
+      },
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_G001-L3",
+      "supporting_evidence": "The answer states \"about 380 TB and growing ... 35 to 45 million balance, statement and payment operations a day at peak, so the channels need continuous access to it ... the data catalogue, lineage, data classification, retention rules and data-quality controls — all sits directly on the Db2 catalogue on the mainframe.\" This satisfies the Large tier resolution criterion: \"The answer names the provider AND describes petabyte-scale data, or data warehouses/analytics platforms querying it continuously, or extensive catalog/governance configurations built on top of it. Any one of these signals Large.\"\n\nTwo independent Large signals are present:\n1. Continuous high-frequency access: 35–45 million synchronous operations per day plus continuous change-data feeds from the risk/fraud/regulatory warehouse constitute data warehouses/analytics platforms querying the data continuously.\n2. Deep governance dependencies: the data catalogue, lineage, data classification, retention rules, and data-quality controls all reside directly on the Db2 catalogue on the mainframe — this is exactly \"extensive catalog/governance configurations built on top of it.\"\n\nThe provider is named (mainframe/on-premises with Db2 and VSAM). The data volume (380 TB) is itself in the hundreds-of-TB range (which alone would be Medium), but the continuous-access pattern and deep governance stack push it firmly to Large.\n\nFinding DPQ_G001-L2 applies: analytics/risk/fraud platforms require data co-location; cross-provider queries face degraded performance and egress costs. Finding DPQ_G001-L3 also applies: the accumulated catalogue, lineage and governance metadata are non-portable, extending migration scope beyond raw data.\n\nNo product detail is ambiguous in a tier-moving way; both signals independently force Large. PRODUCT RULE passed — the provider and platform characteristics are stated in the answer.",
+      "provider_tiers": [
+        {
+          "provider": "on-premises",
+          "severity_tier": "Large",
+          "is_sufficient": true,
+          "rationale": "Large: data warehouses/analytics platforms querying it continuously, or extensive catalog/governance configurations built on top of it — quote: \"about 380 TB and growing ... 35 to 45 million balance, statement and payment operations a day at peak, so the channels need continuous access to it ... the data catalogue, lineage, data classification, retention rules and data-quality controls — all sits directly on the Db2 catalogue on the mainframe\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_G002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G004",
+      "answer": true,
+      "provider_answers": {
+        "on-premises": "The channel layer exchanges non-real-time work with the mainframe core (statement requests, standing-order updates, queued payment instructions) through an IBM MQ queue-manager tier and a CICS transaction gateway hosted on-premises next to the core. The business logic and message contracts are decoupled and owned by the application, but the routing and delivery layer (queue managers, channel and transmission queue definitions, mainframe-side adapters) is infrastructure that only exists on-premises. Moving the channels to a cloud would mean bridging and rebuilding this intermediary layer across the boundary, which is significant adaptation rather than a configuration change, but it does not require re-architecting the data layer or identity plane."
+      },
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G004-M1",
+      "supporting_evidence": "The answer states: \"the routing and delivery layer (queue managers, channel and transmission queue definitions, mainframe-side adapters) is infrastructure that only exists on-premises. Moving the channels to a cloud would mean bridging and rebuilding this intermediary layer across the boundary, which is significant adaptation rather than a configuration change, but it does not require re-architecting the data layer or identity plane.\"\n\nThis directly satisfies the Medium resolution criterion: \"The answer describes inter-workload communication through a provider-managed intermediary (event bus, service mesh, managed ETL pipeline) where the business logic is decoupled but the routing/delivery infrastructure is provider-specific, and identifies the provider.\"\n\nThe answer explicitly states that business logic and message contracts are decoupled and owned by the application, while the routing/delivery infrastructure (IBM MQ queue managers, CICS transaction gateway, channel/transmission queue definitions, mainframe-side adapters) exists only on-premises. The provider is identified as on-premises. Moving to cloud would require \"bridging and rebuilding this intermediary layer,\" constituting \"significant adaptation rather than a configuration change\" — precisely the Medium description. Crucially, the answer also rules out Large by stating it \"does not require re-architecting the data layer or identity plane,\" and rules out Small by stating it is \"significant adaptation rather than a configuration change.\"\n\nThe IBM MQ queue-manager tier and CICS transaction gateway function analogously to a provider-specific messaging/intermediary layer (cf. DPQ_G004-M1 on event bus coupling binding producers and consumers, where routing rules must be rebuilt). The infrastructure is not portable and requires rebuilding across the boundary, but the business logic/data layer is portable.\n\nNo product detail ambiguity affects the tier: the answer forces Medium through its own characterisation of the adaptation required and the nature of the coupling.",
+      "provider_tiers": [
+        {
+          "provider": "on-premises",
+          "severity_tier": "Medium",
+          "is_sufficient": true,
+          "rationale": "Medium: inter-workload communication through a provider-managed intermediary where the business logic is decoupled but the routing/delivery infrastructure is provider-specific, and identifies the provider — quote: \"the routing and delivery layer (queue managers, channel and transmission queue definitions, mainframe-side adapters) is infrastructure that only exists on-premises. Moving the channels to a cloud would mean bridging and rebuilding this intermediary layer across the boundary, which is significant adaptation rather than a configuration change, but it does not require re-architecting the data layer or identity plane.\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_G005",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G006",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D001",
+      "answer": true,
+      "provider_answers": {
+        "aws": "The digital channels must meet the financial regulator's outsourcing and operational-resilience requirements under the EBA Guidelines on Outsourcing Arrangements (EBA/GL/2019/02) and PRA SS2/21. Those requirements are provider-neutral and do not name any provider, but today the channel services are certified within this provider's financial-services compliance scope — specifically the SOC 2 Type II and ISO 27001 certification frameworks, where the in-scope services, the provider's Artifact attestations, and the control mappings and outsourcing register entries the bank has filed with the supervisor are all built on this provider's specific services and their certified scope. Moving to another cloud would require re-verifying that the equivalent services fall within the target provider's SOC 2 and ISO 27001 scope and rebuilding the control mappings and filed evidence chain on the new provider. The requirement is met on the current certified implementation here; no law forces this provider."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer names the regulatory framework (e.g., BSI C5, HDS, IRAP PROTECTED, K-ISMS-P); AND (2) states that the in-scope services or compliance evidence the workload relies on are THIS provider's and would need re-verification or rebuilding to move. — quote: \"the channel services are certified within this provider's financial-services compliance scope — specifically the SOC 2 Type II and ISO 27001 certification frameworks, where the in-scope services, the provider's Artifact attestations, and the control mappings and outsourcing register entries the bank has filed with the supervisor are all built on this provider's specific services and their certified scope. Moving to another cloud would require re-verifying that the equivalent services fall within the target provider's SOC 2 and ISO 27001 scope and rebuilding the control mappings and filed evidence chain on the new provider\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_D001-M4",
+      "supporting_evidence": "Entry: AWS\n\nanswer_quote: \"the channel services are certified within this provider's financial-services compliance scope — specifically the SOC 2 Type II and ISO 27001 certification frameworks, where the in-scope services, the provider's Artifact attestations, and the control mappings and outsourcing register entries the bank has filed with the supervisor are all built on this provider's specific services and their certified scope. Moving to another cloud would require re-verifying that the equivalent services fall within the target provider's SOC 2 and ISO 27001 scope and rebuilding the control mappings and filed evidence chain on the new provider\"\n\nCriterion_met assessment (Medium):\n(1) The response names the regulatory frameworks: \"SOC 2 Type II and ISO 27001 certification frameworks\" — these are specific, named frameworks satisfying condition (1).\n(2) The response states the in-scope services and compliance evidence (Artifact attestations, control mappings, outsourcing register entries filed with the supervisor) are built on THIS provider's specific services and their certified scope, and that moving would require \"re-verifying\" and \"rebuilding the control mappings and filed evidence chain on the new provider\" — satisfying condition (2).\n\nNo external law forces this provider: \"no law forces this provider\" is explicitly stated, ruling out Large.\n\nThe response explicitly states these requirements do not force a specific provider by law — ruling out Large. The frameworks (SOC 2, ISO 27001) are broadly available but the in-scope services and evidence chain are specific to this provider's implementation, requiring re-verification/rebuild to move — this is precisely the Medium scenario.\n\nRequired fact — Source of the requirement: The response states \"today the channel services are certified within this provider's financial-services compliance scope\" (current certified implementation) and references EBA/GL/2019/02 and PRA SS2/21 as the regulatory backdrop, with \"no law forces this provider\" clarifying it is the current certified implementation rather than a legal mandate. This satisfies the source-of-requirement fact.\n\nClosest finding: DPQ_D001-M4 (Compliance evidence non-portability requiring evidence rebuild on migration) — the response describes exactly this scenario: provider-specific attestations (AWS Artifact) and filed evidence chains that must be rebuilt on migration.\n\nSource labels: Severity Test (Medium criterion); Finding DPQ_D001-M4."
+    },
+    {
+      "question_id": "DPQ_D002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D004",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D005",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D006",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D007",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D008",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D009",
+      "answer": true,
+      "provider_answers": {
+        "on-premises": "The channel layer's security controls and audit evidence (the SOC 2 Type II report and the evidence reviewed by the regulator each year) are scoped to the on-premises data centre and its physical and network controls. Running the channels on a cloud provider means re-scoping the controls, collecting new evidence over a full audit period and re-presenting it to the regulator, roughly six to nine months of compliance work."
+      },
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_D009-M5",
+      "supporting_evidence": "Provider: on-premises.\n\nAnswer quote: \"the SOC 2 Type II report and the evidence reviewed by the regulator each year) are scoped to the on-premises data centre and its physical and network controls ... re-scoping the controls, collecting new evidence over a full audit period and re-presenting it to the regulator, roughly six to nine months of compliance work.\"\n\nTier criterion assessed — Medium: The answer names THIS provider (on-premises data centre) AND identifies a compliance capability the workload relies on that is this provider's specific implementation — namely the SOC 2 Type II audit scope tied to the on-premises physical and network controls, plus the evidence chain reviewed annually by the regulator. These are scoped to this provider and must be re-scoped, rebuilt and re-presented to the regulator on migration, which the response quantifies as six to nine months of compliance work. This indicates significant adaptation/rebuilding is required, not mere reconfiguration.\n\nWhy not Large: The response describes re-scoping and evidence regeneration work (months), but does not indicate full re-accreditation from scratch or a classified/provider-locked certification that cannot be replicated at all. SOC 2 Type II is a broadly-available framework; the binding is to the current scope and evidence chain rather than to a provider-exclusive certification. This aligns with Medium, not Large.\n\nWhy not Small: The response explicitly identifies controls and evidence scoped to THIS provider's data centre and a formal regulator review cycle — not merely operational differences in report portals or scan cadence.\n\nRequired fact — What anchors it to this provider: The response states the SOC 2 Type II report and regulator-reviewed evidence are scoped to the on-premises data centre's physical and network controls, and that moving requires re-scoping, new evidence collection over a full audit period, and re-presentation to the regulator. This satisfies the required fact that the compliance posture rests on a control/evidence chain specific to this provider that would need rebuilding to move.\n\nOrganisational knowledge used: None. All conclusions drawn from response text only.\n\nSeverity Test source: Medium row — framework broadly available but certification scope/control implementation is provider-specific and must be adapted/rebuilt to move.\n\nFinding (labelled — Severity Test finding): DPQ_D009-M5 — \"Formal compliance certification evidence is bound to the current provider, requiring reassessment and partial evidence rebuild on migration.\" This closely matches the described need to re-scope controls, collect new evidence, and re-present to the regulator.",
+      "provider_tiers": [
+        {
+          "provider": "on-premises",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names THIS provider AND identifies a compliance capability the workload relies on that is this provider's specific implementation (narrower scope elsewhere, different attestation or key-management architecture, provider-specific control implementations) that must be adapted or rebuilt to move. — quote: \"the SOC 2 Type II report and the evidence reviewed by the regulator each year) are scoped to the on-premises data centre and its physical and network controls ... re-scoping the controls, collecting new evidence over a full audit period and re-presenting it to the regulator, roughly six to nine months of compliance work\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_D010",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D011",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D012",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C001",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C004",
+      "answer": true,
+      "provider_answers": {
+        "aws": "This provider has put a migration incentive package on the table for this programme — funded migration credits, plus Savings Plans and Reserved Instances on the channel compute and data tier at an estimated 30 to 40 percent off on-demand once committed. The Savings Plans on offer are one-year and the Reserved Instances convertible. Between the one-off migration funding and the ongoing discounts, this is the cheaper place to land.",
+        "gcp": "This provider has proposed roughly 1.5 million dollars in migration credits to offset landing costs, plus committed-use discounts on the channel compute and automatic sustained-use discounts that kick in with no sign-up once instances run enough of the month. The committed-use discounts on offer are one-year terms, and the sustained-use discounts are automatic and usage-based. It would meaningfully lower run cost, though the automatic discounts only land once the workload actually runs there."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: commitments with some flexibility (convertible, resaleable, or <12 months remaining) — quote: \"Savings Plans and Reserved Instances on the channel compute and data tier at an estimated 30 to 40 percent off on-demand once committed. The Savings Plans on offer are one-year and the Reserved Instances convertible.\""
+        },
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: the cost case depends on automatic usage-based discounts that another provider gives only through commitments — quote: \"committed-use discounts on the channel compute and automatic sustained-use discounts that kick in with no sign-up once instances run enough of the month. The committed-use discounts on offer are one-year terms, and the sustained-use discounts are automatic and usage-based.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_C004-M4",
+      "supporting_evidence": "AWS entry — answer_quote: \"Savings Plans and Reserved Instances on the channel compute and data tier at an estimated 30 to 40 percent off on-demand once committed. The Savings Plans on offer are one-year and the Reserved Instances convertible.\" This meets the Medium resolution criterion (1): commitments with some flexibility (convertible, resaleable, or <12 months remaining). The Reserved Instances are explicitly described as \"convertible\" (a flexibility mechanism) and the Savings Plans are \"one-year\" (i.e., <12 months remaining at some point, and a time-limited commitment rather than a multi-year lock). Neither constitutes a non-cancellable multi-year lock (ruling out Large), and both involve contractual commitments (ruling out Small). The Severity Test (general knowledge) confirms convertible RIs and one-year Savings Plans qualify as Medium. No required facts beyond the tier resolution criterion are listed in the sufficiency criterion. Finding DPQ_C004-M1/M3 analogous but DPQ_C004-M3 is closest.\n\nGCP entry — answer_quote: \"committed-use discounts on the channel compute and automatic sustained-use discounts that kick in with no sign-up once instances run enough of the month. The committed-use discounts on offer are one-year terms, and the sustained-use discounts are automatic and usage-based.\" This meets the Medium resolution criterion (2): the cost case depends on automatic usage-based discounts that another provider gives only through commitments. GCP's sustained-use discounts are explicitly described as automatic and usage-based with no sign-up, while AWS (the other platform in scope) delivers equivalent discounts only through Savings Plans/Reserved Instances — i.e., commitments. This asymmetry distorts cross-provider cost comparisons. The committed-use discounts are one-year (not multi-year), so Large is not triggered. Small is excluded because there are explicit commitments (CUDs) alongside the automatic discounts. Finding DPQ_C004-M4 is directly on point (automatic sustained-usage discounts on one provider vs. commitments on another). No required facts listed beyond resolution criterion."
+    },
+    {
+      "question_id": "DPQ_C005",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C006",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C007",
+      "answer": true,
+      "provider_answers": {
+        "aws": "The bank has an existing enterprise discount commitment with this provider of about 8 million dollars a year with roughly 10 months left on the current term, taken out to support the digital-channels estate. The channels programme is only one consumer and the rest of the digital business unit already draws down most of the annual minimum, so this workload is a moderate incremental share rather than the whole commitment, and convertible reserved instances within it provide an exchange path. The remaining term is under a year and the exposure is moderate, so the commitment is a real but not overwhelming pull.",
+        "gcp": "The bank has no spend commitment with this provider at all — the relationship is limited to time-boxed promotional migration credits offered during the sales process, with no minimum-spend contract, reserved capacity or committed-use agreement in place. Because there is no contractual obligation, placing the workload elsewhere would strand nothing. The only financial incentive is the short-term promotional credit, which creates negligible lock-in."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names the provider AND ANY ONE of: (1) a shorter remaining term (6–12 months); (2) a moderate dollar value; (3) exchange, refund or resale options available for some or all of the committed capacity. — quote: \"existing enterprise discount commitment with this provider of about 8 million dollars a year with roughly 10 months left on the current term ... this workload is a moderate incremental share rather than the whole commitment, and convertible reserved instances within it provide an exchange path. The remaining term is under a year\""
+        },
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: The answer names the provider AND ANY ONE of: (4) other workloads on the provider would consume the commitment regardless of this workload's placement — or here, there is no contractual minimum at all, meaning no meaningful commitment binding the workload. — quote: \"The bank has no spend commitment with this provider at all — the relationship is limited to time-boxed promotional migration credits offered during the sales process, with no minimum-spend contract, reserved capacity or committed-use agreement in place.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_C007-M1",
+      "supporting_evidence": "AWS entry: The response states \"existing enterprise discount commitment with this provider of about 8 million dollars a year with roughly 10 months left on the current term ... this workload is a moderate incremental share rather than the whole commitment, and convertible reserved instances within it provide an exchange path. The remaining term is under a year.\" This meets the Medium resolution criterion because: (1) the provider is identified (AWS, via the provider field); (2) a moderate dollar value (~$8M/year) is stated; (3) a remaining term of ~10 months (6–12 month range) is stated; and (4) convertible reserved instances providing an exchange path are stated — any one of (1)–(3) suffices. The response does not indicate an irrevocable, non-exchangeable commitment covering a significant workload share, so Large is not met. The remaining term (~10 months) is not under 6 months, the dollar value is not low, and there is an active contractual minimum, so Small is not met. Medium is the correct tier. The Severity Test (Medium criterion) and finding DPQ_C007-M1 (flexibility mechanisms for reservations, exchange paths) are relevant.\n\nGCP entry: The response states \"The bank has no spend commitment with this provider at all — the relationship is limited to time-boxed promotional migration credits offered during the sales process, with no minimum-spend contract, reserved capacity or committed-use agreement in place.\" This unambiguously states no contractual minimum exists with GCP. The Severity Test's Small tier includes \"no contractual minimum at all\" as a weaker-within-tier indicator and the resolution criterion includes tier-based or negligible obligations. The absence of any spend commitment means there is negligible financial lock-in, meeting the Small resolution criterion (low or no financial exposure/obligation). Large and Medium require an actual commitment to exist, which is explicitly negated here. Small is the correct tier."
+    },
+    {
+      "question_id": "DPQ_C008",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O001",
+      "answer": true,
+      "provider_answers": {
+        "on-premises": "The core and middleware team is about 30 people, 15 to 20 years each on the mainframe, CICS, IBM MQ and Db2 the channels depend on, and every core incident is handled by this on-premises team. The hard-won knowledge — transaction tuning, MQ channel recovery, batch scheduling, failover — sits with a handful of senior people who have never been cross-trained and have no cloud experience. It would take years to grow that depth again, and none of it carries over to a cloud provider's tooling.",
+        "aws": "The digital-channels squad is about 12 engineers, all certified on this provider, and they already run the existing channel front-ends here with CloudWatch and CodePipeline. It is current, hands-on channel operations, and the know-how is spread across the squad. Pointing them at the core-facing channel workload is a few weeks to a couple of months of ramp-up.",
+        "gcp": "Only two engineers have any hands-on experience on this provider, from a small analytics project a while back, and nobody runs anything here in production today. The wider squad runs production on another cloud, so there's cross-provider experience in the team, but with no certification base here, getting operations going would mean a standard training programme for the rest of the team."
+      },
+      "provider_tiers": [
+        {
+          "provider": "on-premises",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: The answer names a provider AND ANY ONE of: (1) multi-year production operations experience on it; (2) provider-specific incident response or troubleshooting skills; (3) expertise concentrated in a small number of individuals with no cross-training. — quote: \"15 to 20 years each on the mainframe, CICS, IBM MQ and Db2 ... every core incident is handled by this on-premises team ... sits with a handful of senior people who have never been cross-trained and have no cloud experience. It would take years to grow that depth again\""
+        },
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names a provider AND ANY ONE of: (1) certification investment; (2) use of provider-native operational tooling; (3) a hiring pipeline oriented to one provider — AND no deep production troubleshooting dependency or key-person concentration. — quote: \"about 12 engineers, all certified on this provider, and they already run the existing channel front-ends here with CloudWatch and CodePipeline ... Pointing them at the core-facing channel workload is a few weeks to a couple of months of ramp-up\""
+        },
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: ANY ONE of: (1) cross-provider experience within the team; (2) use of vendor-neutral tooling and practices; (3) an established training programme that has successfully upskilled teams before. — quote: \"Only two engineers have any hands-on experience on this provider ... the wider squad runs production on another cloud, so there's cross-provider experience in the team ... getting operations going would mean a standard training programme for the rest of the team\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O001-L1",
+      "supporting_evidence": "ON-PREMISES — answer_quote: \"15 to 20 years each on the mainframe, CICS, IBM MQ and Db2 ... every core incident is handled by this on-premises team ... sits with a handful of senior people who have never been cross-trained and have no cloud experience. It would take years to grow that depth again.\" This meets Large: (1) multi-year production operations experience (\"15 to 20 years each\"), (2) provider-specific incident response (\"every core incident is handled by this on-premises team\"), and (3) expertise concentrated in a small number of individuals with no cross-training (\"handful of senior people who have never been cross-trained\"). All three Large sub-criteria are met simultaneously. No required facts beyond meeting one criterion are listed for this tier. Finding DPQ_O001-L1 (concentrated incident response/troubleshooting in proprietary toolchain) and DPQ_O001-L2 (key-person dependency) both match.\n\nAWS — answer_quote: \"about 12 engineers, all certified on this provider, and they already run the existing channel front-ends here with CloudWatch and CodePipeline ... Pointing them at the core-facing channel workload is a few weeks to a couple of months of ramp-up.\" This meets Medium: (1) certification investment (\"all certified on this provider\") and (2) use of provider-native operational tooling (\"CloudWatch and CodePipeline\"). The response also explicitly excludes deep troubleshooting dependency or key-person concentration (\"know-how is spread across the squad\") and frames ramp-up as weeks to months, consistent with Medium. No deep troubleshooting dependency or key-person concentration is stated. Finding DPQ_O001-M1 and DPQ_O001-M3 match.\n\nGCP — answer_quote: \"Only two engineers have any hands-on experience on this provider ... the wider squad runs production on another cloud, so there's cross-provider experience in the team ... getting operations going would mean a standard training programme for the rest of the team.\" This meets Small: (1) cross-provider experience within the team (\"wider squad runs production on another cloud, so there's cross-provider experience in the team\"). The existence of a training programme is noted but Small is confirmed by cross-provider experience alone. Finding DPQ_O001-S2 matches."
+    },
+    {
+      "question_id": "DPQ_O002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O004",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O005",
+      "answer": true,
+      "provider_answers": {
+        "aws": "The digital-channels BU runs a landing zone here on Control Tower off the reference architecture — about a dozen accounts, a standard hub-and-spoke network, and native logging and secrets tooling — and it already hosts the existing channel front-ends. It is a working foundation that makes deploying here quick, built on the stock Control Tower patterns.",
+        "on-premises": "The channel tier sits on the bank's on-premises foundation, built to the infrastructure vendors' reference designs with limited customisation: Active Directory and Group Policy for identity and baseline governance, on-premises DNS, and segmented data-centre and colocation networks with standard routing and firewall policy. A standard site-to-site link joins the data centre and the adjacent colocation site so the channels keep reaching the mainframe core that stays on-premises. It is a functional, reference-pattern foundation rather than a heavily customised one, so hosting the channels in a cloud would mean standing up that provider's reference landing zone, networking and identity integration."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: EITHER (A) ALL of: (1) the answer names the provider; AND (2) describes a foundation that uses the provider's reference landing zone or managed landing zone service with limited custom guardrails, standard networking, and no complex hybrid connectivity or bespoke compliance frameworks. — quote: \"runs a landing zone here on Control Tower off the reference architecture — about a dozen accounts, a standard hub-and-spoke network, and native logging and secrets tooling ... It is a working foundation that makes deploying here quick, built on the stock Control Tower patterns.\""
+        },
+        {
+          "provider": "on-premises",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: EITHER (A) ALL of: (1) the answer names the provider; AND (2) describes a foundation that uses the provider's reference landing zone or managed landing zone service with limited custom guardrails, standard networking, and no complex hybrid connectivity or bespoke compliance frameworks. — quote: \"The channel tier sits on the bank's on-premises foundation, built to the infrastructure vendors' reference designs with limited customisation: Active Directory and Group Policy for identity and baseline governance, on-premises DNS, and segmented data-centre and colocation networks with standard routing and firewall policy.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_O005-M4",
+      "supporting_evidence": "ENTRY: aws\nAnswer quote: \"runs a landing zone here on Control Tower off the reference architecture — about a dozen accounts, a standard hub-and-spoke network, and native logging and secrets tooling ... It is a working foundation that makes deploying here quick, built on the stock Control Tower patterns.\"\nProvider: AWS (from provider field).\nCriterion met — Medium (A): (1) Provider named via provider field (AWS); (2) Describes a foundation using the provider's managed landing zone service (AWS Control Tower — a managed landing-zone service) off the reference architecture, with standard hub-and-spoke networking, native logging and secrets tooling, and explicitly described as \"stock Control Tower patterns\" = limited customisation, no complex hybrid connectivity, no bespoke compliance frameworks described. All three sub-conditions of Medium (A) are met unequivocally. No Large indicators (no hundreds of accounts, no dedicated physical links, no custom preventive guardrails, no cross-account IAM federation detail). \"About a dozen accounts\" and \"stock … patterns\" rule out Large. No evidence of a parallel foundation on a second provider that would shift to Small.\nSufficiency criterion: \"meets one tier's resolution criterion\" — no additional required facts listed. Criterion is met. is_sufficient=true, severity_tier=Medium.\nFinding used (general reference): DPQ_O005-M1 / DPQ_O005-M4 — reference-architecture Control Tower landing zone is provider-specific. Source: Severity Test knowledge.\n\nENTRY: on-premises\nAnswer quote: \"The channel tier sits on the bank's on-premises foundation, built to the infrastructure vendors' reference designs with limited customisation: Active Directory and Group Policy for identity and baseline governance, on-premises DNS, and segmented data-centre and colocation networks with standard routing and firewall policy.\"\nProvider: ON-PREMISES (from provider field).\nCriterion met — Medium (A): (1) Provider named via provider field (ON-PREMISES); (2) Describes a foundation built to vendors' reference designs with limited customisation, standard routing and firewall policy, on-premises DNS — analogous to a reference landing zone pattern with standard networking and no heavily bespoke frameworks. The response explicitly says \"limited customisation\" and \"reference-pattern foundation rather than a heavily customised one,\" and no complex hybrid connectivity is described as a foundation layer (the site-to-site link is noted as a standard link to colocation). This fits Medium (A) — reference-pattern, limited custom governance, standard networking. No Large indicators such as dedicated physical links for the foundation itself, hundreds of segmented domains, or regulator-approved key custody.\nSufficiency criterion: \"meets one tier's resolution criterion\" — no additional required facts listed. is_sufficient=true, severity_tier=Medium.\nBoth entries are Medium; answer severity_tier=Medium."
+    }
+  ],
+  "question_completion": {
+    "WCQ001": "validated",
+    "WCQ002": "validated",
+    "WCQ003": "validated",
+    "WCQ004": "validated",
+    "WCQ005": "validated",
+    "WCQ006": "validated",
+    "WCQ007": "validated",
+    "WCQ008": "validated",
+    "WCQ009": "validated",
+    "WCQ010": "validated",
+    "DPQ_G001": "validated",
+    "DPQ_G002": "validated",
+    "DPQ_G003": "validated",
+    "DPQ_G004": "validated",
+    "DPQ_G005": "validated",
+    "DPQ_G006": "validated",
+    "DPQ_D001": "validated",
+    "DPQ_D002": "validated",
+    "DPQ_D003": "validated",
+    "DPQ_D004": "validated",
+    "DPQ_D005": "validated",
+    "DPQ_D006": "validated",
+    "DPQ_D007": "validated",
+    "DPQ_D008": "validated",
+    "DPQ_D009": "validated",
+    "DPQ_D010": "validated",
+    "DPQ_D011": "validated",
+    "DPQ_D012": "validated",
+    "DPQ_C001": "validated",
+    "DPQ_C002": "validated",
+    "DPQ_C003": "validated",
+    "DPQ_C004": "validated",
+    "DPQ_C005": "validated",
+    "DPQ_C006": "validated",
+    "DPQ_C007": "validated",
+    "DPQ_C008": "validated",
+    "DPQ_O001": "validated",
+    "DPQ_O002": "validated",
+    "DPQ_O003": "validated",
+    "DPQ_O004": "validated",
+    "DPQ_O005": "validated"
+  },
+  "driver_priorities": {
+    "DRV001": 5,
+    "DRV002": 2,
+    "DRV003": 5,
+    "DRV004": 4,
+    "DRV005": 1
+  }
+}

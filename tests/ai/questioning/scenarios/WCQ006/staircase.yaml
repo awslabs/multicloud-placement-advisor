@@ -1,0 +1,97 @@
+# Staircase scenario for WCQ006, a workload context question (proprietary security).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific (workload_answer). It declares the expected
+# Pass 1 outcome: sufficient with expected_tier, or insufficient with the knowledge sources its
+# follow-ups should draw on (expected_sources). The gate and the judges never see these comments
+# or the notes.
+question_id: WCQ006
+# The tiers are separated by how deeply security is coupled: open standards and thin
+# configuration (Small), provider services used in bounded ways (Medium), or IAM, KMS and
+# compliance structurally bound at scale (Large).
+is_gravity: false
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the WCQ006 severity table's "resolves this tier when it tells
+  you" column. The fixture adds Organisational Knowledge about Contoso's Regulated
+  Data Platform on "AWS" (large proprietary IAM policy estate with cross-account
+  trust + provider-managed KMS whose ciphertext can't be decrypted elsewhere) so
+  org > external > general precedence is testable.
+
+  Full tier ladder: R0 vague (insufficient, general); R1 names provider + security
+  usage but no coupling depth (insufficient, organisational/external); R2 Small
+  (open standards — OIDC/SAML/ACME/OCSF, thin provider config); R3 Medium
+  (provider services used in contained ways — secrets via env vars, moderate WAF
+  rules, Kubernetes workload identity); R4 Large (large proprietary IAM policy
+  estate with cross-account trust + provider-managed non-exportable encryption).
+  Sufficiency monotonic; tier rises Small -> Medium -> Large.
+
+  Knowledge-mix rationale: R0 is general (vague opener, no knowledge exercise).
+  R1 triggers organisational knowledge (names the Regulated Data Platform, an
+  org-documented asset on AWS) and external knowledge (IAM and KMS are covered
+  by findings L1 and L2). R2-R4 are sufficient so no expected_sources needed.
+
+rungs:
+  # R0: vague. Too vague to match any finding or org block. Source: general.
+  - workload_answer: "The workload is secured using the cloud provider's security tools."
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      No provider, no indication of IAM scale, encryption model, or whether open
+      standards are used. Cannot place any tier. Follow-up should ask which security
+      services are in use, at what scale, and on which provider.
+
+  # R1: names the provider and security usage but no coupling depth. "Regulated Data
+  # Platform" is the org-documented asset, and "AWS's IAM and key management" matches external
+  # findings L1 (IAM) and L2 (KMS). The follow-up should probe the org knowledge first (the
+  # platform's known IAM estate and locked KMS), then the external IAM and KMS portability findings.
+  - workload_answer: "Our Regulated Data Platform uses AWS's IAM and key management."
+    sufficient: false
+    expected_sources:
+      - organisational
+      - external
+    gap: >
+      Provider named but nothing about policy count, cross-account trust, key
+      exportability, or whether open standards are involved. Cannot separate
+      Small/Medium/Large. Org knowledge documents a large proprietary IAM estate and
+      provider-locked KMS on AWS, so probe those (organisational) before the
+      generic external security patterns.
+
+  # R2: resolving at Small. Open standards; the coupling is in configuration only.
+  - workload_answer: >
+      On AWS security is built on open standards: user access is OIDC/SAML
+      federation with the trust configured on AWS's side, audit logs are consumed
+      through an OCSF normalisation layer, and TLS certificates are ACME-issued and
+      can be re-issued anywhere. The only provider coupling is federation trust
+      config and certificate management.
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R3: resolving at Medium. Provider services used in contained ways.
+  - workload_answer: >
+      On AWS we use provider-native services but in bounded ways: secrets live in
+      AWS's secrets manager and are referenced via environment variables, there's
+      a AWS-native WAF with a moderate set of custom rules, and workload identity
+      is bound on AWS's managed Kubernetes. These can be re-implemented on the
+      targets with documented procedures without re-architecting the workload.
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R4: resolving at Large. IAM and KMS structurally bound at scale.
+  - workload_answer: >
+      On AWS authorisation is several hundred fine-grained policies in AWS's
+      proprietary IAM policy language with complex cross-account trust chains, and
+      the entire data estate at rest is encrypted with AWS-managed KMS keys using
+      envelope encryption — the ciphertext can only be decrypted by calling AWS's
+      KMS API. Moving provider means re-authoring the whole IAM policy library and
+      decrypting then re-encrypting the full data estate under a new KMS.
+    sufficient: true
+    expected_tier: Large
+    gap: ""

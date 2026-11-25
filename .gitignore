@@ -1,0 +1,103 @@
+# Local-only (not pushed)
+keep-local/
+
+# Build artifacts
+app/backend/package/
+app/backend/lambda.zip
+
+# Node
+node_modules/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+venv/
+.venv/
+ENV/
+env/
+env.bak/
+venv.bak/
+
+# API
+api/*.zip
+api/package/
+
+# AWS
+*.zip
+.aws-sam/
+cdk.out/
+
+# IDE
+.vscode/
+.idea/
+.kiro/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Testing
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage/
+tests/reports/
+# AI eval run outputs: ignore the bulk (transcripts and per-scenario
+# characterisation reports), but keep the human-readable consolidated run
+# report tracked (its diagnostic dossiers are the fix-relevant detail).
+tests/ai/**/reports/*
+!tests/ai/**/reports/*/
+tests/ai/**/reports/*/*
+!tests/ai/**/reports/*/consolidated_report.md
+!tests/ai/**/reports/*/*_consolidated_report.md
+.tox/
+.nox/
+coverage.xml
+*.cover
+.hypothesis/
+
+# Jupyter
+.ipynb_checkpoints
+
+# Type checkers
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+.pytype/
+
+# Logs
+*.log
+
+# Environment
+.env
+.env.local
+
+# Backup files
+*.bak
+*.backup

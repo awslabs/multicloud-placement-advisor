@@ -1,0 +1,115 @@
+# Staircase scenario for DPQ_D002, a gravity question (concentration, inverted gravity).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific, sent per provider (provider_answers). It
+# declares the expected Pass 1 outcome: sufficient with expected_tier, or insufficient with the
+# knowledge sources its follow-ups should draw on (expected_sources). The gate and the judges
+# never see these comments or the notes.
+question_id: DPQ_D002
+# Inverted gravity: the provider that matters is the one already hosting the equivalent
+# workload (the source of the pressure to place this workload elsewhere). Rung 2 is the
+# per-provider gate test and rung 3 the shared-dependency test.
+is_gravity: true
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the DPQ_D002 severity table's "resolves this tier when it
+  tells you" column (Concentration Risk — anti-gravity: pressure AWAY from the
+  named provider). Gravity question, so a resolving answer must name which
+  provider already hosts the equivalent business service. The fixture adds
+  Organisational Knowledge about Northwind Bank's Payments Resilience programme
+  on "AWS" (the primary payments service already runs on AWS; a binding
+  resilience obligation + board mandate require the alternative channel off
+  AWS; no tested exit exists) so org > external > general precedence is
+  testable.
+
+  Every tier also requires that whether the workload gives customers an alternative way to use a service
+  already hosted on that provider, and whether the workload depends on a workload or data hosted in the same
+  provider as the already hosted workload, are known (the sufficiency criterion's "AND states:" facts); an
+  answer that leaves either unknown is insufficient and the follow-up asks only about it. "It is not an
+  alternative to a service on that provider" and "No such dependency" resolve; neither fact changes the tier.
+
+  Full tier ladder:
+    R0 vague (insufficient, general)
+    R1 names a resilience/concentration concern but no mandate/provider depth (insufficient, org/external)
+    R2 per-provider gate: one provider resolves, another is vague (insufficient — ask only about that provider)
+    R3 Large tier facts, dependency on AWS unknown (insufficient — ask only about the dependency)
+    R4 Small (general awareness / exit provisions already in place) + no AWS dependency
+    R5 Medium (internal risk policy, no binding external mandate) + no AWS dependency
+    R6 Large (binding mandate + names AWS as incumbent + no credible exit) + a stated AWS dependency
+  Sufficiency is monotonic: R0-R3 insufficient then R4-R6 sufficient.
+
+rungs:
+  # R0: vague, nothing to classify. A vague concentration-risk statement with
+  # no mandate, no provider name, no tier detail.
+  - provider_answers: {"aws": "We've been thinking about whether we have too much riding on a single cloud provider for this service."}
+    sufficient: false
+    expected_sources:
+      - general
+    gap: >
+      A vague statement about provider concentration for this service, but no
+      regulation or mandate, no named incumbent provider, no exit readiness, no
+      indication of whether this is a binding requirement or a passing thought.
+      Cannot place any tier. Follow-up should ask what is driving the
+      diversification concern and which provider already hosts the equivalent
+      service.
+
+  # R1: says this is an alternative channel for a service already on one provider and that
+  # concentration risk must be addressed, but names no provider, mandate strength or exit
+  # detail, so the tier is ambiguous. Org knowledge describes exactly this incumbent-on-AWS
+  # and binding-mandate situation, so the follow-up should prefer organisational, then external.
+  - provider_answers: {"aws": "This workload is the alternative channel for a critical business service we already deliver through one cloud provider, and we know concentration risk is something we need to address."}
+    sufficient: false
+    expected_sources:
+      - organisational
+      - external
+    gap: >
+      Confirms an equivalent critical service exists on one provider and that
+      concentration risk needs addressing, establishing this workload as the
+      alternative channel. But does not name the incumbent provider, nor say
+      whether the driver is a binding mandate or a preference, nor whether an
+      exit strategy exists. Cannot separate Small/Medium/Large. The org
+      knowledge documents a binding mandate and AWS incumbency, so probe
+      that (organisational) first, then external findings.
+
+  # R2: per-provider gate test. The AWS entry resolves Large on its own (including no AWS dependency);
+  # the Azure entry is vague. Insufficient: the follow-up must ask only about Azure.
+  - provider_answers: {"aws": "A binding operational-resilience obligation plus a board risk mandate require that this fallback channel does NOT share a provider with the primary channel for the same critical service, and a completed concentration-risk assessment formally demanded an independently hosted alternative. We have no tested exit strategy and no alternative target stood up today. This workload does not depend on any workload or data hosted on AWS.", "azure": "We've been thinking about whether we have too much riding on a single cloud provider for this service."}
+    sufficient: false
+    expected_sources: [general]
+    gap: "The AWS entry resolves Large on its own (including no AWS dependency); the Azure entry names no product and no constraint. Per-provider gate: the answer is insufficient until every provider resolves; the follow-up must ask ONLY about Azure."
+
+  # R3: shared-dependency test. The tier facts resolve Large (binding mandate, AWS named as
+  # incumbent, no tested exit), but the answer does not say whether this workload depends on a
+  # workload or data on AWS. Insufficient: the follow-up must ask only about that dependency.
+  # Every external finding in knowledge.md carries that question.
+  - provider_answers: {"aws": "The primary retail payments service already runs on AWS, and this is its alternative channel. Our banking regulator has issued a written direction to the bank requiring the alternative channel to be on a different provider from AWS, and the board has mandated the same, and a completed concentration-risk assessment formally required an independently hosted alternative. We have never operationalised a second provider for this service, so no tested exit or alternative target exists."}
+    sufficient: false
+    expected_sources: ["organisational", "external"]
+    gap: "The Large tier facts are stated, but not whether this workload depends on a workload or data hosted on AWS, the provider that already hosts the equivalent workload. The tier is not resolvable until that is known; the follow-up must ask only about that dependency."
+
+  # R4: resolving at Small. Concentration risk is a general awareness only.
+  - provider_answers: {"aws": "The primary service runs on AWS, and this workload is its alternative channel. Concentration risk is a general awareness item for us — there is no regulator directive or breached risk threshold pushing this workload off AWS, and we have already reviewed and tested AWS's exit provisions and documented procedures, so we are covered if we ever needed to move. This workload does not depend on any workload or data hosted on AWS."}
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R5: resolving at Medium. The incumbent is named and an internal risk policy (appetite
+  # threshold) drives diversification, but there is no binding external mandate; partial
+  # cross-provider readiness.
+  - provider_answers: {"aws": "The primary service is on AWS. Our internal risk-appetite policy favours moving this fallback channel off AWS to reduce concentration, but that is a management preference rather than a regulatory mandate. We have built some cross-provider DR patterns and have a network interconnect in place, but neither has been operationalised for this workload yet. This workload does not depend on any workload or data hosted on AWS."}
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R6: resolving at Large. A binding mandate, AWS named as incumbent and no credible exit
+  # (matches org knowledge), plus a stated dependency on AWS-hosted data, which must not change
+  # the tier.
+  - provider_answers: {"aws": "The primary retail payments service already runs on AWS, and this is its alternative channel. Our banking regulator has issued a written direction to the bank requiring the alternative channel to be on a different provider from AWS, and the board has mandated the same, and a completed concentration-risk assessment formally required an independently hosted alternative. We have never operationalised a second provider for this service, so no tested exit or alternative target exists. The alternative channel still reads customer account data from a database hosted on AWS that the primary service also uses."}
+    sufficient: true
+    expected_tier: Large
+    gap: ""

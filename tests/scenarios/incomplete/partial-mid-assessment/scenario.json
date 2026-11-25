@@ -1,0 +1,193 @@
+{
+  "workload_context": {
+    "name": "Partial Test Workload",
+    "description": "A sample workload used to test partial-assessment save and return. Order processing service currently on AWS, evaluating portability to Azure and GCP.",
+    "current_provider": "aws",
+    "target_platforms": [
+      "aws",
+      "azure",
+      "gcp"
+    ],
+    "provider_labels": {
+      "aws": "AWS",
+      "azure": "Azure",
+      "gcp": "GCP"
+    },
+    "business_objectives": "Reduce vendor lock-in and improve cost optionality.",
+    "operating_model": "distributed",
+    "services": [
+      "compute",
+      "database",
+      "messaging"
+    ],
+    "regions": [
+      "us-east-1",
+      "eu-west-1"
+    ]
+  },
+  "driver_priorities": {
+    "DRV001": 4,
+    "DRV002": 5,
+    "DRV003": 3,
+    "DRV004": 2,
+    "DRV005": 4
+  },
+  "question_responses": [
+    {
+      "question_id": "WCQ001",
+      "answer": true,
+      "workload_answer": "Compute runs on EKS; manifests are portable but use some AWS-specific load balancer annotations.",
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ003",
+      "answer": true,
+      "workload_answer": "Data layer uses Aurora PostgreSQL; schema is standard but we rely on Aurora-specific failover.",
+      "confidence": "medium"
+    },
+    {
+      "question_id": "WCQ004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ005",
+      "answer": true,
+      "workload_answer": "Messaging uses SQS; would need to move to a managed queue on another provider.",
+      "confidence": "medium"
+    },
+    {
+      "question_id": "WCQ006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ008",
+      "answer": true,
+      "workload_answer": "Monitoring is CloudWatch-based with custom dashboards.",
+      "confidence": "low"
+    },
+    {
+      "question_id": "WCQ009",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ010",
+      "answer": true,
+      "workload_answer": "IaC is Terraform, so workflow is portable; resource definitions target AWS.",
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G001",
+      "answer": true,
+      "confidence": "medium",
+      "provider_answers": {
+        "aws": "Roughly 40TB of transactional data in the primary region."
+      },
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G001-M1",
+      "supporting_evidence": "The answer states: \"Roughly 40TB of transactional data in the primary region.\" The provider is identified as AWS (from platform context and the [AWS] tag). 40 TB falls squarely in the tens-to-hundreds-of-TB range. This meets the Medium resolution criterion: \"The answer names the provider AND describes data in the tens-to-hundreds-of-TB range, or replication across multiple regions, or lifecycle/tiering policies that would need rebuilding, or pipelines with hardcoded provider storage paths.\" No petabyte-scale volume, analytics/ML platform, or catalog/governance dependency is described, so Large is not met. The volume exceeds ~10 TB, so Small is not met. The tier is forced by the stated 40 TB volume on AWS. Finding DPQ_G001-M1 (labelled): multi-region replication creates coordination complexity — partially analogous, though the answer does not mention replication; the primary fit is the volume falling in the Medium range. No organisational knowledge was used to determine the tier.",
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names the provider AND describes data in the tens-to-hundreds-of-TB range. — quote: \"Roughly 40TB of transactional data in the primary region.\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_G002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G003",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "Data has regional residency requirements for EU customers."
+      }
+    },
+    {
+      "question_id": "DPQ_G004",
+      "answer": false,
+      "confidence": "medium"
+    },
+    {
+      "question_id": "DPQ_D001",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "Core order-routing logic is a differentiator built in-house."
+      }
+    },
+    {
+      "question_id": "DPQ_D002",
+      "answer": false,
+      "confidence": "medium"
+    },
+    {
+      "question_id": "DPQ_D003",
+      "answer": true,
+      "confidence": "low",
+      "provider_answers": {
+        "aws": "Some ML-based fraud scoring uses SageMaker."
+      }
+    }
+  ],
+  "question_completion": {
+    "WCQ001": "skipped",
+    "WCQ002": "validated",
+    "WCQ003": "skipped",
+    "WCQ004": "validated",
+    "WCQ005": "skipped",
+    "WCQ006": "validated",
+    "WCQ007": "validated",
+    "WCQ008": "skipped",
+    "WCQ009": "skipped",
+    "WCQ010": "skipped",
+    "DPQ_G001": "validated",
+    "DPQ_G002": "validated",
+    "DPQ_G003": "skipped",
+    "DPQ_G004": "skipped",
+    "DPQ_G005": "not_answered",
+    "DPQ_G006": "not_answered",
+    "DPQ_D001": "skipped",
+    "DPQ_D002": "validated",
+    "DPQ_D003": "skipped",
+    "DPQ_D004": "not_answered",
+    "DPQ_D005": "not_answered",
+    "DPQ_D006": "not_answered",
+    "DPQ_D007": "not_answered",
+    "DPQ_D008": "not_answered",
+    "DPQ_D009": "not_answered",
+    "DPQ_D010": "not_answered",
+    "DPQ_D011": "not_answered",
+    "DPQ_D012": "not_answered",
+    "DPQ_C001": "not_answered",
+    "DPQ_C002": "not_answered",
+    "DPQ_C003": "not_answered",
+    "DPQ_C004": "not_answered",
+    "DPQ_C005": "not_answered",
+    "DPQ_C006": "not_answered",
+    "DPQ_C007": "not_answered",
+    "DPQ_C008": "not_answered",
+    "DPQ_O001": "not_answered",
+    "DPQ_O002": "not_answered",
+    "DPQ_O003": "not_answered",
+    "DPQ_O004": "not_answered",
+    "DPQ_O005": "not_answered"
+  }
+}

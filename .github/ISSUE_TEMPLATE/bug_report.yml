@@ -1,0 +1,96 @@
+name: Bug report
+description: Report a bug or unexpected behaviour
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Fill in the sections below so we can reproduce and fix it.
+        Do not paste credentials, customer data or sensitive workload details. To report a security issue, use the
+        [vulnerability reporting page](http://aws.amazon.com/security/vulnerability-reporting/), not an issue.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: A clear and concise description of the bug.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start an assessment with ...
+        2. Answer ... with ...
+        3. Open ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: What happened instead, including any message or error the app showed.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Workload details or priorities
+        - Assessment questions and answer checks
+        - Review & Adjust
+        - Results and Findings Summary
+        - Chat
+        - Audit report (PDF)
+        - Configure Model
+        - Saving or uploading a scenario
+        - Deployment or cleanup
+        - Running locally
+        - Tests or AI evals
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where it happened
+      options:
+        - Deployed stack
+        - Local run (scripts/run_local.py)
+        - Not applicable
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: The release, or the commit you deployed or ran from (`git rev-parse --short HEAD`).
+    validations:
+      required: true
+
+  - type: input
+    id: region
+    attributes:
+      label: Region and inference profile
+      description: For example `eu-west-1`, EU geography profile.
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Anything else that helps, such as a saved scenario with sensitive details removed, or logs.

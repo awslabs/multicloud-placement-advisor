@@ -1,0 +1,400 @@
+{
+  "workload_context": {
+    "name": "VMware estate renewal and data-centre exit",
+    "description": "A contact-centre and back-office estate of roughly 600 VMs runs on an on-premises VMware platform whose licence renewal pricing has risen sharply, forcing a leave-or-extend decision alongside a data-centre exit. The organisation is weighing a move to a managed VMware service on Azure or GCP, but the estate is heavily coupled to VMware-specific networking, automation, monitoring and vendor appliances.",
+    "current_provider": "on-premises",
+    "target_platforms": [
+      "azure",
+      "gcp"
+    ],
+    "provider_labels": {
+      "azure": "Azure",
+      "gcp": "GCP",
+      "on-premises": "On-Premises"
+    },
+    "operating_model": "primary_secondary"
+  },
+  "question_responses": [
+    {
+      "question_id": "WCQ001",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ002",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ003",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ004",
+      "answer": true,
+      "workload_answer": "The contact-centre and back-office applications are wired together with direct point-to-point connections rather than through an abstraction layer: application servers call the PBX, the CRM, the billing system and several back-office systems over hard-coded hostnames and IP addresses, with synchronous dependencies and no message broker or API gateway between them. Because each integration embeds the endpoint, protocol and credentials of a specific counterpart, every one of these links is a coupling point that breaks when an endpoint moves. Moving the estate to a cloud provider would require introducing an integration layer, re-pointing and re-testing dozens of these connections, and adapting authentication for each. This is meaningful refactoring across the whole estate, on the order of several months of integration work before the workload is cleanly portable.",
+      "severity_tier": "Small",
+      "supporting_finding_id": "WCQ004-S1",
+      "supporting_evidence": "1. ANSWER QUOTE AND WHY IT MEETS THE CRITERION:\nThe answer states: \"application servers call the PBX, the CRM, the billing system and several back-office systems over hard-coded hostnames and IP addresses, with synchronous dependencies and no message broker or API gateway between them. Because each integration embeds the endpoint, protocol and credentials of a specific counterpart.\"\n\nThis describes coupling that is purely at the configuration/endpoint level — hard-coded hostnames and IP addresses, embedded endpoints and credentials. There is no mention of provider-managed messaging services, workflow orchestrators, event buses, serverless trigger ecosystems, or any proprietary provider integration services. The coupling is entirely in the form of hard-coded endpoint references and connection parameters, which is exactly the Small tier scenario.\n\nThe answer does mention \"synchronous dependencies\" but clarifies there is \"no message broker or API gateway between them\" — meaning no provider-specific messaging or orchestration layer exists. The synchronous calls are direct application-to-application calls over hard-coded addresses, not through provider SDKs or managed services.\n\n2. RESOLUTION CRITERION (Small tier):\n\"The answer describes only endpoint URLs, resource identifiers, or SDK configuration as the coupling points — e.g. hard-coded regional API URLs in environment variables, provider-specific resource-identifier formats in config, or reliance on default SDK retry behaviour.\"\n\nThe answer's coupling points (hard-coded hostnames, IP addresses, embedded endpoints, protocols, credentials) map directly to this criterion.\n\n3. FINDING MATCH:\nWCQ004-S1: \"Applications that embed provider-specific service endpoints, resource identifiers, or connection strings directly in code or configuration create a migration friction point that is limited to configuration-level remediation.\" The answer describes exactly this pattern — embedded endpoints and credentials in each integration link.\n\n4. ORGANISATIONAL KNOWLEDGE:\nNone used. This is an on-premises workload moving to Azure/GCP; the coupling is to on-premises system hostnames/IPs, not to provider-proprietary cloud services.\n\n5. NOTE ON SCOPE OF EFFORT:\nThe answer mentions \"several months of integration work\" and introduces an integration layer, but this is the migration scope, not evidence of proprietary provider integration patterns. The coupling points themselves remain configuration-level (hard-coded hostnames/IPs/credentials), so the tier is Small regardless of the volume of connections."
+    },
+    {
+      "question_id": "WCQ005",
+      "answer": true,
+      "workload_answer": "The estate relies on VMware NSX micro-segmentation: east-west traffic between the ~600 VMs is controlled by hundreds of distributed-firewall rules written against NSX security groups and tags rather than IP ranges. Those rules carry the security posture of the contact-centre and back-office tiers. A cloud provider's security groups or NSGs match traffic differently, so the rules can't simply be copied across — each one has to be rewritten in the target's firewall model and re-tested to confirm it still allows and blocks the same traffic, with security sign-off before cutover. That is months of work.",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ005-L3",
+      "supporting_evidence": "The answer states the workload uses \"hundreds of distributed-firewall rules written against NSX security groups and tags\" controlling east-west traffic across ~600 VMs, and that \"each one has to be rewritten in the target's firewall model and re-tested\" because \"A cloud provider's security groups or NSGs match traffic differently, so the rules can't simply be copied across.\"\n\nThe Large tier resolution criterion states: \"The answer names specific proprietary networking services, describes architectures that assume provider-unique behaviour (e.g., global VPC scope, anycast LB, LB-native auth), or quantifies the scale of proprietary constructs (number of private endpoints, transit hub attachments, firewall rules, or dedicated interconnect circuits).\"\n\nThe answer explicitly: (a) names a specific proprietary networking service — VMware NSX micro-segmentation with NSX security groups and tags; (b) quantifies the scale — \"hundreds of distributed-firewall rules\" across ~600 VMs; (c) describes incompatible evaluation semantics — cloud providers' security groups \"match traffic differently\" so rules cannot be copied and must each be rewritten and re-tested. This maps directly to the Large tier description of \"firewall rule models with incompatible evaluation semantics.\"\n\nFinding WCQ005-L3 is directly on point: \"Security group and firewall rule models are semantically incompatible: Providers implement resource-level packet filtering with fundamentally different evaluation semantics, and the same multi-provider IaC tool requires entirely different resource types per provider.\" The answer describes exactly this scenario — NSX distributed firewall rules based on security groups/tags that must be fully rewritten in each target provider's model.\n\nNo product detail is unestablished that could move the tier — the answer names VMware NSX, quantifies hundreds of rules, and explicitly states architectural incompatibility. The tier is forced beyond reasonable doubt."
+    },
+    {
+      "question_id": "WCQ006",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ007",
+      "answer": true,
+      "workload_answer": "Observability is built on VMware-specific tooling, chiefly vRealize Operations and Log Insight, for capacity, health and performance monitoring, with dashboards, alert definitions and log-parsing rules all expressed in those products' proprietary formats. Instrumentation, thresholds and the operational runbooks that reference them are tied to the VMware stack rather than to open standards such as OpenTelemetry. Migrating means standing up a new monitoring stack on the target provider and recreating the dashboards, alert rules and saved queries, since none of these port across. The effort is moderate but real, on the order of several weeks to rebuild and re-tune alerting before the estate can be operated safely elsewhere.",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "WCQ007-M3",
+      "supporting_evidence": "The answer states: \"Observability is built on VMware-specific tooling, chiefly vRealize Operations and Log Insight … dashboards, alert definitions and log-parsing rules all expressed in those products' proprietary formats. Instrumentation, thresholds and the operational runbooks that reference them are tied to the VMware stack rather than to open standards such as OpenTelemetry. Migrating means standing up a new monitoring stack on the target provider and recreating the dashboards, alert rules and saved queries, since none of these port across. The effort is moderate but real, on the order of several weeks to rebuild and re-tune alerting.\"\n\nThis places the workload firmly in the Medium tier. The Medium resolution criterion states: \"The answer indicates OpenTelemetry or open-standard instrumentation is in place, but identifies proprietary dependencies in dashboards, alerting rules, log routing … that need reconfiguration — or describes a query/alerting/synthetic-monitoring estate that is real but not large, complex, or business-critical in scale.\"\n\nThe answer explicitly confirms that instrumentation is NOT based on open standards (VMware-proprietary, not OpenTelemetry), and the estate to be recreated covers dashboards, alert rules, and saved queries. However, the scale is characterised as \"moderate\" and \"several weeks,\" which is consistent with the Medium tier's framing of a real-but-not-large estate requiring adaptation. There is no mention of proprietary tracing SDKs embedded in application code, ML-based anomaly detection with large tuned baselines, or complex/numerous SLO-coupled synthetic monitoring scripts — the indicators that would push this to Large. The effort described (\"several weeks\") is inconsistent with the \"months of rework\" threshold for Large.\n\nRelevant findings: WCQ007-M3 (Dashboard Definitions and Visualisation Complexity), WCQ007-S1 (Notification/Alerting Integration Reconfiguration), and WCQ007-M5 (Provider-Specific Log Entry Data Models) all apply analogously. The absence of tracing SDK re-instrumentation and the moderate scale of the alert/query library keep this at Medium rather than Large.\n\nNo organisational knowledge was required; the answer's own stated facts determine the tier."
+    },
+    {
+      "question_id": "WCQ008",
+      "answer": true,
+      "workload_answer": "Deployment, lifecycle and DR are all automated with VMware tooling: vRealize Automation blueprints stand up and configure the VMs, and Site Recovery Manager drives failover through runbooks that call the vSphere and SRM APIs directly. On a cloud provider none of this carries over — the blueprints and DR runbooks would have to be rebuilt from scratch in the provider's own IaC and DR services and re-tested, including full failover rehearsals. That is months of work before the estate could run elsewhere with the same recovery guarantees.",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ008-L1",
+      "supporting_evidence": "The answer states: \"vRealize Automation blueprints stand up and configure the VMs, and Site Recovery Manager drives failover through runbooks that call the vSphere and SRM APIs directly. On a cloud provider none of this carries over — the blueprints and DR runbooks would have to be rebuilt from scratch.\"\n\nVMware vRealize Automation (vRA) blueprints are a proprietary, VMware-native IaC/orchestration mechanism — not an open-standard or portable tool. They are VMware's own declarative/programmatic framework for VM lifecycle automation, analogous to CloudFormation or ARM templates in being vendor-native. Similarly, VMware Site Recovery Manager (SRM) runbooks are a proprietary DR orchestration mechanism tied to vSphere APIs. These are not portable to Azure or GCP; they have no automated translation path.\n\nThe Large tier resolution criterion states: \"The answer names a provider-native IaC language (e.g. CloudFormation, ARM/Bicep, GCP Deployment Manager), a provider-native CI/CD service ... as the primary deployment mechanism.\" While the examples reference cloud providers, the criterion's underlying meaning is a native/proprietary IaC mechanism with no portable equivalent — which is exactly what vRA blueprints and SRM runbooks represent. The answer explicitly confirms \"rebuilt from scratch\" with \"months of work,\" aligning with the Large tier description: \"Deployment tooling must be rebuilt from scratch.\"\n\nFinding WCQ008-L1 is analogous: \"Proprietary IaC template languages require complete rewrite for migration: Organisations that define infrastructure using a provider's native template language face a full rewrite when migrating.\" vRA blueprints are VMware's native template/orchestration language, directly matching this finding.\n\nNo organisational knowledge was relied upon beyond what the answer states. The tier is forced by the answer's explicit naming of vRA blueprints and SRM runbooks as the primary mechanisms, and the explicit statement that these must be rebuilt from scratch."
+    },
+    {
+      "question_id": "WCQ009",
+      "answer": true,
+      "workload_answer": "The estate includes several closed-source vendor appliances delivered as sealed VMware virtual appliances, including a session border controller, a load balancer and a security inspection appliance, for which the organisation has no source code and only VMware-format images. The managed VMware targets run vSphere, so the images could in principle boot there, but the vendors certify and support these appliances only as on-premises vSphere virtual appliances and have not certified, supported or offered them on the managed VMware cloud services; there is no supported path and no cloud SKU to run the existing images as they are. Equivalents would have to be re-procured as the vendor's cloud offering or replaced with the provider's native service. Until that is resolved these appliances sit in the critical path for call routing, traffic distribution and inspection and cannot simply be moved. Removing the blocker means re-procuring or re-architecting each appliance and re-validating the traffic paths, a significant effort with vendor and licensing dependencies.",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ009-L1",
+      "supporting_evidence": "The answer states: \"The estate includes several closed-source vendor appliances delivered as sealed VMware virtual appliances, including a session border controller, a load balancer and a security inspection appliance, for which the organisation has no source code and only VMware-format images.\" It further states: \"the vendors certify and support these appliances only as on-premises vSphere virtual appliances and have not certified, supported or offered them on the managed VMware cloud services; there is no supported path and no cloud SKU to run the existing images as they are.\" This directly meets the Large tier resolution criterion: \"The answer names specific closed-source software/platforms AND states that the vendor does not support, certify, or offer the component on other providers.\" The named components (session border controller, load balancer, security inspection appliance) are specific closed-source platforms, and the answer explicitly states no vendor certification, support, or cloud SKU exists for running these on cloud targets. The answer also states these are in the critical path for call routing, traffic distribution and inspection, reinforcing the \"core to the workload\" element of the Large tier. Finding WCQ009-L1 is analogous: enterprise software vendors with formal certification policies that exclude competing cloud providers. The appliance vendors here have not certified or supported their products on managed VMware cloud services, which is structurally identical. No product detail that could move the tier is unestablished; the tier is forced by the answer's own words."
+    },
+    {
+      "question_id": "WCQ010",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G001",
+      "answer": true,
+      "provider_answers": {
+        "on-premises": "About 60 TB of VM disks and application data sits on SAN-backed VMware datastores (VMFS and vSAN) across the ~600 VMs in the contact-centre and back-office estate, and the running workloads read and write it constantly. Moving it means a bulk block-level copy of every VM's disks and re-pointing the handful of datastore paths that the backup and provisioning scripts hardcode — a lot of coordination to sequence, but nothing exotic."
+      },
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G001-M3",
+      "supporting_evidence": "The answer states \"About 60 TB of VM disks and application data sits on SAN-backed VMware datastores (VMFS and vSAN) across the ~600 VMs ... the running workloads read and write it constantly ... a bulk block-level copy of every VM's disks and re-pointing the handful of datastore paths that the backup and provisioning scripts hardcode.\" This resolves Medium on two independent grounds: (1) 60 TB falls squarely in the \"tens-to-hundreds-of-TB range\" named in the Medium resolution criterion, and (2) backup and provisioning scripts hardcode datastore paths, directly matching \"pipelines with hardcoded provider storage paths.\" The Medium resolution criterion states: \"The answer names the provider AND describes data in the tens-to-hundreds-of-TB range, or replication across multiple regions, or lifecycle/tiering policies that would need rebuilding, or pipelines with hardcoded provider storage paths.\" Both the data volume (60 TB) and the hardcoded path dependency are present and explicitly stated. The provider is ON-PREMISES (named in the platform context and confirmed by the answer's description of SAN-backed VMware datastores). No Large signal is present: no petabyte-scale data, no analytics/ML workloads querying continuously, no catalog/governance dependencies. No ambiguity between tiers: 60 TB is clearly above the ~10 TB Small ceiling. Finding DPQ_G001-M3 (ETL/ELT pipelines embed provider-specific storage paths) is analogous to the hardcoded datastore paths in backup/provisioning scripts. The PRODUCT RULE is satisfied: the tier does not turn on a specific cloud product; the on-premises storage is described sufficiently (VMware VMFS/vSAN, SAN-backed) without needing a finer product detail to confirm Medium.",
+      "provider_tiers": [
+        {
+          "provider": "on-premises",
+          "severity_tier": "Medium",
+          "is_sufficient": true,
+          "rationale": "Medium: data in the tens-to-hundreds-of-TB range, or pipelines with hardcoded provider storage paths — quote: \"About 60 TB of VM disks and application data sits on SAN-backed VMware datastores (VMFS and vSAN) across the ~600 VMs ... the running workloads read and write it constantly ... a bulk block-level copy of every VM's disks and re-pointing the handful of datastore paths that the backup and provisioning scripts hardcode\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_G002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G004",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G005",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G006",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D001",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D004",
+      "answer": true,
+      "provider_answers": {
+        "azure": "This provider offers Azure VMware Solution with VMware HCX migration tooling and published landing-zone reference architectures for running the existing vSphere estate largely unchanged, then modernising incrementally. These accelerators wire in the provider's own networking, identity and monitoring, so adopting them means building against its landing-zone patterns, but the underlying approach of HCX bulk migration of VMs followed by selective replatforming is a standard, well-understood pattern the team can reason about independently. Recreating the equivalent elsewhere is IaC and service-remapping work, not novel architecture.",
+        "gcp": "Google Cloud VMware Engine can provision VMware nodes quickly and supports bulk migration of the vSphere estate, which shortens the first move. Bulk-moving VMs with VMware's own tooling is something the team already knows from running the estate, and we've only used the provider's published migration guidance for reference — no assessment data or custom rules are kept here. For this estate it is available in only one in-country region, so the DR runbooks would need a different design, and its tooling covers the VM move only, without help for the Windows licensing or the contact-centre integrations. The accelerator saves weeks on the lift but does little for the rest of the programme."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer identifies provider solution templates or reference architectures used for initial deployment (or a provider migration assessment that shaped the plan); AND (2) names the provider-specific services integrated; AND (3) the architectural patterns are standard and the team understands them independently of the provider's implementation. — quote: \"Azure VMware Solution with VMware HCX migration tooling and published landing-zone reference architectures ... These accelerators wire in the provider's own networking, identity and monitoring, so adopting them means building against its landing-zone patterns ... Recreating the equivalent elsewhere is IaC and service-remapping work, not novel architecture.\""
+        },
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: The answer references provider frameworks or best-practice documentation used for guidance only, AND no provider-hosted assessment data, no custom governance rules, and no IaC templates that would need rewriting. — quote: \"Google Cloud VMware Engine can provision VMware nodes quickly and supports bulk migration of the vSphere estate ... we've only used the provider's published migration guidance for reference — no assessment data or custom rules are kept here ... its tooling covers the VM move only, without help for the Windows licensing or the contact-centre integrations. The accelerator saves weeks on the lift but does little for the rest of the programme.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_D004-M1",
+      "supporting_evidence": "AZURE entry:\nAnswer quote: \"Azure VMware Solution with VMware HCX migration tooling and published landing-zone reference architectures ... These accelerators wire in the provider's own networking, identity and monitoring, so adopting them means building against its landing-zone patterns ... Recreating the equivalent elsewhere is IaC and service-remapping work, not novel architecture.\"\n\nCriterion_met: Medium — ALL three conditions met:\n(1) Provider solution templates/reference architectures identified: \"published landing-zone reference architectures\" for the vSphere estate — unambiguously names reference architectures used for deployment.\n(2) Provider-specific services integrated: \"Azure VMware Solution with VMware HCX migration tooling … wires in the provider's own networking, identity and monitoring\" — names Azure-specific services integrated by the accelerators.\n(3) Patterns are standard and team understands them independently: \"the underlying approach of HCX bulk migration of VMs followed by selective replatforming is a standard, well-understood pattern the team can reason about independently. Recreating the equivalent elsewhere is IaC and service-remapping work, not novel architecture.\" — explicitly states architectural patterns are standard and team-independent.\n\nFinding source (Severity Test / findings): DPQ_D004-M1 — reference architectures and solution templates hard-wire multiple provider services into pre-built IaC that must be fully rewritten.\n\nGCP entry:\nAnswer quote: \"Google Cloud VMware Engine can provision VMware nodes quickly and supports bulk migration of the vSphere estate ... we've only used the provider's published migration guidance for reference — no assessment data or custom rules are kept here ... its tooling covers the VM move only ... The accelerator saves weeks on the lift but does little for the rest of the programme.\"\n\nCriterion_met: Small — both conditions met:\n(1) Provider guidance used for reference only: \"we've only used the provider's published migration guidance for reference\" — unambiguous guidance-only use.\n(2) No provider-hosted assessment data, no custom governance rules, no IaC templates needing rewriting: \"no assessment data or custom rules are kept here\" explicitly stated; \"tooling covers the VM move only\" with no mention of IaC templates to rewrite.\n\nFinding source: DPQ_D004-S1 — provider best-practice frameworks used as guidance only.\n\nOverall: Azure=Medium, GCP=Small; highest tier is Medium."
+    },
+    {
+      "question_id": "DPQ_D005",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D006",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D007",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D008",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D009",
+      "answer": true,
+      "provider_answers": {
+        "on-premises": "The contact centre takes card payments, and its PCI DSS Level 1 assessment covers the on-premises call recording, telephony and payment-capture systems in this data centre. Moving those systems means a new PCI DSS assessment of the cloud environment and re-scoping the cardholder data environment, which the security team estimates at four to six months with an external assessor."
+      },
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_D009-M1",
+      "supporting_evidence": "ON-PREMISES entry:\n\nAnswer quote: \"its PCI DSS Level 1 assessment covers the on-premises call recording, telephony and payment-capture systems in this data centre. Moving those systems means a new PCI DSS assessment of the cloud environment and re-scoping the cardholder data environment, which the security team estimates at four to six months with an external assessor.\"\n\nTier analysis:\n- The response names the current provider (on-premises) and identifies a specific PCI DSS Level 1 certification scope that covers specific on-premises systems (call recording, telephony, payment-capture) in this data centre.\n- PCI DSS is a broadly available framework (not native to a single provider), so this does not meet Large.\n- However, the certification scope is THIS provider's specific implementation: the cardholder data environment is scoped to these on-premises systems, and moving would require re-scoping the CDE and a new PCI DSS assessment — i.e., significant adaptation, not merely operational reconfiguration. The security team estimates four to six months with an external assessor.\n- This meets Medium: the framework (PCI DSS) is broadly available, but the certification scope and attestation are tied to this provider's specific implementation and must be re-scoped and re-assessed to move.\n- It does NOT meet Large because there is no indication of classified-environment accreditation, provider-native compliance automation with non-portable artefacts, or a full re-accreditation taking months/years (four to six months is significant adaptation, not \"years\" or \"from scratch\" re-accreditation of a classified environment).\n- It does NOT meet Small because the response identifies a specific certification scope and assessment that must be rebuilt — not merely operational differences like report portals or scan cadence.\n\nRequired fact — what anchors it to this provider: The response states the PCI DSS Level 1 assessment covers specific on-premises systems in this data centre, and moving requires re-scoping the CDE and a new assessment — this is this provider's specific certification scope implementation. Stated: true.\n\nFinding (Severity Test knowledge): DPQ_D009-M1 — \"Specialised certifications and per-service scope differences narrow provider choice for payment, financial, and data protection workloads.\" Also DPQ_D009-M5 — \"Formal compliance certification evidence is bound to the current provider, requiring reassessment and partial evidence rebuild on migration.\" Both support Medium.",
+      "provider_tiers": [
+        {
+          "provider": "on-premises",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names THIS provider AND identifies a compliance capability the workload relies on that is this provider's specific implementation (narrower scope elsewhere, different attestation or key-management architecture, provider-specific control implementations) that must be adapted or rebuilt to move. — quote: \"its PCI DSS Level 1 assessment covers the on-premises call recording, telephony and payment-capture systems in this data centre. Moving those systems means a new PCI DSS assessment of the cloud environment and re-scoping the cardholder data environment, which the security team estimates at four to six months with an external assessor.\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_D010",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D011",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D012",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C001",
+      "answer": true,
+      "provider_answers": {
+        "azure": "The estate runs Windows Server and some SQL Server Standard licences under an active Software Assurance agreement. Azure Hybrid Benefit lets those SA-covered licences run on Azure Virtual Machines and Azure VMware Solution at a much lower rate, but the benefit only exists on this provider and only holds while Software Assurance stays current — let SA lapse and the licences fall back to licence-included pricing. So placing the workload here means checking SA coverage and Hybrid Benefit eligibility and re-buying licences where SA has lapsed.",
+        "gcp": "The same Windows workloads carry no licence specific to this provider tying them to it. They'd land first on Google Cloud VMware Engine as a lift-and-shift, then can move to native Compute Engine, where Windows runs on licence-included on-demand images — no Software Assurance or special agreement needed. The one wrinkle on the native path is that Windows is licensed per vCPU, so you pick right-sized or custom machine types to keep the count sensible."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer names the software product; AND (2) describes a commercial friction that applies on migration (e.g. marketplace-purchased licences cannot transfer; virtualisation subscriptions bought through a provider need re-procurement; GPU software EULAs are per-provider; middleware licence counting differs on the target provider). — quote: \"Windows Server and some SQL Server Standard licences under an active Software Assurance agreement. Azure Hybrid Benefit lets those SA-covered licences run on Azure Virtual Machines and Azure VMware Solution at a much lower rate, but the benefit only exists on this provider and only holds while Software Assurance stays current — let SA lapse and the licences fall back to licence-included pricing. So placing the workload here means checking SA coverage and Hybrid Benefit eligibility and re-buying licences where SA has lapsed.\""
+        },
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: ALL of: (1) the answer names the software product; AND (2) describes a difference addressable through configuration or instance selection without renegotiation or re-procurement (e.g. per-vCPU count differs — right-size instances). — quote: \"Windows workloads carry no licence specific to this provider tying them to it ... Windows is licensed per vCPU, so you pick right-sized or custom machine types to keep the count sensible.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_C001-M1",
+      "supporting_evidence": "AZURE entry: answer_quote = \"Windows Server and some SQL Server Standard licences under an active Software Assurance agreement. Azure Hybrid Benefit lets those SA-covered licences run on Azure Virtual Machines and Azure VMware Solution at a much lower rate, but the benefit only exists on this provider and only holds while Software Assurance stays current — let SA lapse and the licences fall back to licence-included pricing. So placing the workload here means checking SA coverage and Hybrid Benefit eligibility and re-buying licences where SA has lapsed.\"\n\nThis meets the Medium resolution criterion: (1) Named products: Windows Server and SQL Server Standard — both explicitly named. (2) Commercial friction on migration: the response describes that Azure Hybrid Benefit only exists on Azure and requires active Software Assurance; if SA lapses, licences revert to full licence-included pricing and must be re-bought (\"re-buying licences where SA has lapsed\"). This is a material cost/procurement friction tied to the provider, not a prohibition. No finding forces Large (no vendor prohibition, no 4x+ cost multiplier stated, no re-platforming required). The friction is conditional on SA status, which is a commercial/procurement constraint. This aligns with finding DPQ_C001-M1 by analogy (provider-tied benefit requiring procurement action to maintain).\n\nREQUIRED FACTS (Medium, Azure): (1) Software product named — stated: \"Windows Server and some SQL Server Standard licences\". (2) Commercial friction described — stated: re-buying licences where SA has lapsed, Hybrid Benefit only on this provider.\n\nGCP entry: answer_quote = \"Windows workloads carry no licence specific to this provider tying them to it ... Windows is licensed per vCPU, so you pick right-sized or custom machine types to keep the count sensible.\"\n\nThis meets the Small resolution criterion: (1) Named product: Windows (workloads) — named. (2) Difference addressable through configuration/instance selection: per-vCPU licensing on GCP, addressed by right-sizing or custom machine types — no renegotiation or re-procurement required. This aligns with finding DPQ_C001-S1 (per-vCPU licence counting varies by provider, fixable by right-sizing).\n\nREQUIRED FACTS (Small, GCP): (1) Software product named — stated: \"Windows workloads\". (2) Addressable by configuration/instance selection — stated: \"Windows is licensed per vCPU, so you pick right-sized or custom machine types.\"\n\nOverall: Azure = Medium, GCP = Small. Highest tier = Medium."
+    },
+    {
+      "question_id": "DPQ_C002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C004",
+      "answer": true,
+      "provider_answers": {
+        "azure": "This provider is putting roughly $400K of Azure Migrate and Modernize funding on the table to offset the VMware move, plus a one-year compute savings plan here at about 35% off pay-as-you-go that stays flexible across VM families. It is a one-year term billed monthly and isn't tied to specific instance types, so how much of the spend to cover under it is just a coverage decision we'd make at the time.",
+        "gcp": "This provider is offering roughly $300K in migration credits for the data-centre exit, which burn down over the first year. They've also quoted one-year flexible spend-based committed-use discounts of about 28% across Compute Engine families in any region, but nothing's been signed — there's no existing relationship or contract with them, so right now all we actually have is the credit programme and pay-as-you-go pricing."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: commitments with some flexibility (convertible, resaleable, or <12 months remaining) — quote: \"roughly $400K of Azure Migrate and Modernize funding ... plus a one-year compute savings plan here at about 35% off pay-as-you-go ... a one-year term billed monthly and isn't tied to specific instance types\""
+        },
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: free-tier or credit programs — quote: \"roughly $300K in migration credits for the data-centre exit, which burn down over the first year ... one-year flexible spend-based committed-use discounts of about 28% ... no existing relationship or contract with them, so right now all we actually have is the credit programme and pay-as-you-go pricing\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_C004-M1",
+      "supporting_evidence": "AZURE entry — answer_quote: \"roughly $400K of Azure Migrate and Modernize funding ... plus a one-year compute savings plan here at about 35% off pay-as-you-go ... a one-year term billed monthly and isn't tied to specific instance types\". The Azure Migrate and Modernize funding is a credit/migration incentive program (Small criterion (2): free-tier or credit programs), but the savings plan is also mentioned. The savings plan is explicitly described as one-year term and NOT tied to specific instance types — this means it has flexibility (not locked to an instance family). A one-year term equals exactly 12 months remaining at inception, which is the boundary of \"< 12 months remaining\" or borderline; however the key characteristic stated is flexibility (not tied to specific instance types, stays flexible across VM families). This meets Medium criterion (1): \"commitments with some flexibility (convertible, resaleable, or <12 months remaining)\". The savings plan is a commitment with stated flexibility, satisfying Medium. The migration funding credit is Small, but the savings plan pushes this to Medium. Finding DPQ_C004-M1 is nearby but not exact; the best match is DPQ_C004-M3 or general Medium finding. Severity Test (general knowledge): Medium criterion (1) covers flexible commitments.\n\nGCP entry — answer_quote: \"roughly $300K in migration credits for the data-centre exit, which burn down over the first year ... one-year flexible spend-based committed-use discounts of about 28% ... no existing relationship or contract with them, so right now all we actually have is the credit programme and pay-as-you-go pricing\". The response explicitly states that the CUD quotes have not been signed and there is no existing contract — \"nothing's been signed\". Therefore the only active discounts are the migration credits (Small criterion (2): free-tier or credit programs) and pay-as-you-go pricing (Small criterion (1): discounts with no contractual obligation). The CUDs are not in force, so they do not raise the tier. GCP resolves Small. Finding DPQ_C004-S3 matches (credit programs, negligible constraint).\n\nOverall: Azure = Medium, GCP = Small. Highest tier = Medium."
+    },
+    {
+      "question_id": "DPQ_C005",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C006",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C007",
+      "answer": true,
+      "provider_answers": {
+        "azure": "The parent organisation already holds a consumption commitment (MACC) with this provider of about $30M over five years, with roughly $18M and three years still to run, and it is currently tracking under plan with significant unused headroom. The commitment is a non-cancellable minimum-spend agreement: any shortfall against the committed amount is billed at term end regardless of usage, so unconsumed headroom is pure waste. Migrating the contact-centre and back-office estate here would draw down this existing commitment and directly offset the shortfall risk, and this workload is explicitly earmarked in the consumption plan to help close the gap.",
+        "gcp": "There's no committed spend or contract of any kind with this provider, so anything we run here starts on pay-as-you-go. Nothing on the commercial side is pulling this workload toward it, and there's no shortfall to worry about either way."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names the provider; AND (2) states the remaining obligation (its value and remaining term); AND (3) indicates the commitment is irrevocable (e.g. a spend-based savings commitment, non-convertible reserved capacity, an enterprise minimum spend with shortfall penalties). — quote: \"parent organisation already holds a consumption commitment (MACC) with this provider of about $30M over five years, with roughly $18M and three years still to run ... The commitment is a non-cancellable minimum-spend agreement: any shortfall against the committed amount is billed at term end regardless of usage\""
+        },
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: The answer names the provider AND ANY ONE of: (4) other workloads on the provider would consume the commitment regardless of this workload's placement. — quote: \"There's no committed spend or contract of any kind with this provider, so anything we run here starts on pay-as-you-go.\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_C007-L2",
+      "supporting_evidence": "AZURE: The response states \"parent organisation already holds a consumption commitment (MACC) with this provider of about $30M over five years, with roughly $18M and three years still to run.\" This meets Large condition (2): remaining obligation value (~$18M) and remaining term (~3 years, well beyond 12 months) are explicitly stated. The response also states \"The commitment is a non-cancellable minimum-spend agreement: any shortfall against the committed amount is billed at term end regardless of usage,\" meeting Large condition (3): the commitment is irrevocable with shortfall penalties. Provider is identified via the entry's provider field (AZURE), meeting condition (1). Additionally, the response notes the workload \"is explicitly earmarked in the consumption plan to help close the gap,\" indicating it represents a significant share of the committed spend — consistent with Large. No required facts beyond the resolution criterion are listed in the sufficiency criterion. This entry resolves Large.\n\nGCP: The response states \"There's no committed spend or contract of any kind with this provider, so anything we run here starts on pay-as-you-go.\" This explicitly states there is no commitment at all, meaning financial exposure is zero — the lowest possible within Small (low financial exposure, no contractual minimum). Provider is identified via the entry's provider field (GCP), meeting the Small naming condition. The response unambiguously resolves Small.\n\nFindings used (Severity Test / findings): DPQ_C007-L2 matches AZURE: enterprise minimum-spend agreement with shortfall penalties. DPQ_C007-L1 also applies: non-cancellable spend-based commitment with no exit mechanism stated.\n\nHighest tier across both entries: Large (AZURE)."
+    },
+    {
+      "question_id": "DPQ_C008",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O001",
+      "answer": true,
+      "provider_answers": {
+        "azure": "The infrastructure team knows Windows Server and Active Directory well, holds several Administrator certifications on this provider, and already runs the vendor's Windows management tooling for the estate. What they haven't done is run a production workload here at scale — their knowledge of this provider comes from the certs and the tooling, not from years of handling live incidents on it. Getting them ready to operate this estate here is a few weeks to a few months of training, and that knowledge sits across the team, not with one or two people.",
+        "on-premises": "The same team hold VMware VCP certifications and run the current estate on VMware's own management and monitoring tooling. Because a managed VMware service is still VMware, most of that carries over with some retraining — weeks to a couple of months, not a rebuild — and the knowledge is spread across several admins with written runbooks, so nothing hangs on one person."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names a provider AND ANY ONE of: (1) certification investment; (2) use of provider-native operational tooling; (3) a hiring pipeline oriented to one provider — AND no deep production troubleshooting dependency or key-person concentration. — quote: \"holds several Administrator certifications on this provider, and already runs the vendor's Windows management tooling for the estate ... their knowledge of this provider comes from the certs and the tooling, not from years of handling live incidents on it ... Getting them ready to operate this estate here is a few weeks to a few months of training, and that knowledge sits across the team, not with one or two people\""
+        },
+        {
+          "provider": "on-premises",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names a provider AND ANY ONE of: (1) certification investment; (2) use of provider-native operational tooling; (3) a hiring pipeline oriented to one provider — AND no deep production troubleshooting dependency or key-person concentration. — quote: \"hold VMware VCP certifications and run the current estate on VMware's own management and monitoring tooling ... most of that carries over with some retraining — weeks to a couple of months, not a rebuild — and the knowledge is spread across several admins with written runbooks, so nothing hangs on one person\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_O001-M1",
+      "supporting_evidence": "AZURE entry: answer_quote = \"holds several Administrator certifications on this provider, and already runs the vendor's Windows management tooling for the estate ... their knowledge of this provider comes from the certs and the tooling, not from years of handling live incidents on it ... Getting them ready to operate this estate here is a few weeks to a few months of training, and that knowledge sits across the team, not with one or two people\". This meets Medium: (1) certification investment is explicitly stated (\"holds several Administrator certifications on this provider\") and (2) provider-native operational tooling is explicitly stated (\"already runs the vendor's Windows management tooling\"). The response also explicitly rules out deep production troubleshooting dependency (\"knowledge comes from the certs and the tooling, not from years of handling live incidents\") and rules out key-person concentration (\"knowledge sits across the team, not with one or two people\"). No Large criterion is met because there is no multi-year production ops experience, no incident-response/troubleshooting expertise, and no key-person risk. No Small criterion is met as no cross-provider or vendor-neutral tooling is mentioned. Medium is unambiguously forced. Findings used (Severity Test/findings): DPQ_O001-M1 (certification investment), DPQ_O001-M3 (provider-native tooling).\n\nON-PREMISES entry: answer_quote = \"hold VMware VCP certifications and run the current estate on VMware's own management and monitoring tooling ... most of that carries over with some retraining — weeks to a couple of months, not a rebuild — and the knowledge is spread across several admins with written runbooks, so nothing hangs on one person\". This meets Medium: (1) certification investment (\"VMware VCP certifications\") and (2) provider-native operational tooling (\"VMware's own management and monitoring tooling\"). The response rules out deep production troubleshooting dependency (retraining is \"weeks to a couple of months, not a rebuild\") and rules out key-person concentration (\"knowledge is spread across several admins ... nothing hangs on one person\"). Medium is unambiguously forced for the same reasons as AZURE. Findings: DPQ_O001-M1, DPQ_O001-M3. The Severity Test's sufficiency criterion lists no additional required facts beyond meeting one tier's resolution criterion."
+    },
+    {
+      "question_id": "DPQ_O002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O004",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O005",
+      "answer": true,
+      "provider_answers": {
+        "azure": "There's already a Microsoft Entra ID tenant from the organisation's Microsoft 365 use, plus a small landing zone here — a handful of subscriptions, a standard hub-and-spoke network and the default Cloud Adoption Framework guardrails, with nothing custom layered on top. It gives this provider a head start for landing the estate, though it's a starter foundation rather than anything elaborate."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer names the provider; AND (2) describes a foundation that uses the provider's reference landing zone or managed landing zone service with limited custom guardrails, standard networking, and no complex hybrid connectivity or bespoke compliance frameworks — quote: \"a small landing zone here — a handful of subscriptions, a standard hub-and-spoke network and the default Cloud Adoption Framework guardrails, with nothing custom layered on top\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_O005-M4",
+      "supporting_evidence": "Entry: AZURE\nAnswer quote: \"a small landing zone here — a handful of subscriptions, a standard hub-and-spoke network and the default Cloud Adoption Framework guardrails, with nothing custom layered on top\"\n\nCriterion met: Medium (A) — ALL of:\n(1) The provider is identified through the entry's provider field (azure). Rule 1.8 applies: a per-provider answer names the provider through its provider field, so no need for the response text to repeat it.\n(2) The response describes a foundation using the provider's reference landing zone: \"default Cloud Adoption Framework guardrails\" is Azure's well-known reference landing zone pattern (CAF is Microsoft's Azure-specific framework). \"a handful of subscriptions\" = standard account structure. \"a standard hub-and-spoke network\" = standard networking.\n(3) \"with nothing custom layered on top\" explicitly confirms limited custom guardrails. No complex hybrid connectivity is described. No bespoke compliance frameworks are mentioned.\n\nThis meets Medium tier (A) unequivocally: CAF guardrails without customisation is precisely a reference-architecture landing zone. The response's own words confirm all three conditions. The Severity Test notes \"A reference-architecture landing zone is provider-specific by design — it does not on its own establish the Small tier,\" confirming Medium is the correct tier here.\n\nThe sufficiency criterion for this question requires only that one tier's resolution criterion is met; no additional AND-states facts are listed. All conditions are met.\n\nSource: Severity Test (Medium tier, option A). Finding DPQ_O005-M4 by analogy: landing zone code is provider-specific at the resource layer."
+    }
+  ],
+  "question_completion": {
+    "WCQ001": "validated",
+    "WCQ002": "validated",
+    "WCQ003": "validated",
+    "WCQ004": "validated",
+    "WCQ005": "validated",
+    "WCQ006": "validated",
+    "WCQ007": "validated",
+    "WCQ008": "validated",
+    "WCQ009": "validated",
+    "WCQ010": "validated",
+    "DPQ_G001": "validated",
+    "DPQ_G002": "validated",
+    "DPQ_G003": "validated",
+    "DPQ_G004": "validated",
+    "DPQ_G005": "validated",
+    "DPQ_G006": "validated",
+    "DPQ_D001": "validated",
+    "DPQ_D002": "validated",
+    "DPQ_D003": "validated",
+    "DPQ_D004": "validated",
+    "DPQ_D005": "validated",
+    "DPQ_D006": "validated",
+    "DPQ_D007": "validated",
+    "DPQ_D008": "validated",
+    "DPQ_D009": "validated",
+    "DPQ_D010": "validated",
+    "DPQ_D011": "validated",
+    "DPQ_D012": "validated",
+    "DPQ_C001": "validated",
+    "DPQ_C002": "validated",
+    "DPQ_C003": "validated",
+    "DPQ_C004": "validated",
+    "DPQ_C005": "validated",
+    "DPQ_C006": "validated",
+    "DPQ_C007": "validated",
+    "DPQ_C008": "validated",
+    "DPQ_O001": "validated",
+    "DPQ_O002": "validated",
+    "DPQ_O003": "validated",
+    "DPQ_O004": "validated",
+    "DPQ_O005": "validated"
+  },
+  "driver_priorities": {
+    "DRV001": 3,
+    "DRV002": 5,
+    "DRV003": 4,
+    "DRV004": 2,
+    "DRV005": 1
+  }
+}

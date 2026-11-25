@@ -1,0 +1,385 @@
+{
+  "workload_context": {
+    "name": "Shadow-IT Customer Loyalty Platform Brought Under Central IT",
+    "description": "A marketing-built customer loyalty and rewards platform, originally stood up on a standalone Azure subscription outside central IT, now business-critical and failing an internal audit. Central IT's landing zone, security operations and spend commitment are on AWS, but the platform is built heavily on provider-specific Azure services, so a move requires real re-engineering.",
+    "current_provider": "azure",
+    "target_platforms": [
+      "azure",
+      "aws"
+    ],
+    "provider_labels": {
+      "azure": "Azure",
+      "aws": "AWS"
+    },
+    "operating_model": "primary_secondary"
+  },
+  "question_responses": [
+    {
+      "question_id": "WCQ001",
+      "answer": true,
+      "workload_answer": "The loyalty platform's points-accrual, reward-redemption and member-lifecycle logic runs as Azure Durable Functions orchestrations — the proprietary durable task framework, the orchestration/activity trigger model, and Azure Storage-backed state and checkpointing. Because the orchestration state, replay semantics and function bindings are specific to the Durable Functions runtime, there's no drop-in equivalent on another serverless platform, so the workflows would have to be re-expressed against a different durable-execution or step-based model and re-tested. That's a meaningful rewrite of the orchestration layer — on the order of several engineer-months.",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "WCQ001-M3",
+      "supporting_evidence": "1. ANSWER QUOTE AND WHY IT MEETS THE CRITERION: The answer states the workload \"runs as Azure Durable Functions orchestrations — the proprietary durable task framework, the orchestration/activity trigger model, and Azure Storage-backed state and checkpointing\" and that \"there's no drop-in equivalent on another serverless platform, so the workflows would have to be re-expressed against a different durable-execution or step-based model and re-tested ... a meaningful rewrite of the orchestration layer — on the order of several engineer-months.\" This identifies a specific serverless execution model dependency (Azure Durable Functions) requiring substantial refactoring/re-expression to migrate, which is the hallmark of a Medium compute dependency.\n\n2. RESOLUTION CRITERION APPLIED: The Medium tier resolves when \"The answer identifies a specific constraint such as ... serverless functions with high memory/long timeout requirements, direct metadata service HTTP calls, or custom kernel modules — and gives enough detail to distinguish it from a Large dependency (no proprietary silicon) or a Small one (not just image format).\" The answer names Azure Durable Functions' proprietary orchestration model, specifies that state/replay semantics are specific to the runtime, and characterises the migration effort as a rewrite of several engineer-months — sufficient detail to distinguish from Large (no proprietary silicon/accelerators/FPGAs) and from Small (far more than image conversion).\n\n3. MATCHING FINDING: WCQ001-M3 — \"Serverless Compute Execution Limit Divergence: Serverless platforms diverge on timeout, memory, and payload limits, forcing architectural refactoring to migrate.\" The dependency here is broader than execution limits alone (it is the proprietary orchestration/durable task model), but WCQ001-M3 is the closest analogue: a serverless platform dependency requiring architectural refactoring to migrate.\n\n4. ORGANISATIONAL KNOWLEDGE: None used to resolve the tier; the answer itself states the product (Azure Durable Functions) and the provider (Azure).\n\n5. PRODUCT RULE: Azure Durable Functions is a named Azure-managed service. Its proprietary durable task framework and orchestration/activity trigger model are provider-specific characteristics that force a Medium tier. No unestablished product detail could move the tier — there is no proprietary silicon, FPGA, or confidential compute involved (ruling out Large), and the dependency is far more than image format conversion (ruling out Small)."
+    },
+    {
+      "question_id": "WCQ002",
+      "answer": true,
+      "workload_answer": "A lot of the business logic lives in the database rather than in application code. The Cosmos DB member store has server-side stored procedures and pre/post triggers — written in Cosmos's partition-scoped JavaScript — that do points validation and atomic balance updates. A separate Azure SQL points-ledger uses T-SQL stored procedures and triggers for accrual reconciliation and audit. All of this runs inside the database engines, so moving off Azure would mean rewriting that validation, cascading and reconciliation logic either in the application tier or in another engine's procedural language. Realistically that's months of work plus re-validating correctness.",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ002-L1",
+      "supporting_evidence": "The answer explicitly names: (1) Cosmos DB server-side stored procedures and pre/post triggers written in Cosmos's partition-scoped JavaScript performing points validation and atomic balance updates, and (2) Azure SQL T-SQL stored procedures and triggers for accrual reconciliation and audit. It further states \"All of this runs inside the database engines\" and that migration \"would mean rewriting that validation, cascading and reconciliation logic either in the application tier or in another engine's procedural language\" taking \"months of work.\"\n\nThe Large tier resolution criterion states: \"The answer names specific proprietary constructs — stored procedures in PL/SQL or T-SQL, single-table DynamoDB design, Cosmos DB consistency levels in application code, Spanner interleaved tables, proprietary query languages — or states that business logic runs inside the database engine.\" Both conditions are met: specific proprietary constructs are named (Cosmos JS triggers, T-SQL stored procedures/triggers) and it is explicitly stated that business logic runs inside the database engines.\n\nMatching findings: WCQ002-L1 (Stored procedures, triggers, and functions in proprietary or absent procedural models) is directly applicable — Cosmos DB's partition-scoped JavaScript stored procedures/triggers and T-SQL stored procedures/triggers are exactly the constructs described in that finding.\n\nNo organisational knowledge was required; the answer's stated facts alone force the Large tier. No product detail was chosen; both Cosmos DB and Azure SQL are explicitly named in the answer, and their specific procedural constructs are described. The PRODUCT RULE is satisfied: the tier-resolving characteristics are present and forced by the answer's own words."
+    },
+    {
+      "question_id": "WCQ003",
+      "answer": true,
+      "workload_answer": "The app talks directly to Cosmos DB through its SQL (Core) API and query dialect, uses the Cosmos change feed to drive downstream enrichment, and leans on its automatic indexing and request-unit (RU) throughput model. All of that is Cosmos-specific, so moving to a different document database would mean rewriting the data-access code, the change-feed consumers and the indexing/throughput handling. That's a substantial piece of re-engineering across the data-access and change-propagation layers.",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ003-L1",
+      "supporting_evidence": "1. ANSWER QUOTE AND WHY IT MEETS THE CRITERION:\nThe answer states: \"The app talks directly to Cosmos DB through its SQL (Core) API and query dialect, uses the Cosmos change feed to drive downstream enrichment, and leans on its automatic indexing and request-unit (RU) throughput model. All of that is Cosmos-specific, so moving to a different document database would mean rewriting the data-access code, the change-feed consumers and the indexing/throughput handling.\"\n\nThis names specific proprietary storage (database) APIs in use — Cosmos DB's SQL (Core) API, change feed, automatic indexing, and RU throughput model — and explicitly states that migration would require rewriting data-access code and change-feed consumers. This directly satisfies the Large tier resolution criterion.\n\n2. RESOLUTION CRITERION QUOTED FROM SEVERITY TEST:\n\"The answer names specific proprietary storage APIs or SDKs in use, describes storage-embedded compute features (S3 Select, Object Lambda, blob index queries), identifies WORM/immutability configurations tied to compliance mandates, mentions hybrid gateway dependencies (file/volume/tape mode), references provider-specific parallel file systems (Lustre integration, DAOS, GPFS), or describes client-side encryption whose data key envelope can only be decrypted via the original provider's KMS.\" AND \"Migrating requires rewriting storage access code, redesigning compliance workflows, or replacing the storage architecture.\"\n\nThe answer names the specific proprietary APIs (Cosmos DB SQL Core API, change feed) and confirms that migration requires rewriting data-access code and change-feed consumers — both conditions met.\n\n3. FINDING MATCH:\nFinding WCQ003-L1 notes that one major provider's object storage uses a proprietary API with no S3-compatible access layer. By analogy, Cosmos DB's SQL (Core) API and change feed are Azure-proprietary, non-standard interfaces with no cross-provider equivalent — reinforcing the Large classification.\n\n4. ORGANISATIONAL KNOWLEDGE: None used.\n\n5. PRODUCT RULE CHECK:\nThe product is Cosmos DB (Azure's proprietary document/NoSQL database), explicitly named by the answer. The answer describes use of its proprietary SQL (Core) API, change feed, automatic indexing, and RU model — all Cosmos-specific features. This is FORCED by the answer; no assumption or inference required. No unestablished product detail could move the tier downward, as the answer explicitly confirms proprietary API usage and the need to rewrite code on migration."
+    },
+    {
+      "question_id": "WCQ004",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ005",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ006",
+      "answer": true,
+      "workload_answer": "End-user authentication for loyalty members is built on Azure AD B2C, using custom B2C user flows and Identity Experience Framework custom policies, B2C-issued tokens, and social and identity-provider federations configured in the B2C tenant. It's a large, multi-hop setup: a dozen-plus custom policies cover sign-up, sign-in, password reset and profile edit for the whole member base, external identity providers federate into B2C, B2C brokers the sign-in and issues its own tokens, and the application validates those tokens against the B2C claims model. The custom policy XML, user-flow definitions and token/claims model have no direct equivalent on another provider's consumer identity service, so the entire sign-up and sign-in experience and the application's token validation would need to be rebuilt and re-integrated. Rebuilding the consumer identity tier and migrating member credentials is a significant, carefully sequenced effort.",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ006-L4",
+      "supporting_evidence": "The answer states: \"End-user authentication for loyalty members is built on Azure AD B2C, using custom B2C user flows and Identity Experience Framework custom policies, B2C-issued tokens, and social and identity-provider federations configured in the B2C tenant ... a dozen-plus custom policies cover sign-up, sign-in, password reset and profile edit for the whole member base, external identity providers federate into B2C, B2C brokers the sign-in and issues its own tokens, and the application validates those tokens against the B2C claims model.\"\n\nCondition (1) — names specific provider-native IAM services in active use: Azure AD B2C is a provider-native identity service (AZURE). The Identity Experience Framework and custom B2C user flows are proprietary Azure AD B2C mechanisms. This is unambiguously an Azure-specific, proprietary service in active use.\n\nCondition (2) — significant scale or complexity: \"a dozen-plus custom policies\" covering multiple user flows (sign-up, sign-in, password reset, profile edit), multi-hop broker pattern (external identity providers federate into B2C → B2C brokers sign-in and issues its own tokens → application validates against B2C claims model), and the answer explicitly states \"It's a large, multi-hop setup.\" This matches the Large tier's multi-hop trust chain and many-policies indicators.\n\nThe answer also notes \"The custom policy XML, user-flow definitions and token/claims model have no direct equivalent on another provider's consumer identity service, so the entire sign-up and sign-in experience and the application's token validation would need to be rebuilt and re-integrated\" — confirming architectural pervasiveness, not bounded/adaptable usage (ruling out Medium).\n\nThere is no mention of an external key manager or policy-as-code layer sitting above provider IAM that would weaken the tier.\n\nSeverity Test (knowledge source): Large tier resolution criterion requires both (1) and (2), both of which are met.\nFinding WCQ006-L4 (knowledge source): \"Cross-Service Trust Chains Are Architecturally Unique to Each Provider: The workload's services authenticate through provider-specific trust chains (role assumption, scope assignments, impersonation), often multi-hop.\" — directly analogous to the multi-hop B2C broker chain described."
+    },
+    {
+      "question_id": "WCQ007",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ008",
+      "answer": true,
+      "workload_answer": "The platform was largely stood up through the Azure portal and is now maintained with provider-native infrastructure-as-code: ARM/Bicep templates for infrastructure, with much of the original configuration created by hand in the console rather than captured as code. The ARM/Bicep templates and the click-ops configuration have no portable equivalent or automated translation path, so they would have to be rebuilt from scratch as portable IaC (e.g. Terraform) for another provider. CI/CD runs on Azure DevOps Pipelines; the pipeline tool itself is not provider-locked and can deploy to other providers, but its Azure service connections, ARM/Bicep deployment tasks and resource-specific steps are Azure-specific and would need to be reworked. The provider-native IaC and the hand-built portal state are the primary deployment lock-in and must be unwound before anything else can move, so this directly blocks portability. Rebuilding the IaC and re-pointing the pipeline is a substantial, largely from-scratch effort for the infrastructure layer.",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ008-L1",
+      "supporting_evidence": "The answer states: \"ARM/Bicep templates for infrastructure, with much of the original configuration created by hand in the console rather than captured as code. The ARM/Bicep templates and the click-ops configuration have no portable equivalent or automated translation path.\" This directly names ARM/Bicep as the provider-native IaC language and explicitly states there is no portable equivalent or automated translation path, matching the Large tier resolution criterion: \"The answer names a provider-native IaC language (e.g. CloudFormation, ARM/Bicep, GCP Deployment Manager)... as the primary deployment mechanism.\" The answer also names Azure DevOps Pipelines as the CI/CD tool, which is a provider-native CI/CD service also listed in the Large tier criterion. The answer further confirms the lock-in: \"The provider-native IaC and the hand-built portal state are the primary deployment lock-in and must be unwound before anything else can move\" and \"Rebuilding the IaC and re-pointing the pipeline is a substantial, largely from-scratch effort.\" This aligns with finding WCQ008-L1 (Proprietary IaC template languages require complete rewrite for migration) and WCQ008-L5 (Provider-specific CI/CD pipeline definitions with no interchange standard). No product detail is ambiguous; ARM/Bicep and Azure DevOps Pipelines are explicitly named and their lock-in characteristics are described. The tier is forced beyond reasonable doubt."
+    },
+    {
+      "question_id": "WCQ009",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ010",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G001",
+      "answer": true,
+      "provider_answers": {
+        "azure": "About 6 TB of loyalty member profiles, points balances and transaction history sit in Azure Cosmos DB, geo-replicated across North Europe and West Europe for availability and read latency. The nightly enrichment and points-accrual pipelines are written straight against Cosmos DB SQL API endpoints with hardcoded account and container paths, and an Azure Synapse Link feed pushes the data into a reporting store. Moving it would mean rebuilding that two-region replication setup and repointing every hardcoded pipeline path."
+      },
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G001-M1",
+      "supporting_evidence": "The answer states \"About 6 TB of loyalty member profiles, points balances and transaction history sit in Azure Cosmos DB, geo-replicated across North Europe and West Europe\" and \"nightly enrichment and points-accrual pipelines are written straight against Cosmos DB SQL API endpoints with hardcoded account and container paths, and an Azure Synapse Link feed pushes the data into a reporting store.\"\n\nThe data volume (6 TB) is under 10 TB, which on volume alone would point to Small. However, the Medium resolution criterion states: \"The answer names the provider AND describes data in the tens-to-hundreds-of-TB range, OR replication across multiple regions, OR lifecycle/tiering policies that would need rebuilding, OR pipelines with hardcoded provider storage paths.\" The answer explicitly names Azure (Azure Cosmos DB) AND describes two Medium-tier signals: (1) geo-replication across two Azure regions (North Europe and West Europe) and (2) hardcoded pipeline paths against Cosmos DB SQL API endpoints with hardcoded account and container paths.\n\nThese signals independently satisfy the Medium criterion regardless of the data volume being under 10 TB. The answer also mentions an Azure Synapse Link feed, further deepening the provider-specific integration.\n\nRelevant findings: DPQ_G001-M1 (multi-region replication multiplies migration coordination complexity) and DPQ_G001-M3 (ETL/ELT pipelines embed provider-specific storage paths and service integrations) both align with the stated facts.\n\nNo product detail ambiguity that would move the tier: Azure Cosmos DB is explicitly named as the provider service, multi-region replication is confirmed, and hardcoded pipeline paths are confirmed. The tier is forced to Medium by two independent Medium criteria.",
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "severity_tier": "Medium",
+          "is_sufficient": true,
+          "rationale": "Medium: replication across multiple regions, or pipelines with hardcoded provider storage paths — quote: \"About 6 TB of loyalty member profiles, points balances and transaction history sit in Azure Cosmos DB, geo-replicated across North Europe and West Europe ... nightly enrichment and points-accrual pipelines are written straight against Cosmos DB SQL API endpoints with hardcoded account and container paths, and an Azure Synapse Link feed pushes the data into a reporting store.\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_G002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G004",
+      "answer": true,
+      "provider_answers": {
+        "azure": "The loyalty API talks to marketing's existing customer web portal (also hosted here) over plain HTTPS REST, and both services accept the same OIDC-issued end-user tokens. It's a loose integration — there's no shared database between them. Relocating the loyalty platform would just mean repointing the endpoint URLs and reconfiguring the token trust and credentials for this interface, not re-architecting it."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: The answer identifies the provider AND describes inter-workload communication over standard protocols (HTTP, gRPC, AMQP) or portable queue/discovery mechanisms, where switching requires endpoint and credential reconfiguration, not architectural change. — quote: \"loyalty API talks to marketing's existing customer web portal (also hosted here) over plain HTTPS REST, and both services accept the same OIDC-issued end-user tokens ... Relocating the loyalty platform would just mean repointing the endpoint URLs and reconfiguring the token trust and credentials for this interface, not re-architecting it.\""
+        }
+      ],
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_G004-S1",
+      "supporting_evidence": "AZURE entry: answer_quote = \"loyalty API talks to marketing's existing customer web portal (also hosted here) over plain HTTPS REST, and both services accept the same OIDC-issued end-user tokens ... Relocating the loyalty platform would just mean repointing the endpoint URLs and reconfiguring the token trust and credentials for this interface, not re-architecting it.\"\n\nProvider identification: The entry's provider field is \"azure\" and the response states the coupled workload is \"also hosted here,\" i.e., on Azure (the Current Provider per <platform>). Rule 1.7 applies — the provider is established by the entry's provider field.\n\nSmall tier resolution criterion: \"The answer identifies the provider AND describes inter-workload communication over standard protocols (HTTP, gRPC, AMQP) or portable queue/discovery mechanisms, where switching requires endpoint and credential reconfiguration, not architectural change.\"\n\n— Standard protocol: \"plain HTTPS REST\" is unambiguously HTTP-based, a standard protocol listed in the Small criterion (HTTP). This is true of every use of plain HTTPS REST.\n— OIDC tokens: OIDC (OpenID Connect) is a provider-agnostic, open-standard identity protocol; not Azure-native managed identity (which would push to Large). The response explicitly states \"It's a loose integration — there's no shared database between them,\" ruling out Large.\n— Switching cost: The response explicitly states \"Relocating the loyalty platform would just mean repointing the endpoint URLs and reconfiguring the token trust and credentials for this interface, not re-architecting it.\" This directly matches the Small criterion's condition of \"endpoint and credential reconfiguration, not architectural change.\"\n\nNo Large indicators: No shared managed database, no provider-native identity (managed identities/instance roles), no workflow orchestration service. The response explicitly excludes a shared database.\nNo Medium indicators: No provider-managed event bus, service mesh, or managed ETL pipeline is described.\n\nClosest finding: DPQ_G004-S1 (portable queue/messaging semantics) is the nearest analogy to a portable HTTP API interface, though DPQ_G004-S2 also partially applies. The best match is the Small tier generally; no single finding is a perfect match for a plain HTTP REST API, but the Small tier is clearly met.\n\nREQUIRED facts both stated: provider identified (via entry provider field + \"also hosted here\"); communication is over plain HTTPS REST with endpoint/credential reconfiguration only."
+    },
+    {
+      "question_id": "DPQ_G005",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G006",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D001",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D004",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D005",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D006",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D007",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D008",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D009",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D010",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D011",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D012",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C001",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C004",
+      "answer": true,
+      "provider_answers": {
+        "aws": "Placed here, the loyalty workload would immediately fall under central IT's negotiated Enterprise Discount Program rate across its compute and storage, and would be covered by central IT's existing Compute Savings Plans. Those plans are not reservations: the committed hourly spend applies automatically across any eligible compute (EC2, Fargate and Lambda) regardless of instance family, size or region, without exchanges or modifications, and the plans renew as overlapping tranches through roughly the next 18 months rather than expiring at a single clean point. Central FinOps actively recommends placing new workloads here to deepen committed-use coverage. The flexibility is in where the commitment applies, not an exit path, so the pull is real but not a hard contractual lock."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: (3) staggered or overlapping commitment tranches without a single clean expiry point; (4) the organisation follows provider cost-optimisation recommendations that deepen commitment coverage. — quote: \"covered by central IT's existing Compute Savings Plans ... the plans renew as overlapping tranches through roughly the next 18 months rather than expiring at a single clean point. Central FinOps actively recommends placing new workloads here to deepen committed-use coverage.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_C004-M2",
+      "supporting_evidence": "AWS entry — answer_quote: \"covered by central IT's existing Compute Savings Plans ... the plans renew as overlapping tranches through roughly the next 18 months rather than expiring at a single clean point. Central FinOps actively recommends placing new workloads here to deepen committed-use coverage.\"\n\nCriterion_met analysis:\n(3) Staggered/overlapping commitment tranches without a single clean expiry point: The response explicitly states the plans \"renew as overlapping tranches through roughly the next 18 months rather than expiring at a single clean point.\" This unambiguously describes overlapping tranches with no single clean expiry — every reading of these words leads to the same conclusion.\n(4) Organisation follows provider cost-optimisation recommendations that deepen commitment coverage: The response states \"Central FinOps actively recommends placing new workloads here to deepen committed-use coverage.\" This unambiguously describes the organisation following internal/provider cost-optimisation guidance that deepens commitment to AWS — no other reasonable reading exists.\n\nBoth conditions independently satisfy Medium resolution criteria (3) and (4). No Large criterion is met: there is no stated dollar value locked in, no shortfall penalty, and while ~18 months of overlapping tranches is mentioned, the response does not state any single commitment with more than 12 months remaining — it describes rolling tranches, not a single non-cancellable term exceeding 12 months. The Compute Savings Plans also have flexibility (they apply across any eligible compute regardless of instance family, size or region), which is consistent with Medium rather than Large.\n\nSeverity Test source: Medium tier, criteria (3) and (4).\nFinding (Severity Test): DPQ_C004-M2 (FinOps recommendations deepening commitment) and the overlapping-tranches scenario aligns with Medium tier.\n\nNo REQUIRED facts beyond the resolution criterion are listed in the sufficiency criterion. The answer is sufficient."
+    },
+    {
+      "question_id": "DPQ_C005",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C006",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C007",
+      "answer": true,
+      "provider_answers": {
+        "aws": "Central IT holds an Enterprise Discount Program commitment here of about $40M over three years with roughly 26 months remaining, and is currently tracking around 20% behind the required run-rate with the shortfall billed at term end; the commitment is non-cancellable. Because central IT is actively looking for workloads to place here to consume the under-used commitment, running the loyalty platform here would absorb committed spend that would otherwise be wasted.",
+        "azure": "The loyalty platform runs on a standalone subscription here billed pay-as-you-go on a marketing-department credit card, with no enterprise agreement, savings plan or committed-use discount attached, at roughly $35K per month of list-price spend. There is no commitment to strand and no shortfall exposure, so keeping it here carries no spend-commitment lock-in."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names the provider; AND (2) states the remaining obligation (its value and remaining term); AND (3) indicates the commitment is irrevocable (e.g. a spend-based savings commitment, non-convertible reserved capacity, an enterprise minimum spend with shortfall penalties). — quote: \"Enterprise Discount Program commitment here of about $40M over three years with roughly 26 months remaining ... the commitment is non-cancellable ... Central IT is actively looking for workloads to place here to consume the under-used commitment\""
+        },
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: The answer names the provider AND ANY ONE of: (4) other workloads on the provider would consume the commitment regardless of this workload's placement. — quote: \"no enterprise agreement, savings plan or committed-use discount attached ... There is no commitment to strand and no shortfall exposure, so keeping it here carries no spend-commitment lock-in.\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_C007-L2",
+      "supporting_evidence": "AWS entry — answer_quote: \"Enterprise Discount Program commitment here of about $40M over three years with roughly 26 months remaining ... the commitment is non-cancellable ... Central IT is actively looking for workloads to place here to consume the under-used commitment.\" This meets Large: (1) Provider is named via its provider field (AWS); (2) remaining obligation is stated: ~$40M total over 3 years, ~26 months remaining — both value and term explicitly given; (3) irrevocability is unambiguously stated: \"the commitment is non-cancellable.\" All three required facts for Large are stated. The note that other workloads are being sought to absorb the shortfall is a weaker-within-tier signal but does NOT block Large — it is not a resolution criterion condition. Finding DPQ_C007-L2 also aligns: enterprise minimum spend with shortfall penalties / tracking 20% behind run-rate.\n\nAZURE entry — answer_quote: \"no enterprise agreement, savings plan or committed-use discount attached ... There is no commitment to strand and no shortfall exposure, so keeping it here carries no spend-commitment lock-in.\" Provider is named via its provider field (AZURE). The response explicitly states there is NO commitment of any kind (pay-as-you-go, no EA, no savings plan, no committed-use discount). This resolves Small under criterion (2) — low financial exposure: effective zero remaining obligation — or more precisely, the workload carries no contractual spend commitment at all, which is the weakest possible Small scenario. The Small tier's resolution criterion requires the provider name plus any one of its listed conditions; the absence of any commitment satisfies \"low financial exposure (judged on the total remaining obligation)\" as the obligation is zero.\n\nOverall answer severity: Large (highest of Large and Small)."
+    },
+    {
+      "question_id": "DPQ_C008",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O001",
+      "answer": true,
+      "provider_answers": {
+        "aws": "Central IT's cloud platform team — about 40 engineers — has run this provider in production for more than six years. They do their own incident response, troubleshooting and performance tuning in CloudWatch, GuardDuty and Security Hub, keep a large library of provider-native runbooks, and several hold Professional and Specialty certifications on this provider.",
+        "azure": "The loyalty platform is run by six developers inside the marketing BU. They hold Developer and Administrator Associate certifications on this provider and work day-to-day in its portal, Azure DevOps and Application Insights. It's a small, operationally junior team with no multi-year production incident-response track record and nobody who's the single irreplaceable expert."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: The answer names a provider AND ANY ONE of: (1) multi-year production operations experience on it; (2) provider-specific incident response or troubleshooting skills; (3) expertise concentrated in a small number of individuals with no cross-training. — quote: \"Central IT's cloud platform team — about 40 engineers — has run this provider in production for more than six years. They do their own incident response, troubleshooting and performance tuning in CloudWatch, GuardDuty and Security Hub, keep a large library of provider-native runbooks\""
+        },
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names a provider AND ANY ONE of: (1) certification investment; (2) use of provider-native operational tooling; (3) a hiring pipeline oriented to one provider — AND no deep production troubleshooting dependency or key-person concentration. — quote: \"They hold Developer and Administrator Associate certifications on this provider and work day-to-day in its portal, Azure DevOps and Application Insights ... It's a small, operationally junior team with no multi-year production incident-response track record and nobody who's the single irreplaceable expert.\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O001-L1",
+      "supporting_evidence": "AWS ENTRY:\nAnswer quote: \"Central IT's cloud platform team — about 40 engineers — has run this provider in production for more than six years. They do their own incident response, troubleshooting and performance tuning in CloudWatch, GuardDuty and Security Hub, keep a large library of provider-native runbooks.\"\nProvider is AWS (from provider field).\nThis meets the Large resolution criterion on multiple counts:\n(1) \"run this provider in production for more than six years\" = multi-year production operations experience.\n(2) \"do their own incident response, troubleshooting and performance tuning in CloudWatch, GuardDuty and Security Hub\" = provider-specific incident response and troubleshooting skills.\nNo condition of the Medium or Small tiers is needed; two Large conditions are independently satisfied. The response explicitly names AWS-native tooling (CloudWatch, GuardDuty, Security Hub) confirming provider-specific embedding. The team size (40 engineers) means no key-person concentration, but that is a \"weaker within tier\" signal, not a resolution criterion condition; tier is still firmly Large.\nRelevant findings (Severity Test / findings): DPQ_O001-L1 (concentrated incident response and troubleshooting in proprietary toolchains over years of production); DPQ_O001-M3 (provider-native monitoring tooling – subsumed by Large here).\n\nAZURE ENTRY:\nAnswer quote: \"They hold Developer and Administrator Associate certifications on this provider and work day-to-day in its portal, Azure DevOps and Application Insights ... It's a small, operationally junior team with no multi-year production incident-response track record and nobody who's the single irreplaceable expert.\"\nProvider is AZURE (from provider field).\nMeets Medium criterion: (1) \"Developer and Administrator Associate certifications\" = certification investment; (2) \"work day-to-day in its portal, Azure DevOps and Application Insights\" = use of provider-native operational tooling.\nThe response explicitly rules out deep production troubleshooting dependency (\"no multi-year production incident-response track record\") and key-person concentration (\"nobody who's the single irreplaceable expert\"), satisfying the Medium condition \"AND no deep production troubleshooting dependency or key-person concentration.\"\nRelevant findings: DPQ_O001-M1 (certification investment); DPQ_O001-M3 (provider-native tooling expertise).\n\nOVERALL: Highest tier is Large (AWS). Answer is sufficient."
+    },
+    {
+      "question_id": "DPQ_O002",
+      "answer": true,
+      "provider_answers": {
+        "azure": "Marketing runs its whole digital estate here — the loyalty platform, the campaign microsites and the CRM integration all live in subscriptions on this provider, under a lightweight BU list of approved services and a cost-allocation and chargeback model built on it. It's governed at the BU level through that approved-services list and chargeback setup, not by a dedicated platform team."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names the provider AND ANY ONE of: (1) an approved service catalogue; (2) a chargeback or cost allocation model; (3) architectural standards — AND no deep platform-team coupling, provider-specific runbooks or compliance certification tied to the provider. — quote: \"a lightweight BU list of approved services and a cost-allocation and chargeback model built on it ... governed at the BU level through that approved-services list and chargeback setup, not by a dedicated platform team\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_O002-M2",
+      "supporting_evidence": "AZURE entry — answer_quote: \"a lightweight BU list of approved services and a cost-allocation and chargeback model built on it ... governed at the BU level through that approved-services list and chargeback setup, not by a dedicated platform team\"\n\nCriterion met — Medium: The answer names the provider (Azure is identified through the provider field per instruction 1.7/1.8) AND states two of the three qualifying items: (1) an approved service catalogue — \"a lightweight BU list of approved services\" is an approved service catalogue for the BU; (2) a chargeback or cost allocation model — \"a cost-allocation and chargeback model built on it\" directly states this. Both items unambiguously satisfy ANY ONE of the three Medium conditions; there is no other reasonable reading of these phrases.\n\nNegative condition also met — the response explicitly states governance is \"not by a dedicated platform team\", ruling out deep platform-team coupling. No provider-specific runbooks or compliance certification (SOC 2, ISO 27001, PCI DSS) are mentioned anywhere in the response.\n\nRequired facts:\n1. Provider named: satisfied via provider field (Azure). No gap per rule 1.8.\n2. Approved service catalogue / chargeback model: \"a lightweight BU list of approved services and a cost-allocation and chargeback model built on it\" — stated.\n3. No deep platform-team coupling, runbooks, or compliance certification: \"governed at the BU level through that approved-services list and chargeback setup, not by a dedicated platform team\" — stated; no runbooks or compliance posture mentioned.\n\nFindings used (Severity Test / Known Findings): DPQ_O002-M1 (cost management and chargeback models built around one provider's billing structure) and DPQ_O002-M2 (BU-wide approved service catalogues and architectural standards tied to one provider) both align with what the response describes."
+    },
+    {
+      "question_id": "DPQ_O003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O004",
+      "answer": true,
+      "provider_answers": {
+        "aws": "Central IT's security and compliance function operates entirely here: a large library of custom AWS Config rules and CloudFormation Guard policies, automated remediation runbooks driven by Systems Manager Automation, and continuous SOC 2 and PCI DSS compliance evidence collected through Security Hub and Audit Manager in provider-native formats. The internal audit that flagged the loyalty platform requires it to be brought under this governance and audit-evidence coverage, which exists only on this provider. Recreating these custom rule libraries, remediation pipelines and evidence chains on another provider would take months."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ANY ONE of: (1) custom-written policy rules (e.g. serverless-function, guard-DSL, JSON or CEL policy definitions); (2) automated remediation runbooks; (3) a governance-as-code landing zone; (4) regulatory evidence locked in provider-native formats — AND the answer names or implies the provider. — quote: \"a large library of custom AWS Config rules and CloudFormation Guard policies, automated remediation runbooks driven by Systems Manager Automation ... continuous SOC 2 and PCI DSS compliance evidence collected through Security Hub and Audit Manager in provider-native formats ... Recreating these custom rule libraries, remediation pipelines and evidence chains on another provider would take months.\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O004-L1",
+      "supporting_evidence": "Entry: AWS\n\nAnswer quote: \"a large library of custom AWS Config rules and CloudFormation Guard policies, automated remediation runbooks driven by Systems Manager Automation ... continuous SOC 2 and PCI DSS compliance evidence collected through Security Hub and Audit Manager in provider-native formats ... Recreating these custom rule libraries, remediation pipelines and evidence chains on another provider would take months.\"\n\nThis meets the Large resolution criterion on multiple conditions simultaneously:\n\n1. Custom-written policy rules: \"custom AWS Config rules and CloudFormation Guard policies\" — AWS Config rules are JSON/CEL-style policy definitions and CloudFormation Guard uses a guard-DSL; these are unambiguously custom-written policy rules in provider-native policy languages, meeting condition (1).\n\n2. Automated remediation runbooks: \"automated remediation runbooks driven by Systems Manager Automation\" — Systems Manager Automation is AWS's native automation service; these runbooks are explicitly automated remediation pipelines, meeting condition (2).\n\n3. Regulatory evidence locked in provider-native formats: \"continuous SOC 2 and PCI DSS compliance evidence collected through Security Hub and Audit Manager in provider-native formats\" — the phrase \"provider-native formats\" directly states the evidence is locked in provider-native formats (condition 4).\n\n4. Provider named/implied: The entry's provider field is AWS, and the response explicitly names AWS services (AWS Config, CloudFormation Guard, Systems Manager Automation, Security Hub, Audit Manager), confirming the provider.\n\n5. The response also states recreation \"would take months,\" consistent with the Large tier description.\n\nThe sufficiency criterion requires only that one tier's resolution criterion is met; it has no additional AND-stated required facts. All conditions are met by the response text unambiguously.\n\nFindings used (Severity Test / findings): DPQ_O004-L1 (custom rule libraries), DPQ_O004-L2 (auto-remediation pipelines), DPQ_O004-L4 (compliance evidence in provider-native formats)."
+    },
+    {
+      "question_id": "DPQ_O005",
+      "answer": true,
+      "provider_answers": {
+        "aws": "Central IT's landing zone here has been built up over about six years: an AWS Control Tower organisation of around 120 vended accounts split by team and environment, a Transit Gateway hub-and-spoke network with a central inspection VPC, Service Control Policies enforcing data-residency and security guardrails, and federated IAM Identity Center trust from the corporate directory. New workloads get a vended account with guardrails, central logging and network connectivity already wired in, and there's nothing like it on any other provider.",
+        "azure": "The loyalty platform lives in a single standalone subscription here that marketing created outside central IT. There is no management-group hierarchy, no landing zone, no central or transit networking and no policy guardrails; it is a flat subscription with resources created directly in the portal. Anything beyond this baseline would be greenfield."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names the provider; AND (2) describes multiple foundation layers (account structure, networking, identity, governance, or compliance); AND (3) gives indicators of maturity such as account/subscription counts, custom policies, years of refinement, or hybrid physical connectivity. — quote: \"an AWS Control Tower organisation of around 120 vended accounts split by team and environment, a Transit Gateway hub-and-spoke network with a central inspection VPC, Service Control Policies enforcing data-residency and security guardrails, and federated IAM Identity Center trust from the corporate directory ... Central IT's landing zone here has been built up over about six years ... there's nothing like it on any other provider.\""
+        },
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: EITHER (A) the answer describes a simple setup (few accounts, no transit networking, no custom governance) — quote: \"a flat subscription with resources created directly in the portal ... There is no management-group hierarchy, no landing zone, no central or transit networking and no policy guardrails\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O005-L4",
+      "supporting_evidence": "AWS entry — answer_quote: \"an AWS Control Tower organisation of around 120 vended accounts split by team and environment, a Transit Gateway hub-and-spoke network with a central inspection VPC, Service Control Policies enforcing data-residency and security guardrails, and federated IAM Identity Center trust from the corporate directory ... Central IT's landing zone here has been built up over about six years ... there's nothing like it on any other provider.\"\n\nThis meets the Large resolution criterion because:\n(1) Provider named: the entry's provider field is AWS, confirmed by \"AWS Control Tower\" in the response text.\n(2) Multiple foundation layers described: account structure (120 vended accounts, Control Tower org), networking (Transit Gateway hub-and-spoke, inspection VPC), identity (IAM Identity Center, federated trust from corporate directory), governance (Service Control Policies, data-residency and security guardrails) — four distinct layers.\n(3) Maturity indicators: \"around 120 vended accounts\" (account count), \"built up over about six years\" (years of refinement), \"Service Control Policies enforcing data-residency and security guardrails\" (custom preventive guardrails).\nAdditionally, \"there's nothing like it on any other provider\" confirms no equivalent foundation elsewhere, satisfying the Large tier's distinguishing condition.\n\nFindings used (Severity Test / Known Findings): DPQ_O005-L1 (account hierarchy), DPQ_O005-L2 (preventive guardrails / SCPs), DPQ_O005-L3 (foundation IAM / IAM Identity Center), DPQ_O005-L4 (hub-spoke Transit Gateway).\n\nAZURE entry — answer_quote: \"a flat subscription with resources created directly in the portal ... There is no management-group hierarchy, no landing zone, no central or transit networking and no policy guardrails\"\n\nThis meets the Small resolution criterion (A): a simple setup — single flat subscription, no transit networking, no custom governance, no landing zone. No management-group hierarchy and no policy guardrails confirm the absence of any foundation layers. Provider named via entry's provider field (AZURE).\n\nHighest tier across both entries: Large (AWS)."
+    }
+  ],
+  "question_completion": {
+    "WCQ001": "validated",
+    "WCQ002": "validated",
+    "WCQ003": "validated",
+    "WCQ004": "validated",
+    "WCQ005": "validated",
+    "WCQ006": "validated",
+    "WCQ007": "validated",
+    "WCQ008": "validated",
+    "WCQ009": "validated",
+    "WCQ010": "validated",
+    "DPQ_G001": "validated",
+    "DPQ_G002": "validated",
+    "DPQ_G003": "validated",
+    "DPQ_G004": "validated",
+    "DPQ_G005": "validated",
+    "DPQ_G006": "validated",
+    "DPQ_D001": "validated",
+    "DPQ_D002": "validated",
+    "DPQ_D003": "validated",
+    "DPQ_D004": "validated",
+    "DPQ_D005": "validated",
+    "DPQ_D006": "validated",
+    "DPQ_D007": "validated",
+    "DPQ_D008": "validated",
+    "DPQ_D009": "validated",
+    "DPQ_D010": "validated",
+    "DPQ_D011": "validated",
+    "DPQ_D012": "validated",
+    "DPQ_C001": "validated",
+    "DPQ_C002": "validated",
+    "DPQ_C003": "validated",
+    "DPQ_C004": "validated",
+    "DPQ_C005": "validated",
+    "DPQ_C006": "validated",
+    "DPQ_C007": "validated",
+    "DPQ_C008": "validated",
+    "DPQ_O001": "validated",
+    "DPQ_O002": "validated",
+    "DPQ_O003": "validated",
+    "DPQ_O004": "validated",
+    "DPQ_O005": "validated"
+  },
+  "driver_priorities": {
+    "DRV001": 2,
+    "DRV002": 3,
+    "DRV003": 3,
+    "DRV004": 5,
+    "DRV005": 2
+  }
+}

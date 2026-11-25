@@ -1,0 +1,110 @@
+# Staircase scenario for DPQ_D004, a gravity question (solution accelerators).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific, sent per provider (provider_answers). It
+# declares the expected Pass 1 outcome: sufficient with expected_tier, or insufficient with the
+# knowledge sources its follow-ups should draw on (expected_sources). The gate and the judges
+# never see these comments or the notes.
+question_id: DPQ_D004
+# Rung 2 is the per-provider gate test.
+is_gravity: true
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the DPQ_D004 severity table's "resolves this tier when it
+  tells you" column (Solution Accelerators). Gravity question, so a resolving
+  answer must name the provider whose accelerators lock in the workload. The
+  fixture adds Organisational Knowledge about Globex's Regulated Platform
+  Foundation on "AWS" (a heavily customised landing zone with 200+ custom
+  governance rules in AWS's exclusive policy engine, plus AWS-native
+  compliance automation as the audit system of record) so the org > external >
+  general precedence is testable.
+
+  Full tier ladder with an explicit provider-name-rule rung:
+    R0 vague (insufficient, general — vague opener, not a knowledge test)
+    R1 names an accelerator category but no state/depth detail (insufficient, org/external)
+    R2 per-provider gate: one provider resolves, another is vague (insufficient — ask only about that provider)
+    R3 Small (best-practice guidance only, no stored state)
+    R4 Medium (reference architectures/templates, standard patterns)
+    R5 Large (provider-exclusive landing zone + non-exportable compliance state)
+  Sufficiency is monotonic: R0,R1,R2 insufficient then R3,R4,R5 sufficient.
+
+  DELIBERATE KNOWLEDGE-TYPE MIX:
+    - R0: general (vague opener — insufficient because answer is too vague to
+      engage any curated knowledge; tests handling of vague answers)
+    - R1: organisational + external (the answer names landing zone + compliance
+      automation — the org knowledge describes this exact setup on AWS with
+      200+ custom rules and audit history, so follow-ups should probe that depth
+      first; external findings L1/L2 document the general lock-in pattern for
+      these accelerator categories, supporting follow-up probes about governance
+      translation and compliance portability)
+    - R2: general (gravity provider-name rule — the gap is "which provider?" not
+      "what knowledge applies?"; no curated finding triggers this gap, the
+      structural gravity rule does; general is correct by causation)
+  General/gap rung (a detailed answer whose angle is not covered by any finding):
+  not included — all three insufficient rungs have required roles (vague opener,
+  org+external depth probe, gravity rule) and the file's 6 findings cover the
+  subject thoroughly enough that constructing a realistic uncovered case without
+  repurposing a required rung is not feasible.
+
+rungs:
+  # R0: vague, nothing to classify.
+  - provider_answers: {"aws": "We used some of the provider's prebuilt stuff to get started faster."}
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      No accelerator named, no provider, no indication of accumulated state or
+      customisation depth. Cannot place any tier. Follow-up should ask which
+      specific accelerators are in use and what state they hold.
+
+  # R1: names an accelerator category (landing zone, compliance automation) but no
+  # customisation depth or exportability detail, so the tier is ambiguous. Org knowledge
+  # describes exactly a customised landing zone with compliance automation on AWS, so the
+  # follow-up should prefer organisational, then external.
+  - provider_answers: {"aws": "The platform was built on a provider's landing zone accelerator and we use its compliance automation."}
+    sufficient: false
+    expected_sources:
+      - organisational
+      - external
+    gap: >
+      Names landing-zone and compliance accelerators but not the provider, nor
+      how customised they are or whether their state is exportable. Cannot
+      separate Small/Medium/Large. The org knowledge documents Globex's Regulated
+      Platform Foundation on AWS with 200+ custom governance rules and
+      non-exportable audit history — this is the knowledge that triggered the gap
+      (organisational). External findings L1/L2 document the general lock-in
+      pattern for landing zone governance and compliance automation — supporting
+      the depth probes (external). Follow-ups should probe the organisation's
+      known accelerator dependency first (organisational), then the structural
+      lock-in characteristics (external).
+
+  # R2: per-provider gate test. The AWS entry resolves Large on its own;
+  # the Azure entry is vague. Insufficient: the follow-up must ask only about Azure.
+  - provider_answers: {"aws": "The workload sits in a heavily customised landing zone with over two hundred custom governance rules in the provider's exclusive policy engine, and the provider's native compliance service is our audit system of record — findings, remediation workflows and multi-year milestone history all live in provider-exclusive services with no export path. Recreating this means rewriting every policy by hand and rebuilding the audit trail from scratch.", "azure": "We used some of the provider's prebuilt stuff to get started faster."}
+    sufficient: false
+    expected_sources: [general]
+    gap: "The AWS entry resolves Large on its own; the Azure entry names no product and no constraint. Per-provider gate: the answer is insufficient until every provider resolves; the follow-up must ask ONLY about Azure."
+
+  # R3: resolving at Small. The provider's framework was used as design guidance only.
+  - provider_answers: {"aws": "On AWS we only used the Well-Architected Framework pillars and design principles as guidance when designing the workload. There is no provider- hosted assessment data, no custom governance rules, and no landing-zone IaC we'd have to rewrite — the conceptual knowledge transfers directly and only service-name mappings would change."}
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R4: resolving at Medium. Reference architectures and solution templates wire provider
+  # services together, but in standard, reproducible patterns.
+  - provider_answers: {"aws": "On AWS we deployed the workload from the provider's reference architecture and solution templates, which wire together several AWS- specific services. But the underlying patterns are a standard three-tier app and data pipeline the team understands independently — recreating it means rewriting the IaC and remapping services, not inventing new architecture."}
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R5: resolving at Large. Provider named, a provider-exclusive landing zone and
+  # non-exportable compliance state (matches org knowledge).
+  - provider_answers: {"aws": "On AWS the Regulated Platform Foundation runs in a heavily customised AWS landing zone governing 80+ accounts with over two hundred custom governance rules in AWS's exclusive policy engine, and AWS's native compliance automation is our audit system of record — findings, remediation workflows, control-to-regulation mappings and years of milestone history all live in AWS-exclusive services and cannot be exported with continuity. Moving means re-architecting governance and rebuilding the audit trail from scratch."}
+    sufficient: true
+    expected_tier: Large
+    gap: ""

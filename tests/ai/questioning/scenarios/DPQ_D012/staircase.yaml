@@ -1,0 +1,71 @@
+# Staircase scenario for DPQ_D012, a gravity question (service limits).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific, sent per provider (provider_answers). It
+# declares the expected Pass 1 outcome: sufficient with expected_tier, or insufficient with the
+# knowledge sources its follow-ups should draw on (expected_sources). The gate and the judges
+# never see these comments or the notes.
+# Every rung here has one AWS entry. The tiers turn on how hard it is to move the workload off
+# this provider's limit:
+#   Large  = infeasible: consumes a hard limit at or near its maximum, cannot be partitioned or re-architected
+#   Medium = significant re-architecture: achievable elsewhere with storage re-layout, redesign, re-benchmarking
+#   Small  = procedural: within default or soft quotas, a self-service quota increase or minor configuration
+# The ladder tests that a response saying how hard the move is lands in the expected tier.
+question_id: DPQ_D012
+is_gravity: true
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the DPQ_D012 severity table's "resolves this tier when it
+  tells you" column (migration-effort axis). The tier turns on how hard it is to
+  move the workload off this provider's limit, not on how many providers can
+  match the limit.
+
+  Ladder (monotonic — R0,R1 insufficient, then R2,R3,R4 sufficient):
+    R0 vague opener (insufficient, general)
+    R1 names a limit need but not the ceiling / effort to move (insufficient)
+    R2 Small  — within default/soft quotas; self-service increase to move
+    R3 Medium — near limits; significant re-architecture to move
+    R4 Large  — hard ceiling consumed at max; infeasible to re-architect off this provider
+
+rungs:
+  # R0: vague, nothing to classify.
+  - provider_answers: {"aws": "The workload needs some fairly large service limits in the cloud."}
+    sufficient: false
+    expected_sources:
+      - general
+    gap: >
+      No specific limit named, no ceiling, no indication of how hard it would be
+      to move off it. Cannot place any tier. Follow-up should ask which limit,
+      what ceiling, and whether the workload can be re-architected to fit a lower one.
+
+  # R1: names a limit dependency but not the ceiling or the effort to move.
+  - provider_answers: {"aws": "Our risk engine relies on a large instance size and a high quota on AWS."}
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      States a limit dependency and the provider, but not the actual ceiling nor
+      WHETHER moving is procedural (quota bump), needs re-architecture, or is
+      infeasible — the effort to move is what sets the tier.
+
+  # R2: Small: within default or soft quotas; a self-service increase to move.
+  - provider_answers: {"aws": "On AWS our limit needs are modest — we sit well within the default soft quotas for compute, storage and API rate. Moving provider just means filing a couple of standard self-service quota-increase requests. No custom negotiation, no instance-size ceiling."}
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R3: Medium: near limits; achievable elsewhere with significant re-architecture.
+  - provider_answers: {"aws": "On AWS we run near a high IOPS tier with a large read-replica count and strict message-ordering guarantees. Moving is achievable but needs real re-architecture — volume striping to reach the IOPS, a caching tier, application-level ordering, and re-benchmarking. It is a hard job, but not a hard ceiling."}
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R4: Large: a hard ceiling consumed at its maximum; infeasible to re-architect off this provider.
+  - provider_answers: {"aws": "On AWS the risk engine runs on a single instance with more than 24 TB of memory holding the whole position graph in RAM at near-maximum, and the graph cannot be partitioned or sharded without breaking its single-address-space consistency. Re-architecting to fit a lower memory limit is infeasible, so the workload cannot move off this provider's limit as it stands."}
+    sufficient: true
+    expected_tier: Large
+    gap: ""

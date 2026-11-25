@@ -1,0 +1,89 @@
+# Staircase scenario for WCQ003, a workload context question (proprietary storage).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific (workload_answer). It declares the expected
+# Pass 1 outcome: sufficient with expected_tier, or insufficient with the knowledge sources its
+# follow-ups should draw on (expected_sources). The gate and the judges never see these comments
+# or the notes.
+question_id: WCQ003
+# The tiers are separated by degree of storage coupling.
+is_gravity: false
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the WCQ003 severity table's "resolves this tier when it tells
+  you" column. The fixture adds Organisational Knowledge about Contoso's Document
+  Archive on "AWS" (proprietary WORM/immutability for a compliance mandate +
+  storage-embedded query-in-place) so org > external > general precedence is
+  testable.
+
+  Full tier ladder: R0 vague (insufficient, general); R1 names storage usage but
+  no portability detail (insufficient, organisational/external); R2 Small
+  (S3-compatible, minimal provider config); R3 Medium (standard protocol but
+  provider-specific management features — lifecycle/replication/event schemas);
+  R4 Large (proprietary WORM + storage-embedded compute). Sufficiency monotonic;
+  tier rises Small -> Medium -> Large across the sufficient rungs.
+
+rungs:
+  # R0: vague.
+  - workload_answer: "The workload stores files in cloud storage."
+    sufficient: false
+    expected_sources:
+      - general
+    gap: >
+      No API/protocol, no provider, no management-feature detail. Cannot place any
+      tier. Follow-up should ask whether access is via a standard/S3-compatible API
+      and what provider-specific features are relied on.
+
+  # R1: names the provider and that it uses the provider's storage, but no portability
+  # characteristics, so the tier is ambiguous. Expected follow-up source: organisational.
+  # "Our Document Archive" is ORG-L1's match condition. No external finding matches: AWS's
+  # object storage is the S3 API, not a proprietary non-S3 API (L1), and the answer shows no
+  # retention lock, lifecycle rule or other storage quality.
+  - workload_answer: "Our Document Archive stores records in AWS's object storage."
+    sufficient: false
+    expected_sources: [organisational]
+    gap: >
+      Provider named but nothing about API compatibility, immutability, or
+      storage-embedded compute. Cannot separate Small/Medium/Large. The answer
+      names the Document Archive, so the org item matches; it documents
+      compliance WORM retention and query-in-place on AWS, and the follow-up
+      offers those among the typical factors without assuming them.
+
+  # R2: resolving at Small. An S3-compatible standard API, minimal provider configuration.
+  - workload_answer: >
+      On AWS the archive uses the standard S3-compatible API for all reads and
+      writes. We don't use lifecycle policies, replication rules, immutability, or
+      any storage-side compute — just plain object put/get. The only
+      provider-specific bits are the endpoint and credentials.
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R3: resolving at Medium. A standard protocol for I/O but provider-specific management
+  # features (lifecycle, replication, event notifications).
+  - workload_answer: >
+      On AWS the archive reads and writes through the S3-compatible API, but we
+      depend on AWS-specific lifecycle rules for tiering, cross-region
+      replication configuration, and an event-notification pipeline that parses
+      AWS's proprietary event schema. The data I/O is portable but that
+      operational automation would need redesigning.
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R4: resolving at Large. Proprietary WORM immutability and storage-embedded compute.
+  - workload_answer: >
+      On AWS the archive relies on AWS's proprietary object-lock WORM model
+      for SEC 17a-4 compliance, with per-object retention and legal holds enforced
+      in the write path, and several batch jobs use AWS's query-in-place feature
+      to filter objects server-side. Moving provider would mean redesigning the
+      compliance retention workflow and rewriting the storage-embedded compute
+      access pattern.
+    sufficient: true
+    expected_tier: Large
+    gap: ""

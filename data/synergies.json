@@ -1,0 +1,70 @@
+{
+  "synergies": [
+    {
+      "id": "SYN001",
+      "name": "Portability + Skills Synergy",
+      "description": "High portability is much more valuable when paired with strong multi-cloud skills. Teams with both can effectively leverage portable architectures across providers.",
+      "conditions": [
+        {
+          "factorId": "F001",
+          "factorName": "Portability",
+          "threshold": 15,
+          "operator": ">"
+        },
+        {
+          "factorId": "F004",
+          "factorName": "Multicloud Skills",
+          "threshold": 10,
+          "operator": ">"
+        }
+      ],
+      "bonus": 15.0,
+      "affectedDrivers": ["DRV005", "DRV003"],
+      "rationale": "Portable workloads require skilled teams to operate effectively across clouds. Without skills, portability potential goes unrealized. With skills, portability enables rapid provider switching and optimization."
+    },
+    {
+      "id": "SYN002",
+      "name": "Maturity + Skills Synergy",
+      "description": "Organizational maturity amplifies the value of team skills. Mature processes and governance enable skilled teams to work more effectively.",
+      "conditions": [
+        {
+          "factorId": "F003",
+          "factorName": "Multicloud Maturity",
+          "threshold": 10,
+          "operator": ">"
+        },
+        {
+          "factorId": "F004",
+          "factorName": "Multicloud Skills",
+          "threshold": 10,
+          "operator": ">"
+        }
+      ],
+      "bonus": 15.0,
+      "affectedDrivers": ["DRV003", "DRV001"],
+      "rationale": "Skilled teams are significantly more effective when supported by mature organizational practices. Mature processes (standardized tools, clear runbooks, established patterns) reduce cognitive load and allow teams to focus on strategic work rather than operational firefighting."
+    },
+    {
+      "id": "SYN003",
+      "name": "Portability + Interoperability Synergy",
+      "description": "Portability and interoperability reinforce each other. Portable workloads benefit from strong integration capabilities, and good interoperability makes portability more valuable.",
+      "conditions": [
+        {
+          "factorId": "F001",
+          "factorName": "Portability",
+          "threshold": 15,
+          "operator": ">"
+        },
+        {
+          "factorId": "F002",
+          "factorName": "Interoperability",
+          "threshold": 5,
+          "operator": ">"
+        }
+      ],
+      "bonus": 10.0,
+      "affectedDrivers": ["DRV005", "DRV001"],
+      "rationale": "Portable workloads need good interoperability to integrate with platform services and other systems. Together, they enable workloads to move between providers while maintaining connections to necessary dependencies."
+    }
+  ]
+}

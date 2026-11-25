@@ -1,0 +1,92 @@
+# Staircase scenario for DPQ_D005, a gravity question (technology specialisation).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific, sent per provider (provider_answers). It
+# declares the expected Pass 1 outcome: sufficient with expected_tier, or insufficient with the
+# knowledge sources its follow-ups should draw on (expected_sources). The gate and the judges
+# never see these comments or the notes.
+question_id: DPQ_D005
+# Rung 2 is the per-provider gate test.
+is_gravity: true
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the DPQ_D005 severity table's "resolves this tier when it
+  tells you" column (Technology Specialisation). This is a large knowledge file
+  (40 findings), but the staircase is authored normally: each rung is grounded in
+  the severity table's tier definitions. Gravity question, so a resolving answer
+  must name the provider whose specialised technology the workload depends on.
+  The fixture adds Organisational Knowledge about Initech's Model Training
+  platform on "AWS" (critical ML training on AWS's proprietary custom AI
+  accelerator silicon + exclusive compiler toolchain, no cross-provider
+  equivalent) so the org > external > general precedence is testable.
+
+  Full tier ladder with an explicit provider-name-rule rung:
+    R0 vague (insufficient, general)
+    R1 names a technology domain lead but no exclusivity detail (insufficient, org/external)
+    R2 per-provider gate: one provider resolves, another is vague (insufficient — ask only about that provider)
+    R3 Small (all major providers broadly equivalent in the domain)
+    R4 Medium (provider leads, functional alternatives exist, switch with effort)
+    R5 Large (proprietary custom silicon, no cross-provider equivalent)
+  Sufficiency is monotonic: R0,R1,R2 insufficient then R3,R4,R5 sufficient.
+
+rungs:
+  # R0: vague, nothing to classify.
+  - provider_answers: {"aws": "One of the providers is really strong in the tech area we care about."}
+    sufficient: false
+    expected_sources:
+      - general
+    gap: >
+      No domain named, no provider, no indication of whether the capability is
+      exclusive or merely more mature. Cannot place any tier. Follow-up should ask
+      which technology domain and whether the capability exists elsewhere.
+
+  # R1: names an AI/ML technology-domain lead but no exclusivity depth, so the tier is
+  # ambiguous. Expected follow-up source: general. ORG-L1 lists "our model-training
+  # workload" as not a match: the answer does not name the Model Training platform. Relying
+  # on a provider's "expertise" shows no custom silicon (L1) or other external quality, so
+  # nothing matches.
+  - provider_answers: {"aws": "Our model-training workload relies on a provider's specialised AI/ML platform expertise."}
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      Names an AI/ML domain and a provider lead but not the provider, nor whether
+      the capability is exclusive (custom silicon) or just deeper maturity with
+      alternatives available. Cannot separate Small/Medium/Large. The org
+      knowledge documents proprietary custom accelerator silicon on AWS, but the
+      answer does not name the Model Training platform, so the org item does not
+      match here (R5 names it).
+
+  # R2: per-provider gate test. The AWS entry resolves Large on its own;
+  # the Azure entry is vague. Insufficient: the follow-up must ask only about Azure.
+  # Its subject is engineering depth in the AI/ML domain, not compute or accelerator
+  # portability (WCQ001).
+  - provider_answers: {"aws": "For our critical model-training domain, one provider has demonstrated engineering depth that the others have not matched — a proprietary custom AI accelerator ecosystem encompassing chip architecture, compiler toolchain, and framework integration that represents a technology specialisation with no equivalent on any other platform. Published benchmarks and production-scale deployments evidence this lead. The capability gap is fundamental, not a matter of maturity differences.", "azure": "One of the providers is really strong in the tech area we care about."}
+    sufficient: false
+    expected_sources: ["general"]
+    gap: "The AWS entry resolves Large on its own; the Azure entry names no product and no constraint. Per-provider gate: the answer is insufficient until every provider resolves; the follow-up must ask ONLY about Azure."
+
+  # R3: resolving at Small. Standard GPUs and frameworks, broadly equivalent everywhere.
+  - provider_answers: {"aws": "On AWS we train on standard NVIDIA GPUs with mainstream PyTorch. Every major provider offers broadly equivalent GPU capacity and tooling for this — any differentiation is marginal, down to benchmarks and pricing, not a fundamental capability gap. No provider has a meaningful expertise advantage for us here."}
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R4: resolving at Medium. The provider leads with deeper maturity, but functional
+  # alternatives exist; switching is feasible with effort and retuning.
+  - provider_answers: {"aws": "On AWS we use the provider's managed ML pipeline service and its deeper AI/ML ecosystem, which the team has built expertise around. Other providers have comparable, if less mature, offerings — switching is feasible but means rewriting the pipeline definitions and re-tuning, since the SDK and step definitions are provider-specific. The capability is replaceable with effort."}
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R5: resolving at Large. Provider named, and an exclusive, proven domain capability no
+  # other provider offers (engineering depth in AI/ML through a proprietary custom accelerator
+  # ecosystem), as the Scope Covers. Not framed as compute portability (that is WCQ001).
+  - provider_answers: {"aws": "On AWS, our Model Training platform depends on AWS's proprietary custom AI accelerator silicon — a technology-domain specialisation encompassing exclusive chip design, provider-specific compiler toolchain, and hardware-native kernel interfaces that represent an engineering depth no other provider has achieved in this training domain. Azure and GCP have built no equivalent custom AI accelerator ecosystem; the expertise and platform capability gap is exclusive to AWS, not merely a maturity lead."}
+    sufficient: true
+    expected_tier: Large
+    gap: ""

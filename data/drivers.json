@@ -1,0 +1,211 @@
+{
+  "drivers": [
+    {
+      "id": "DRV001",
+      "name": "Performance",
+      "shortLabel": "Performance",
+      "type": "performance",
+      "description": "Maximizing workload performance and customer experience through optimized latency, throughput, and resource utilization.",
+      "activationGuidance": "Activate when the user answer relates to latency, throughput, response times, or customer experience impact.",
+      "factorWeights": {
+        "F005": {
+          "weight": -0.8,
+          "rationale": "Data gravity is the dominant performance lever: high data gravity forces compute co-location or incurs egress latency and transfer bottlenecks; it directly constrains achievable latency, throughput, and resource utilization."
+        },
+        "F007": {
+          "weight": -0.5,
+          "rationale": "Specific accelerator/chip requirements (GPUs, custom silicon) directly gate throughput for specialized workloads; material when applicable, but narrower in scope than data gravity since it only bites for hardware-dependent workloads."
+        }
+      },
+      "priorityRange": {
+        "min": 1,
+        "max": 5
+      },
+      "gravityIsRisk": false
+    },
+    {
+      "id": "DRV002",
+      "name": "Cost",
+      "shortLabel": "Cost",
+      "type": "cost",
+      "description": "Minimizing total cost of ownership including infrastructure, operations, data transfer, and licensing.",
+      "activationGuidance": "Activate when the user answer relates to spend, discounts, commercial commitments, cost efficiency, or financial optimization.",
+      "factorWeights": {
+        "F001": {
+          "weight": 0.5,
+          "rationale": "High portability enables competitive leverage and provider-switching for better pricing; low portability traps the org into a single provider's pricing, directly limiting cost optimisation. Material lever but not dominant — switching costs are only one component of TCO."
+        },
+        "F002": {
+          "weight": 0.2,
+          "rationale": "Poor interoperability forces bespoke integration glue, adding engineering cost, but the direct TCO impact is secondary compared to factors like data transfer or service lock-in. Real but minor cost lever."
+        },
+        "F003": {
+          "weight": 0.5,
+          "rationale": "Mature multicloud operations reduce duplicated tooling, wasted spend from mis-provisioning, and overhead from context-switching between providers. Immature orgs pay a significant operational tax running multi-cloud. Material cost lever."
+        },
+        "F004": {
+          "weight": 0.5,
+          "rationale": "Skilled teams right-size resources, exploit reserved/spot pricing across providers, and avoid costly misconfigurations. Lack of skills inflates operational cost through inefficiency, training spend, and incident remediation. Comparable to maturity — material influence."
+        },
+        "F005": {
+          "weight": 0.8,
+          "rationale": "High data gravity is among the strongest cost drivers: egress fees, co-location constraints, and inability to leverage cheaper compute elsewhere directly inflate TCO. Data transfer costs are often the largest surprise line-item in multi-cloud. Dominant cost influence."
+        },
+        "F006": {
+          "weight": 0.8,
+          "rationale": "Heavy provider-specific dependencies create switching costs, eliminate competitive pricing leverage, and lock in licensing/consumption models. This is a dominant cost lever — proprietary service lock-in is one of the top structural barriers to cost optimisation."
+        },
+        "F007": {
+          "weight": 0.2,
+          "rationale": "Specialised hardware requirements (e.g. specific GPU, custom silicon) constrain placement to providers/regions that offer them, often at premium pricing with less competition. Real cost impact but narrower than data gravity or service lock-in — applies only to workloads with hardware constraints."
+        },
+        "F008": {
+          "weight": 0.2,
+          "rationale": "Solution-based (vendor-specific) compliance controls force costly re-implementation when moving providers and may require duplicate tooling. However, the direct TCO impact is secondary — controls maturity affects cost mostly through the indirect path of limiting placement flexibility rather than through direct cost line-items."
+        }
+      },
+      "priorityRange": {
+        "min": 1,
+        "max": 5
+      },
+      "gravityIsRisk": false
+    },
+    {
+      "id": "DRV003",
+      "name": "Resilience",
+      "shortLabel": "Resilience",
+      "type": "resilience",
+      "description": "Maximizing workload availability, disaster recovery capabilities, and business continuity.",
+      "activationGuidance": "Activate when the user answer relates to availability, disaster recovery, business continuity, or concentration risk from a service continuity perspective.",
+      "factorWeights": {
+        "F001": {
+          "weight": 0.8,
+          "rationale": "Portability is a dominant lever for resilience: the ability to move workloads between providers directly enables multi-cloud DR, active-active failover, and eliminates single-provider as a SPOF. Among the strongest influences on availability and business continuity."
+        },
+        "F002": {
+          "weight": 0.5,
+          "rationale": "Interoperability is material — cross-platform integration via standard protocols enables hybrid/multi-cloud architectures that improve resilience — but it is an enabler of resilience architectures, not the dominant driver of availability itself."
+        },
+        "F003": {
+          "weight": 0.5,
+          "rationale": "Organisational maturity in multicloud operations directly affects the ability to execute failover, manage DR runbooks across providers, and operate resilient architectures. Without it, multi-cloud resilience is theoretical. Material but not dominant — maturity is an execution prerequisite, not the architectural lever."
+        },
+        "F004": {
+          "weight": 0.2,
+          "rationale": "Team skills affect incident response quality and cross-platform management, but skills are a secondary enabler — they improve execution of resilience strategies rather than structurally shaping resilience posture. The weakest lever among this driver's linked factors."
+        },
+        "F005": {
+          "weight": 0.5,
+          "rationale": "High data gravity constrains where workloads can failover to (latency, transfer cost), limiting DR site options and replication strategies. A material constraint on resilience flexibility, but does not dominate availability the way portability or provider-coupling do."
+        },
+        "F006": {
+          "weight": 0.8,
+          "rationale": "Heavy proprietary service dependencies are a dominant resilience risk: if the workload cannot run elsewhere, a provider-level outage has no mitigation path. This directly determines whether multi-cloud DR is even feasible. Co-dominant with portability."
+        },
+        "F007": {
+          "weight": 0.2,
+          "rationale": "Hardware requirements (e.g. specific GPU, custom silicon) constrain which providers/regions can serve as failover targets, but most resilience scenarios involve general compute. A real but secondary constraint — only dominant for niche workloads."
+        },
+        "F008": {
+          "weight": 0.5,
+          "rationale": "Outcome-based controls enable compliance-portable DR (failover to another provider without re-certifying). Solution-based controls tether resilience to one platform. Material because compliance constraints can veto otherwise viable DR targets, but not the primary architectural lever."
+        }
+      },
+      "priorityRange": {
+        "min": 1,
+        "max": 5
+      },
+      "gravityIsRisk": false
+    },
+    {
+      "id": "DRV004",
+      "name": "Compliance & Regulatory",
+      "shortLabel": "Compliance & Regulatory",
+      "type": "compliance",
+      "description": "Meeting all regulatory obligations including industry compliance (GDPR, HIPAA, PCI-DSS), data sovereignty requirements, cloud concentration risk mitigation, and regulatory resilience.",
+      "activationGuidance": "Activate when the user answer relates to regulatory requirements, audit, data sovereignty, regulator-mandated controls, or concentration risk driven by regulatory obligations. Concentration risk is primarily a compliance concern — regulators require service continuity across providers.",
+      "factorWeights": {
+        "F001": {
+          "weight": 0.5,
+          "rationale": "Portability enables workload placement in jurisdictions/providers that satisfy regulatory requirements and supports regulator-mandated exit strategies, but compliance is ultimately about meeting controls — portability is an enabler, not the control itself. `expert_estimate`"
+        },
+        "F002": {
+          "weight": 0.8,
+          "rationale": "Cross-platform interoperability is essential for implementing consistent compliance controls (audit trails, data governance, encryption, access policies) across providers; without it, multi-cloud compliance becomes fragmented and ungovernable. `expert_estimate`"
+        },
+        "F003": {
+          "weight": 0.2,
+          "rationale": "Organizational multicloud maturity supports compliance process consistency (audit readiness, policy enforcement across providers), but compliance obligations exist regardless of maturity — an immature org on a single provider can still be compliant. Secondary influence. `expert_estimate`"
+        },
+        "F004": {
+          "weight": 0.2,
+          "rationale": "Limited multicloud skills raise the risk of misapplied or inconsistent compliance controls across providers, making regulatory obligations harder to meet during/after a move; a secondary lever vs the controls/data/interop factors."
+        },
+        "F005": {
+          "weight": 0.8,
+          "rationale": "High data gravity directly constrains data sovereignty compliance — large concentrated datasets resist movement across jurisdictions, conflicting with residency requirements (GDPR, local data laws) and regulator demands for concentration risk mitigation. A dominant lever. `expert_estimate`"
+        },
+        "F006": {
+          "weight": 0.5,
+          "rationale": "Heavy provider-specific dependencies lock compliance implementations (logging, encryption, audit) to one vendor's tooling, undermining regulator expectations for exit capability and concentration risk mitigation — material but not as dominant as data gravity or controls portability. `expert_estimate`"
+        },
+        "F008": {
+          "weight": 0.8,
+          "rationale": "The most directly relevant factor: outcome-based (portable) controls meet regulatory requirements independently of provider, while solution-based (vendor-locked) controls tether compliance to a single architecture — this is the core of compliance portability. `expert_estimate`"
+        }
+      },
+      "priorityRange": {
+        "min": 1,
+        "max": 5
+      },
+      "gravityIsRisk": false
+    },
+    {
+      "id": "DRV005",
+      "name": "Vendor Lock-in Avoidance",
+      "shortLabel": "Lock-in Avoidance",
+      "type": "vendor",
+      "description": "Minimizing vendor lock-in and maximizing workload portability across cloud providers.",
+      "activationGuidance": "Activate ONLY when the user explicitly mentions wanting to avoid provider dependency, reduce switching costs, improve portability, or operate workloads across more than one provider — including spreading business services across providers to reduce concentration risk.",
+      "factorWeights": {
+        "F001": {
+          "weight": 0.8,
+          "rationale": "Portability is the foundational capability for avoiding lock-in — a workload that cannot move between providers is, by definition, locked in. Among the most dominant levers for this driver."
+        },
+        "F002": {
+          "weight": 0.5,
+          "rationale": "Standard protocols and interfaces reduce ecosystem entanglement, but interoperability is an enabler of portability rather than a direct measure of lock-in itself — material but not dominant."
+        },
+        "F003": {
+          "weight": 0.2,
+          "rationale": "Organisational maturity in multicloud operations reduces the *practical* barriers to switching, but lock-in is primarily a technical/contractual constraint — maturity is a secondary enabler."
+        },
+        "F004": {
+          "weight": 0.2,
+          "rationale": "Cross-platform skills make switching feasible, but skill gaps are a solvable constraint (training, hiring) rather than a structural lock-in mechanism — minor influence relative to technical factors."
+        },
+        "F005": {
+          "weight": 0.5,
+          "rationale": "Large, concentrated datasets create strong economic and latency-driven pull toward a single provider, materially increasing switching costs and reducing the practical ability to avoid lock-in."
+        },
+        "F006": {
+          "weight": 0.8,
+          "rationale": "Proprietary service dependencies are the single most direct mechanism of vendor lock-in — every proprietary API call is a switching cost. Co-dominant with portability as the strongest lever."
+        },
+        "F007": {
+          "weight": 0.5,
+          "rationale": "Hardware requirements (specialised accelerators, custom silicon) constrain the set of viable providers and create switching barriers — material lock-in vector, but narrower in scope than service-layer dependencies."
+        },
+        "F008": {
+          "weight": 0.2,
+          "rationale": "Vendor-specific compliance implementations (solution-based policies) tether the workload to a platform's control framework, but this is a secondary lock-in vector — most compliance requirements can be re-implemented on alternative platforms."
+        }
+      },
+      "priorityRange": {
+        "min": 1,
+        "max": 5
+      },
+      "gravityIsRisk": true
+    }
+  ]
+}

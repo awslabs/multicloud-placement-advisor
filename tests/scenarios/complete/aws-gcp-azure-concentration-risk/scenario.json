@@ -1,0 +1,373 @@
+{
+  "workload_context": {
+    "name": "Complex",
+    "description": "Multiple gravity points across AWS, GCP, and Azure",
+    "current_provider": "aws",
+    "target_platforms": [
+      "aws",
+      "azure",
+      "gcp"
+    ],
+    "provider_labels": {
+      "aws": "AWS",
+      "azure": "Azure",
+      "gcp": "GCP"
+    },
+    "operating_model": "distributed"
+  },
+  "question_responses": [
+    {
+      "question_id": "WCQ001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ009",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ010",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G001",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "accesses customer metadata in an S3 bucket — about 60TB including account history — replicated across two regions, with hourly sync jobs reading and writing it."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names the provider AND ANY ONE of: (1) data in the tens-to-hundreds-of-TB range; (2) replication across multiple regions; (3) lifecycle or tiering policies that would need rebuilding; (4) pipelines with hardcoded provider storage paths. — quote: \"accesses customer metadata in an S3 bucket — about 60TB including account history — replicated across two regions, with hourly sync jobs reading and writing it.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G001-M1",
+      "supporting_evidence": "Entry: AWS\n\nanswer_quote: \"accesses customer metadata in an S3 bucket — about 60TB including account history — replicated across two regions, with hourly sync jobs reading and writing it.\"\n\nThe response names AWS as the provider (via the provider field; the data is in an S3 bucket, which is an AWS service, confirming the provider). The Medium resolution criterion requires the answer to name the provider AND ANY ONE of four sub-conditions.\n\nSub-condition (1) — data in the tens-to-hundreds-of-TB range: The response states \"about 60TB\", which is squarely in the tens-to-hundreds-of-TB range. This unambiguously meets sub-condition (1).\n\nSub-condition (2) — replication across multiple regions: The response states \"replicated across two regions\", which unambiguously meets sub-condition (2).\n\nEither of these alone forces the Medium tier. No Large-tier signal is present (no petabyte-scale data, no analytics/data warehouse querying continuously, no catalog/governance configuration). No detail could move this to Small (60 TB is well above ~10 TB, and hourly sync jobs are frequent, not infrequent).\n\nThe Severity Test's sufficiency criterion for this question requires only that one tier's resolution criterion is met; there are no additional \"AND states:\" required facts listed. All conditions are satisfied.\n\nFinding (Severity Test / known findings): DPQ_G001-M1 — multi-region data replication within a provider multiplies migration coordination complexity — aligns with the two-region replication stated in the response."
+    },
+    {
+      "question_id": "DPQ_G002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G006",
+      "answer": true,
+      "confidence": "high",
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_G006-S1",
+      "supporting_evidence": "The answer states: \"Risk and performance data accessed from analytics cluster three times a day, volumes differ but are less than 10GB.\" This describes a consumption pattern with known frequency (three times a day) and bounded volume (less than 10GB), accessed by an analytics cluster. No provider-native services, proprietary APIs, event buses, streaming checkpoints, or governance layers are mentioned. The access pattern implies standard/portable access (direct cluster access without proprietary coupling described).\n\nThe Small tier resolution criterion states: \"The answer describes consumption volume/frequency and access method (e.g. '3 TB/month pulled over a dedicated interconnect by an on-prem reporting tool', 'REST API serving 50 external consumers', 'nightly CSV export to partner SFTP'). Provider name is helpful but the access pattern alone resolves this tier.\"\n\nThe answer provides both volume (<10GB) and frequency (three times a day). While the access method is not explicitly named as REST or a specific protocol, the description of an analytics cluster accessing the data without any mention of provider-native integrations, proprietary formats, or platform-specific services is consistent with a standard/portable access pattern. No detail in the answer forces a Medium or Large tier — there is no mention of event routing, serverless triggers, streaming checkpoints, proprietary ETL, or BI semantic models.\n\nThe provider (GCP) is named, fulfilling the \"provider name is helpful\" note for gravity/differentiation questions.\n\nFinding DPQ_G006-S1 (egress cost differential for cross-provider data consumption) is the closest analogy, as the coupling here is operational/economic rather than architectural.\n\nNo organisational knowledge was required to reach this conclusion.",
+      "provider_answers": {
+        "gcp": "Risk and performance data accessed from analytics cluster three times a day, volumes differ but are less than 10GB"
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "severity_tier": "Small",
+          "is_sufficient": true,
+          "rationale": "Small: describes consumption volume/frequency and access method through portable/standard access — quote: \"Risk and performance data accessed from analytics cluster three times a day, volumes differ but are less than 10GB\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_D001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D002",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "This is the mobile channel for our online banking service, which already runs on this provider. The two share no cloud resources — both just call the same on-premise mainframe. As a bank under DORA we have to run the ICT concentration-risk assessment on material services; the mobile channel was classed as material, and the assessment found that keeping it here alongside the online channel leaves too much of the service riding on one provider. We reported that to our financial regulator, who has accepted it and requires the mobile channel to run on a different provider. There is no tested exit plan or alternative target for the online channel here either. It does not depend on any workload or data hosted on this provider; the only thing it shares with the online channel is the on-premise mainframe."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names the specific regulator directive, regulation-mandated assessment outcome, or binding contract; AND (2) states that it requires an alternative provider for this service; AND (3) identifies the provider to place the workload away from; AND (4) indicates that no credible exit strategy or alternative target environment is in place. — quote: \"the assessment found that keeping it here alongside the online channel leaves too much of the service riding on one provider. We reported that to our financial regulator, who has accepted it and requires the mobile channel to run on a different provider. There is no tested exit plan or alternative target for the online channel here either. It does not depend on any workload or data hosted on this provider\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_D002-L2",
+      "supporting_evidence": "ENTRY: AWS\n\nanswer_quote: \"the assessment found that keeping it here alongside the online channel leaves too much of the service riding on one provider. We reported that to our financial regulator, who has accepted it and requires the mobile channel to run on a different provider. There is no tested exit plan or alternative target for the online channel here either. It does not depend on any workload or data hosted on this provider\"\n\nCriterion met — Large: ALL four conditions:\n(1) Named regulation-mandated assessment outcome: \"As a bank under DORA we have to run the ICT concentration-risk assessment on material services; the mobile channel was classed as material\" — DORA is a named regulation and the concentration-risk assessment is explicitly mandated by it. The assessment outcome is stated: \"the assessment found that keeping it here alongside the online channel leaves too much of the service riding on one provider.\" The regulator accepted this finding (\"We reported that to our financial regulator, who has accepted it\").\n(2) Requires an alternative provider for this service: \"requires the mobile channel to run on a different provider\" — unambiguous.\n(3) Identifies the provider to place away from: entry provider field = AWS; the response says \"this provider\" and the online channel \"already runs on this provider\" — AWS is the named provider.\n(4) No credible exit strategy or alternative target: \"There is no tested exit plan or alternative target for the online channel here either\" — unambiguous.\n\nREQUIRED FACTS:\n- Source of mandate: external — \"As a bank under DORA\" and \"our financial regulator, who has accepted it and requires\" — clearly external regulatory obligation. STATED.\n- Alternative channel: \"This is the mobile channel for our online banking service, which already runs on this provider\" — the mobile channel IS an alternative channel to a service already on AWS. STATED.\n- Shared dependency: \"It does not depend on any workload or data hosted on this provider; the only thing it shares with the online channel is the on-premise mainframe.\" — explicitly states no dependency on this provider's hosted workloads/data. STATED.\n\nFinding used (Knowledge): DPQ_D002-L2 — Mandatory Concentration Risk Assessment Reveals Unacceptable Single-Provider Dependency for Critical Business Services. This matches precisely: a completed, regulator-mandated (DORA) concentration assessment formally requires an independently hosted alternative to AWS."
+    },
+    {
+      "question_id": "DPQ_D003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D009",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D010",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D011",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D012",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C004",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "azure": "The workload uses Azure SQL, which offers reserved capacity discounts tied to our existing $100M commitment here. These discounts are usage-based and automatically applied against committed spend rather than forming a separate non-cancellable reservation, so they carry no exit penalty of their own beyond the main commitment. Our cost case leans on them, though: to get the same rates on another provider we'd have to sign a separate commitment there."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: (2) the cost case depends on automatic usage-based discounts that another provider gives only through commitments — quote: \"discounts are usage-based and automatically applied against committed spend rather than forming a separate non-cancellable reservation ... to get the same rates on another provider we'd have to sign a separate commitment there\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_C004-M4",
+      "supporting_evidence": "AZURE entry — answer_quote: \"discounts are usage-based and automatically applied against committed spend rather than forming a separate non-cancellable reservation ... to get the same rates on another provider we'd have to sign a separate commitment there\"\n\nCriterion_met: Medium tier, resolution criterion (2): \"the cost case depends on automatic usage-based discounts that another provider gives only through commitments.\"\n\nWhy the quote meets this criterion unequivocally:\n1. \"discounts are usage-based and automatically applied\" — this is the automatic usage-based discount mechanism on Azure (Azure SQL reserved capacity tied to committed spend, applied automatically). There is no other reasonable reading: the discount is automatic and usage/spend-triggered, not a separate contractual reservation.\n2. \"to get the same rates on another provider we'd have to sign a separate commitment there\" — this directly states that the equivalent discount on a different provider requires an explicit commitment, which is precisely what criterion (2) describes: another provider gives these discounts only through commitments.\n3. \"Our cost case leans on them\" — the cost case depends on these discounts, confirming the dependency.\n\nThis is not the Small tier (1) because the discounts are described as usage-based/automatic only within the context of Azure's existing $100M commitment, not as pure pay-as-you-go with no contractual obligation — and critically the asymmetry to other providers is explicitly stated, which is the hallmark of Medium criterion (2).\n\nThis is not Large because no non-cancellable multi-year reservation with stranded costs is described; the response explicitly says \"no exit penalty of their own beyond the main commitment.\"\n\nNo required facts beyond the resolution criterion are listed for the sufficiency criterion.\n\nFinding (Severity Test / known findings): DPQ_C004-M4 — \"Automatic usage-based discounts on one provider may distort cost comparisons with providers that require explicit commitments\" — matches directly."
+    },
+    {
+      "question_id": "DPQ_C005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C007",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "Our commitment here is $40M (Enterprise Discount Program, about 18 months left), and it bears on this workload, since the online banking channel already runs on this provider. This workload is only about 5% of that $40M, and our other workloads here already run past the $40M minimum on their own, so taking this workload off wouldn't drop us under the minimum. It's a minimum-spend deal with no cancellation or buy-out, but the rest of our estate here covers that minimum whatever we do with this workload.",
+        "azure": "We have a $100M spend commitment here with about 24 months left. Our other workloads here already consume it on their own, so it doesn't depend on where this workload goes.",
+        "gcp": "We have a $40M committed-use commitment here with about 18 months left. Our other workloads here already consume it on their own, so it doesn't depend on where this workload goes."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: The answer names the provider AND ANY ONE of: (1) a short remaining term; (2) low financial exposure; (3) tier-based discounts rather than contractual obligations; (4) other workloads on the provider would consume the commitment regardless of this workload's placement. — quote: \"commitment here is $40M (Enterprise Discount Program, about 18 months left) ... other workloads here already run past the $40M minimum on their own, so taking this workload off wouldn't drop us under the minimum\""
+        },
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: The answer names the provider AND ANY ONE of: (1) a short remaining term; (2) low financial exposure; (3) tier-based discounts rather than contractual obligations; (4) other workloads on the provider would consume the commitment regardless of this workload's placement. — quote: \"We have a $100M spend commitment here with about 24 months left. Our other workloads here already consume it on their own, so it doesn't depend on where this workload goes.\""
+        },
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: The answer names the provider AND ANY ONE of: (1) a short remaining term; (2) low financial exposure; (3) tier-based discounts rather than contractual obligations; (4) other workloads on the provider would consume the commitment regardless of this workload's placement. — quote: \"We have a $40M committed-use commitment here with about 18 months left. Our other workloads here already consume it on their own, so it doesn't depend on where this workload goes.\""
+        }
+      ],
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_C007-M4",
+      "supporting_evidence": "\nAWS entry: answer_quote=\"commitment here is $40M (Enterprise Discount Program, about 18 months left) ... other workloads here already run past the $40M minimum on their own, so taking this workload off wouldn't drop us under the minimum.\" This meets the Small resolution criterion condition (4): \"other workloads on the provider would consume the commitment regardless of this workload's placement.\" The response explicitly states that the rest of the estate covers the $40M minimum whatever happens to this workload, so moving it creates no financial shortfall. The Large criterion requires the workload to represent a significant share of the commitment and no exit mechanism; here the response explicitly refutes that — the minimum is covered by other workloads. The Medium criterion requires a moderate term or flexibility mechanisms; the response does not invoke flexibility but resolves Small via condition (4). Required fact — provider named: satisfied via the provider field (AWS). Organisational knowledge: not used to change tier. Severity Test (general reference): Small condition (4) fits precisely.\n\nAZURE entry: answer_quote=\"We have a $100M spend commitment here with about 24 months left. Our other workloads here already consume it on their own, so it doesn't depend on where this workload goes.\" Although the term (24 months) and value ($100M) could suggest Large or Medium, the decisive stated fact is that other workloads already consume the entire commitment independently of this workload. This unambiguously meets Small condition (4). Required fact — provider named: satisfied via provider field (AZURE). No tier-changing organisational knowledge used.\n\nGCP entry: answer_quote=\"We have a $40M committed-use commitment here with about 18 months left. Our other workloads here already consume it on their own, so it doesn't depend on where this workload goes.\" Same logic as Azure: the 18-month term could suggest Large, but Small condition (4) is met because the response explicitly states other workloads consume the entire commitment regardless of this workload's placement. Required fact — provider named: satisfied via provider field (GCP). No tier-changing organisational knowledge used.\n\nFinding DPQ_C007-M4 (general reference) notes commitment discounts left behind are unused unless other workloads consume them — which is exactly what all three responses assert, confirming the Small tier rather than Large or Medium.\n"
+    },
+    {
+      "question_id": "DPQ_C008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O003",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "Our existing infrastructure code is written for this provider, but it is based on Terraform."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: The answer names a multi-provider tool or provider-independent orchestration pattern, indicating that only resource-level definitions (not the workflow, structure, or team skills) would need rewriting. — quote: \"Our existing infrastructure code is written for this provider, but it is based on Terraform.\""
+        }
+      ],
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_O003-S1",
+      "supporting_evidence": "Entry: AWS\nanswer_quote: \"Our existing infrastructure code is written for this provider, but it is based on Terraform.\"\n\nCriterion_met analysis (Small): The Small tier resolves when \"The answer names a multi-provider tool or provider-independent orchestration pattern, indicating that only resource-level definitions (not the workflow, structure, or team skills) would need rewriting.\"\n\nThe response explicitly names Terraform (\"it is based on Terraform\"). Terraform is a well-known multi-provider IaC tool — this is true of every use of Terraform: it is designed from the ground up to work across multiple cloud providers, so naming it unambiguously establishes the multi-provider tool condition. The phrase \"written for this provider\" (AWS) confirms that resource-level definitions target one provider, which is consistent with the Small tier characterisation that only resource-level definitions would need rewriting.\n\nNo Large or Medium criterion is met: there is no mention of provider-native tooling (e.g. CloudFormation), provider-native CI/CD, internal SDK wrapper libraries, provider-native policy engines, golden-path templates, or provider-specific IaC linting/testing tooling.\n\nThe Severity Test sufficiency criterion states: \"The answer is sufficient when it meets one tier's resolution criterion.\" There are no additional AND-stated required facts listed for this tier.\n\nFinding DPQ_O003-S1 (Severity Test knowledge): \"Module libraries built with a multi-provider IaC tool but using provider-specific resources require provider-specific rewrites, though the workflow and structure are portable\" — this aligns with the Small tier, where Terraform is used but infrastructure targets AWS-specific resources.\n\nThe response unambiguously resolves the Small tier."
+    },
+    {
+      "question_id": "DPQ_O004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O005",
+      "answer": false,
+      "confidence": "high"
+    }
+  ],
+  "question_completion": {
+    "WCQ001": "validated",
+    "WCQ002": "validated",
+    "WCQ003": "validated",
+    "WCQ004": "validated",
+    "WCQ005": "validated",
+    "WCQ006": "validated",
+    "WCQ007": "validated",
+    "WCQ008": "validated",
+    "WCQ009": "validated",
+    "WCQ010": "validated",
+    "DPQ_G001": "validated",
+    "DPQ_G002": "validated",
+    "DPQ_G003": "validated",
+    "DPQ_G004": "validated",
+    "DPQ_G005": "validated",
+    "DPQ_G006": "validated",
+    "DPQ_D001": "validated",
+    "DPQ_D002": "validated",
+    "DPQ_D003": "validated",
+    "DPQ_D004": "validated",
+    "DPQ_D005": "validated",
+    "DPQ_D006": "validated",
+    "DPQ_D007": "validated",
+    "DPQ_D008": "validated",
+    "DPQ_D009": "validated",
+    "DPQ_D010": "validated",
+    "DPQ_D011": "validated",
+    "DPQ_D012": "validated",
+    "DPQ_C001": "validated",
+    "DPQ_C002": "validated",
+    "DPQ_C003": "validated",
+    "DPQ_C004": "validated",
+    "DPQ_C005": "validated",
+    "DPQ_C006": "validated",
+    "DPQ_C007": "validated",
+    "DPQ_C008": "validated",
+    "DPQ_O001": "validated",
+    "DPQ_O002": "validated",
+    "DPQ_O003": "validated",
+    "DPQ_O004": "validated",
+    "DPQ_O005": "validated"
+  },
+  "driver_priorities": {
+    "DRV001": 3,
+    "DRV002": 2,
+    "DRV003": 5,
+    "DRV004": 5,
+    "DRV005": 1
+  }
+}

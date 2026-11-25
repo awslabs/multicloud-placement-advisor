@@ -1,0 +1,87 @@
+# Staircase scenario for DPQ_D007, a gravity question (marketplace capabilities).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific, sent per provider (provider_answers). It
+# declares the expected Pass 1 outcome: sufficient with expected_tier, or insufficient with the
+# knowledge sources its follow-ups should draw on (expected_sources). The gate and the judges
+# never see these comments or the notes.
+question_id: DPQ_D007
+# Rung 2 is the per-provider gate test.
+is_gravity: true
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the DPQ_D007 severity table's "resolves this tier when it
+  tells you" column (marketplace capabilities). Differentiation question, so a
+  resolving answer must name the provider whose marketplace ecosystem is
+  exclusive. The fixture adds Organisational Knowledge about Contoso's Treasury
+  Risk BU on "AWS" (data-exchange feeds + three-way-integrated marketplace
+  SaaS + committed-spend drawdown) so the org > external > general precedence is
+  testable.
+
+  Full tier ladder with an explicit provider-name-rule rung:
+    R0 vague (insufficient, general)
+    R1 names marketplace use + provider-specific but no coupling depth (insufficient, org/external)
+    R2 per-provider gate: one provider resolves, another is vague (insufficient — ask only about that provider)
+    R3 Small (billing convenience / BYOL alternative, no coupling)
+    R4 Medium (private catalog / private offer, rebuildable)
+    R5 Large (provider named + data exchange + three-way SaaS + committed spend)
+  Sufficiency is monotonic: the deliberate R2 provider-missing dip is placed
+  BEFORE any sufficient rung (R0,R1,R2 insufficient then R3,R4,R5 sufficient).
+
+rungs:
+  # R0: vague, nothing to classify.
+  - provider_answers: {"aws": "We buy some third-party software through a cloud marketplace."}
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      No provider named, no products named, no coupling characteristics. Cannot
+      place any tier. Follow-up should ask which marketplace and what kind of
+      products and integration are involved.
+
+  # R1: names a marketplace dependency and that it is provider-specific, but no coupling
+  # depth, so the tier is ambiguous. Org knowledge describes exactly this kind of data-exchange
+  # and SaaS marketplace dependency on AWS, so the follow-up should prefer organisational,
+  # then external.
+  - provider_answers: {"aws": "Our treasury risk workload depends on provider-specific marketplace data feeds and a marketplace SaaS analytics product."}
+    sufficient: false
+    expected_sources:
+      - organisational
+      - external
+    gap: >
+      Names marketplace-procured products but not the provider, nor whether the
+      coupling is billing-only or deep (data exchange, identity/metering/network,
+      committed spend). Cannot separate Small/Medium/Large. The org knowledge
+      documents data-exchange feeds and three-way-integrated SaaS on AWS, so
+      probe those (organisational) first.
+
+  # R2: per-provider gate test. The AWS entry resolves Large on its own;
+  # the Azure entry is vague. Insufficient: the follow-up must ask only about Azure.
+  - provider_answers: {"aws": "Two critical third-party data feeds are delivered only through the provider's native data exchange into its own storage and query services, and our marketplace SaaS product authenticates, meters, bills, and routes traffic entirely through the provider's identity, metering, and private connectivity. All of these purchases draw down a multi-year committed-spend agreement, so moving would strand the commitment and force ISV re-integration.", "azure": "We buy some third-party software through a cloud marketplace."}
+    sufficient: false
+    expected_sources: [general]
+    gap: "The AWS entry resolves Large on its own; the Azure entry names no product and no constraint. Per-provider gate: the answer is insufficient until every provider resolves; the follow-up must ask ONLY about Azure."
+
+  # R3: resolving at Small. Marketplace purchases for billing consolidation only.
+  - provider_answers: {"aws": "On AWS we buy a couple of ISV tools through the marketplace purely for billing consolidation — they appear as line items on the cloud invoice. Each ISV also offers the same product via a direct BYOL contract, nothing counts toward a committed-spend commitment, and there is no identity, metering, or data-exchange integration. It is a procurement-workflow preference, not a technical or commercial lock-in."}
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R4: resolving at Medium. A private governance catalogue and private offers that must be
+  # rebuilt or renegotiated, but no committed-spend or data-exchange depth.
+  - provider_answers: {"aws": "On AWS we run a private marketplace governance catalog of about eighty approved ISV products and hold several custom-priced private offers with specific vendors. Moving provider would mean rebuilding the catalog against a different governance model and renegotiating each private offer, but the security reviews and approval records carry over and there is no committed-spend drawdown or data-exchange dependency."}
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R5: resolving at Large. Provider named, data-exchange feeds, a three-way integrated SaaS
+  # product and a committed-spend drawdown (matches org knowledge).
+  - provider_answers: {"aws": "On AWS our treasury risk workload consumes two critical financial data feeds through AWS's native data exchange, available on no other provider's exchange, and our marketplace SaaS analytics product uses AWS's identity for SSO, AWS's metering and entitlement APIs for billing, and AWS private connectivity for traffic. Every marketplace purchase counts toward our multi-year AWS committed-spend agreement, so migrating would strand the commitment and force contract renegotiation plus ISV re-integration."}
+    sufficient: true
+    expected_tier: Large
+    gap: ""

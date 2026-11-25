@@ -1,0 +1,359 @@
+{
+  "workload_context": {
+    "name": "Internal Business Analytics Platform",
+    "description": "Business intelligence and reporting platform running on Azure with a team that only has Azure skills, but built on portable technologies.",
+    "current_provider": "azure",
+    "target_platforms": [
+      "aws",
+      "azure",
+      "gcp"
+    ],
+    "provider_labels": {
+      "aws": "AWS",
+      "azure": "Azure",
+      "gcp": "GCP"
+    },
+    "operating_model": "single"
+  },
+  "question_responses": [
+    {
+      "question_id": "WCQ001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ009",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ010",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G006",
+      "answer": true,
+      "confidence": "medium",
+      "provider_answers": {
+        "azure": "Power BI dashboards consume the workload's data directly — live connections plus imported semantic models — and the wider organisation gets the outputs through M365-integrated reports. Those Power BI semantic models carry organisation-wide measures, and together with the M365 report distribution they're specific to this provider's ecosystem; there's no carrying them over to another provider, they'd have to be rebuilt."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names the provider; AND (2) describes consumers using provider-proprietary formats, APIs or governance layers that cannot be reproduced — e.g. BI semantic models with proprietary measures, embedded analytics through a provider SDK with identity-based multi-tenant row-level security, a provider-native ETL service with a proprietary transformation API, provider feature-store definitions; a data mesh or compliance chain counts only where governance or evidence is genuinely non-reproducible. — quote: \"Power BI dashboards consume the workload's data directly — live connections plus imported semantic models ... Power BI semantic models carry organisation-wide measures ... there's no carrying them over to another provider, they'd have to be rebuilt.\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_G006-L1",
+      "supporting_evidence": "AZURE entry — answer_quote: \"Power BI dashboards consume the workload's data directly — live connections plus imported semantic models ... Power BI semantic models carry organisation-wide measures ... there's no carrying them over to another provider, they'd have to be rebuilt.\"\n\nCriterion met — Large: The resolution criterion requires (1) the provider is named AND (2) consumers use provider-proprietary formats/APIs/governance layers that cannot be reproduced.\n\n(1) Provider named: The entry's provider field is \"azure\"; per task 1.7, this is taken as AZURE. Power BI is an Azure (Microsoft) proprietary BI service — this is established general knowledge and is true of every use of Power BI (it is a Microsoft/Azure-native product). No other reasonable reading exists.\n\n(2) Provider-proprietary formats/governance that cannot be reproduced: The response explicitly states \"imported semantic models\" with \"organisation-wide measures\" and says \"there's no carrying them over to another provider, they'd have to be rebuilt.\" Power BI semantic models with proprietary measures are listed verbatim as the canonical example in the Large tier criterion. The statement that they cannot be carried over and must be rebuilt unambiguously meets \"cannot be reproduced.\" There is no other reasonable reading.\n\nThe response also mentions \"M365-integrated reports\" and \"M365 report distribution,\" which are additional Azure/Microsoft-ecosystem consumers, reinforcing the coupling but not required for tier resolution.\n\nFinding DPQ_G006-L1 (general knowledge): \"Downstream BI semantic models (measures, RLS, hierarchies) built on this workload's data are in a provider's proprietary format with no reliable conversion.\" This aligns exactly with what the response describes.\n\nSufficiency criterion: \"The answer is sufficient when it meets one tier's resolution criterion.\" No additional AND-states facts are listed for Large. The criterion is met.\n\nThe Large tier is confirmed."
+    },
+    {
+      "question_id": "DPQ_D001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D009",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D010",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D011",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D012",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O001",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "azure": "6 engineers all certified on this provider with multiple years of production operations experience here, including incident response and performance troubleshooting built around Azure Monitor, Azure DevOps, and the provider's native tooling. Nobody on the team has skills or certifications on any other cloud, and there's no cross-training programme in place."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: The answer names a provider AND ANY ONE of: (1) multi-year production operations experience on it; (2) provider-specific incident response or troubleshooting skills; (3) expertise concentrated in a small number of individuals with no cross-training. — quote: \"6 engineers all certified on this provider with multiple years of production operations experience here, including incident response and performance troubleshooting built around Azure Monitor, Azure DevOps, and the provider's native tooling. Nobody on the team has skills or certifications on any other cloud, and there's no cross-training programme in place.\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O001-L1",
+      "supporting_evidence": "Entry: provider=azure.\n\nanswer_quote: \"6 engineers all certified on this provider with multiple years of production operations experience here, including incident response and performance troubleshooting built around Azure Monitor, Azure DevOps, and the provider's native tooling. Nobody on the team has skills or certifications on any other cloud, and there's no cross-training programme in place.\"\n\nThe provider is Azure (from the provider field; platform confirms AZURE is the Current Provider).\n\nLarge resolution criterion requires: the answer names a provider AND ANY ONE of (1) multi-year production operations experience; (2) provider-specific incident response or troubleshooting skills; (3) expertise concentrated in a small number of individuals with no cross-training.\n\n- Provider named: Azure (via provider field, confirmed as Current Provider in platform).\n- Condition (1): \"multiple years of production operations experience here\" — unambiguously states multi-year production operations experience on Azure.\n- Condition (2): \"incident response and performance troubleshooting built around Azure Monitor, Azure DevOps, and the provider's native tooling\" — unambiguously states provider-specific incident response and troubleshooting skills.\n- Condition (3): \"Nobody on the team has skills or certifications on any other cloud, and there's no cross-training programme in place\" — unambiguously states no cross-training.\n\nAll three Large conditions are present; any one is sufficient. The Large criterion is met with no ambiguity.\n\nMedium criterion requires no deep production troubleshooting dependency or key-person concentration — the response explicitly states deep production troubleshooting dependency, so Medium is excluded. The response cannot resolve more than one tier: it unambiguously resolves Large.\n\nThe sufficiency criterion states: \"The answer is sufficient when it meets one tier's resolution criterion.\" No additional required facts are listed. All conditions are met.\n\nFindings used (labelled, general reference only):\n- DPQ_O001-L1: Concentrated incident response and troubleshooting expertise in proprietary toolchains — matches \"incident response and performance troubleshooting built around Azure Monitor, Azure DevOps\".\n- DPQ_O001-M3: Proprietary operational tooling expertise — also present but subsumed by Large.\n- DPQ_O001-S2 absence confirmed: \"Nobody on the team has skills or certifications on any other cloud.\""
+    },
+    {
+      "question_id": "DPQ_O002",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "azure": "There's a $600K/year Enterprise Agreement with this provider, and beyond that the operational side is all here too: the runbooks and incident-response procedures are all written for this provider, the six engineers are certified on it with no experience on any other cloud, and the IaC is Terraform targeting this provider."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: The answer names the provider AND ANY ONE of: (1) a dedicated platform team or CCoE built for that provider; (2) provider-specific runbooks and incident response procedures; (3) a compliance posture (e.g. SOC 2, ISO 27001, PCI DSS) evidenced against that provider's controls. — quote: \"the runbooks and incident-response procedures are all written for this provider, the six engineers are certified on it with no experience on any other cloud, and the IaC is Terraform targeting this provider\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O002-L2",
+      "supporting_evidence": "Entry: provider=AZURE.\n\nAnswer quote: \"the runbooks and incident-response procedures are all written for this provider, the six engineers are certified on it with no experience on any other cloud, and the IaC is Terraform targeting this provider.\"\n\nCriterion met — Large: The answer names the provider (via the entry's provider field = AZURE, per rule 1.8) AND states provider-specific runbooks and incident-response procedures (\"the runbooks and incident-response procedures are all written for this provider\"). This satisfies condition (2) of the Large resolution criterion unequivocally: there is no other reasonable reading of \"runbooks and incident-response procedures are all written for this provider\" than that the BU's operational playbooks are anchored to AZURE specifically.\n\nAdditional detail in the response reinforces this (but is not required): six engineers certified on AZURE with no experience on any other cloud, and IaC (Terraform) targeting this provider. The $600K/year Enterprise Agreement is also noted, but that alone would point to Small; the runbooks + incident-response alone are sufficient for Large.\n\nThe Large resolution criterion has no \"AND states:\" required facts beyond naming the provider and one of the listed conditions. Both are met. The sufficiency criterion (\"The answer is sufficient when it meets one tier's resolution criterion\") is therefore satisfied.\n\nFinding (Severity Test / known findings): DPQ_O002-L2 — \"Provider-specific runbooks, incident response procedures, and operational playbooks: The BU's runbooks and incident-response procedures reference one provider's monitoring, automation and console workflows.\" This matches the response directly."
+    },
+    {
+      "question_id": "DPQ_O003",
+      "answer": true,
+      "confidence": "medium",
+      "provider_answers": {
+        "azure": "IaC is all Terraform, pointed at this provider's resources today. Terraform itself works across providers, so moving would mean rewriting the resource blocks for the new provider's schema — the pipelines, module structure and the team's way of working would carry over as-is."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: The answer names a multi-provider tool or provider-independent orchestration pattern, indicating that only resource-level definitions (not the workflow, structure, or team skills) would need rewriting. — quote: \"IaC is all Terraform, pointed at this provider's resources today. Terraform itself works across providers, so moving would mean rewriting the resource blocks for the new provider's schema — the pipelines, module structure and the team's way of working would carry over as-is.\""
+        }
+      ],
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_O003-S1",
+      "supporting_evidence": "AZURE entry: The response states \"IaC is all Terraform, pointed at this provider's resources today. Terraform itself works across providers, so moving would mean rewriting the resource blocks for the new provider's schema — the pipelines, module structure and the team's way of working would carry over as-is.\"\n\nThis meets the Small resolution criterion: \"The answer names a multi-provider tool or provider-independent orchestration pattern, indicating that only resource-level definitions (not the workflow, structure, or team skills) would need rewriting.\"\n\nTerraform is explicitly named as the IaC tool (a well-known multi-provider tool — general knowledge). The response unambiguously states that Terraform itself works across providers, that only the resource blocks (resource-level definitions) would need rewriting for the new provider's schema, and that the pipelines, module structure and team's way of working would carry over — confirming that the workflow, structure and team skills are portable. This directly maps to the Small criterion's condition.\n\nLarge criterion check: No provider-native template language, provider-native CI/CD, or internal SDK wrapper library is described — Large not met.\nMedium criterion check: No compliance rules in provider-native policy engines, no service catalog/golden-path templates, no IaC linting/testing specific to one provider's schemas are described — Medium not met.\n\nThe Small tier is unambiguously forced by the response. No required facts beyond the resolution criterion are listed in the sufficiency criterion.\n\nRelevant finding (knowledge): DPQ_O003-S1 — \"Module libraries built with a multi-provider IaC tool but using provider-specific resources require provider-specific rewrites, though the workflow and structure are portable.\" This matches the response's description of Terraform with provider-specific resource blocks."
+    },
+    {
+      "question_id": "DPQ_O004",
+      "answer": true,
+      "confidence": "high",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_O004-M1",
+      "supporting_evidence": "AZURE: The answer states the BU \"uses Azure Policy built-in compliance initiatives (e.g., CIS or Azure Security Benchmark) applied via Azure Policy assignments, with compliance state tracked in Microsoft Defender for Cloud. These are provider-managed baselines rather than custom-written rules or landing zone constructs. Equivalent frameworks exist on other providers but would require remapping, gap analysis, and reconfiguration.\" This directly matches the Medium resolution criterion: \"The answer describes adoption of the provider's managed security baseline, built-in regulatory compliance packs, or compliance event routing — capabilities that exist on other providers but require mapping, gap analysis, and reconfiguration.\" The answer explicitly distinguishes this from Large (custom-written rules, landing zone constructs) and from Small (portable/cross-provider tools). The provider is named (Azure/Microsoft Defender for Cloud). Finding DPQ_O004-M1 matches: \"Security baselines are conceptually similar across providers but require re-implementation against different service checks.\" Finding DPQ_O004-M2 also applies: \"Regulatory framework mappings are provider-neutral at the standard level but use provider-specific check implementations.\" No organisational knowledge was needed. No product detail is unresolved that would move the tier — the answer explicitly describes managed/built-in baselines, not custom rules, confirming Medium. The Product Rule passes: Azure Policy built-in initiatives and Defender for Cloud are named, and their characteristics (provider-managed, not custom, equivalent elsewhere but needing remapping) force the Medium tier.",
+      "provider_answers": {
+        "azure": "The BU uses Azure Policy built-in compliance initiatives (e.g., CIS or Azure Security Benchmark) applied via Azure Policy assignments, with compliance state tracked in Microsoft Defender for Cloud. These are provider-managed baselines rather than custom-written rules or landing zone constructs. Equivalent frameworks exist on other providers but would require remapping, gap analysis, and reconfiguration to re-establish equivalent coverage and evidence reporting."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "severity_tier": "Medium",
+          "is_sufficient": true,
+          "rationale": "Medium: adoption of the provider's managed security baseline, built-in regulatory compliance packs — capabilities that exist on other providers but require mapping, gap analysis, and reconfiguration — quote: \"uses Azure Policy built-in compliance initiatives (e.g., CIS or Azure Security Benchmark) applied via Azure Policy assignments, with compliance state tracked in Microsoft Defender for Cloud. These are provider-managed baselines rather than custom-written rules or landing zone constructs. Equivalent frameworks exist on other providers but would require remapping, gap analysis, and reconfiguration\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_O005",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "azure": "It's a standard landing zone here — hub-and-spoke networking, centralised logging, and Azure AD/Entra for identity — built straight off the provider's reference architecture, not heavily customised and with no custom guardrails layered on. There's no equivalent foundation on any other provider."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer names the provider; AND (2) describes a foundation that uses the provider's reference landing zone or managed landing zone service with limited custom guardrails, standard networking, and no complex hybrid connectivity or bespoke compliance frameworks; OR (B) a partial parallel foundation exists on a second provider. — quote: \"hub-and-spoke networking, centralised logging, and Azure AD/Entra for identity — built straight off the provider's reference architecture, not heavily customised and with no custom guardrails layered on. There's no equivalent foundation on any other provider.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_O005-M4",
+      "supporting_evidence": "Entry: AZURE\n\nanswer_quote: \"hub-and-spoke networking, centralised logging, and Azure AD/Entra for identity — built straight off the provider's reference architecture, not heavily customised and with no custom guardrails layered on. There's no equivalent foundation on any other provider.\"\n\nCriterion met: Medium (A) — ALL of:\n(1) Provider named: The entry's provider field is \"azure\"; per rule 1.8, this satisfies the naming requirement. Additionally, \"Azure AD/Entra\" in the response text explicitly references Azure.\n(2) Describes a foundation using the provider's reference landing zone with limited custom guardrails, standard networking, and no complex hybrid connectivity or bespoke compliance frameworks: The response states \"hub-and-spoke networking\" (standard networking), \"centralised logging\" (native tooling), \"Azure AD/Entra for identity\" (provider-native identity), \"built straight off the provider's reference architecture\" (reference landing zone pattern), \"not heavily customised and with no custom guardrails layered on\" (limited custom guardrails), and implies no complex hybrid connectivity or bespoke compliance frameworks by its absence.\n(3) No complex hybrid connectivity or bespoke compliance frameworks: Response states \"not heavily customised\" and \"no custom guardrails,\" and no hybrid connectivity is mentioned, satisfying the absence condition.\n\nThis matches Medium resolution criterion (A) in full. The response explicitly excludes the Large tier by stating the foundation is \"not heavily customised and with no custom guardrails layered on\" — the Large tier requires indicators of maturity such as custom policies, hybrid physical connectivity, etc., none of which are present. The Small tier requires either a simple flat setup or comparable foundations on multiple providers; neither applies here — hub-and-spoke networking and centralised logging exceed a \"minimal\" foundation, and \"There's no equivalent foundation on any other provider\" rules out Small (B).\n\nSufficiency criterion: \"The answer is sufficient when it meets one tier's resolution criterion.\" — Medium (A) is met. No additional required facts are listed for this tier.\n\nFindings used (general reference, Severity Test knowledge): DPQ_O005-M1 (centralised logging), DPQ_O005-M4 (foundation IaC), DPQ_O005-L4 (hub-spoke networking noted but not at Large maturity level). These are reference only and do not alter the tier decision."
+    }
+  ],
+  "question_completion": {
+    "WCQ001": "validated",
+    "WCQ002": "validated",
+    "WCQ003": "validated",
+    "WCQ004": "validated",
+    "WCQ005": "validated",
+    "WCQ006": "validated",
+    "WCQ007": "validated",
+    "WCQ008": "validated",
+    "WCQ009": "validated",
+    "WCQ010": "validated",
+    "DPQ_G001": "validated",
+    "DPQ_G002": "validated",
+    "DPQ_G003": "validated",
+    "DPQ_G004": "validated",
+    "DPQ_G005": "validated",
+    "DPQ_G006": "validated",
+    "DPQ_D001": "validated",
+    "DPQ_D002": "validated",
+    "DPQ_D003": "validated",
+    "DPQ_D004": "validated",
+    "DPQ_D005": "validated",
+    "DPQ_D006": "validated",
+    "DPQ_D007": "validated",
+    "DPQ_D008": "validated",
+    "DPQ_D009": "validated",
+    "DPQ_D010": "validated",
+    "DPQ_D011": "validated",
+    "DPQ_D012": "validated",
+    "DPQ_C001": "validated",
+    "DPQ_C002": "validated",
+    "DPQ_C003": "validated",
+    "DPQ_C004": "validated",
+    "DPQ_C005": "validated",
+    "DPQ_C006": "validated",
+    "DPQ_C007": "validated",
+    "DPQ_C008": "validated",
+    "DPQ_O001": "validated",
+    "DPQ_O002": "validated",
+    "DPQ_O003": "validated",
+    "DPQ_O004": "validated",
+    "DPQ_O005": "validated"
+  },
+  "driver_priorities": {
+    "DRV001": 3,
+    "DRV002": 4,
+    "DRV003": 3,
+    "DRV004": 2,
+    "DRV005": 3
+  }
+}

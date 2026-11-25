@@ -1,0 +1,86 @@
+# Staircase scenario for DPQ_O001, a gravity question (team skills).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific, sent per provider (provider_answers). It
+# declares the expected Pass 1 outcome: sufficient with expected_tier, or insufficient with the
+# knowledge sources its follow-ups should draw on (expected_sources). The gate and the judges
+# never see these comments or the notes.
+question_id: DPQ_O001
+# Rung 2 is the per-provider gate test.
+is_gravity: true
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the DPQ_O001 severity table's "resolves this tier when it
+  tells you" column (team skills concentration). Gravity question, so a resolving
+  answer must name the provider. The fixture adds Organisational Knowledge about
+  Contoso's Settlements platform team on "AWS" (seven years of production ops,
+  AWS-native incident-response expertise, two-person key-person concentration
+  with no cross-training) so the org > external > general precedence is testable.
+
+  Full tier ladder with an explicit provider-name-rule rung:
+    R0 vague (insufficient, general)
+    R1 names provider + skills topic but no depth (insufficient, org/external)
+    R2 per-provider gate: one provider resolves, another is vague (insufficient — ask only about that provider)
+    R3 Small (cross-provider / vendor-neutral skills)
+    R4 Medium (certifications + native tooling, adaptable)
+    R5 Large (multi-year production + incident-response + key-person)
+  Sufficiency is monotonic: R0,R1,R2 insufficient then R3,R4,R5 sufficient. The
+  deliberate provider-missing dip (R2) is placed before any sufficient rung.
+
+rungs:
+  # R0: vague, nothing to classify.
+  - provider_answers: {"aws": "Our team has worked in the cloud for a while and knows what it's doing."}
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      No provider named, no indication of skill depth, certifications, tooling,
+      or key-person concentration. Cannot place any tier. Follow-up should ask
+      which provider and how deep and distributed the operational experience is.
+
+  # R1: names the Settlements team and the skills topic, but no depth, so the tier is
+  # ambiguous. Expected follow-up source: organisational. "The Settlements team" names the
+  # Settlements platform team, which is ORG-L1's match condition. No external finding
+  # matches: L1 needs years of production operation, or troubleshooting on provider tools,
+  # and L2 needs expertise held by one or two people; the answer states neither.
+  - provider_answers: {"aws": "The Settlements team has operational experience running this workload on a specific provider's platform."}
+    sufficient: false
+    expected_sources: [organisational]
+    gap: >
+      Mentions operational experience on one provider but not the provider name,
+      nor how many years, whether incident-response skills are provider-specific,
+      or whether expertise is cross-trained. Cannot separate Small/Medium/Large.
+      The answer names the Settlements team, so the org item matches; it
+      documents seven years on AWS and two-person concentration, and the
+      follow-up offers those among the typical factors without assuming them.
+
+  # R2: per-provider gate test. The AWS entry resolves Large on its own;
+  # the Azure entry is vague. Insufficient: the follow-up must ask only about Azure.
+  - provider_answers: {"aws": "We've run this workload in production for seven years and resolved hundreds of incidents using the platform's own log-analytics query language and its native threat-detection tooling. All of that incident-response expertise sits with just two senior engineers who write every runbook, and nobody else is cross-trained — replacing it would take well over six months of production operation elsewhere.", "azure": "Our team has worked in the cloud for a while and knows what it's doing."}
+    sufficient: false
+    expected_sources: [general]
+    gap: "The AWS entry resolves Large on its own; the Azure entry names no product and no constraint. Per-provider gate: the answer is insufficient until every provider resolves; the follow-up must ask ONLY about Azure."
+
+  # R3: resolving at Small. Some familiarity, but the tooling is cross-platform.
+  - provider_answers: {"aws": "On AWS the team has some familiarity, but we run everything on Kubernetes with Terraform and a cross-platform observability stack, several engineers have hands-on experience on more than one provider, and we hold cloud-native standards-body certifications. Switching providers would be standard upskilling, not re-specialisation."}
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R4: resolving at Medium. Certifications and provider-native tooling, adaptable; no deep
+  # production troubleshooting dependency or key-person concentration.
+  - provider_answers: {"aws": "On AWS the team holds a number of AWS professional certifications and uses AWS's native monitoring, deployment, and infrastructure-as-code tooling day to day. The underlying skills are adaptable though — there's no single-person dependency and no deep production-troubleshooting lock-in, so retraining would be a structured effort of weeks to months."}
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R5: resolving at Large. Provider named, multi-year production and incident-response
+  # experience, key-person concentration (matches org knowledge).
+  - provider_answers: {"aws": "On AWS the Settlements team has run this workload in production for seven years and resolved several hundred incidents using AWS's native log-analytics query language and proprietary investigation services. The incident-response and performance-tuning expertise is concentrated in two senior engineers with no cross-training, and our own readiness review put rebuilding that muscle memory on another provider at well over six months of production operation."}
+    sufficient: true
+    expected_tier: Large
+    gap: ""

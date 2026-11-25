@@ -1,0 +1,91 @@
+# Staircase scenario for WCQ008, a workload context question (proprietary deployment).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific (workload_answer). It declares the expected
+# Pass 1 outcome: sufficient with expected_tier, or insufficient with the knowledge sources its
+# follow-ups should draw on (expected_sources). The gate and the judges never see these comments
+# or the notes.
+question_id: WCQ008
+# The tiers are separated by how portable the deployment tooling is: a portable pipeline with
+# isolated provider steps (Small), a portable IaC tool with provider-specific resource definitions
+# (Medium), or provider-native IaC and CI/CD with no portable equivalent (Large).
+is_gravity: false
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the WCQ008 severity table's "resolves this tier when it tells
+  you" column. The fixture adds Organisational Knowledge about Contoso's Platform
+  Delivery pipeline on "AWS" (provider-native IaC template language with
+  custom-resource/macro mechanisms + proprietary CI/CD service + multi-account
+  deployment orchestration) so org > external > general precedence is testable.
+
+  Full tier ladder: R0 vague (insufficient, general); R1 names provider +
+  deployment usage but no portability characteristic (insufficient,
+  organisational/external); R2 Small (portable CI/CD — GitHub Actions/GitLab
+  CI/Jenkins — provider logic confined to a few auth/deploy steps); R3 Medium
+  (portable IaC tool — Terraform/Pulumi — but provider-specific resource
+  definitions/module patterns to rewrite); R4 Large (provider-native IaC language +
+  proprietary CI/CD + multi-account orchestration). Sufficiency monotonic; tier
+  rises Small -> Medium -> Large.
+
+rungs:
+  # R0: vague.
+  - workload_answer: "We deploy the workload to the cloud with automation."
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      No provider, no IaC language, no CI/CD tool named, no indication of
+      portability. Cannot place any tier. Follow-up should ask what defines the
+      infrastructure (native template vs portable tool) and what runs the pipeline,
+      and on which provider.
+
+  # R1: names the provider and deployment usage, but no portability characteristic. Org
+  # knowledge covers exactly this Platform Delivery pipeline on AWS.
+  - workload_answer: "Our Platform Delivery pipeline deploys everything on AWS."
+    sufficient: false
+    expected_sources:
+      - organisational
+      - external
+    gap: >
+      Provider named but nothing about whether the IaC and CI/CD are provider-native
+      or portable. Cannot separate Small/Medium/Large. Org knowledge documents
+      provider-native IaC, proprietary CI/CD, and multi-account orchestration on
+      AWS, so probe those (organisational) before the generic external deployment
+      patterns.
+
+  # R2: resolving at Small. Portable CI/CD; provider logic in a few isolated steps.
+  - workload_answer: >
+      On AWS the pipelines run on GitHub Actions and the workflow definitions are
+      portable — the only AWS-specific bits are a couple of authentication steps
+      and the artefact-push/deploy actions at the end. Those get swapped using
+      documented procedures; nothing else is provider-specific.
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R3: resolving at Medium. A portable IaC tool but provider-specific resources.
+  - workload_answer: >
+      On AWS infrastructure is defined in Terraform, so the tool is portable, but
+      the resource definitions and the networking/IAM module patterns are all
+      AWS-specific and would need systematically rewriting for the target
+      provider's resources. The pipeline tooling stays; the resource definitions do
+      not.
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R4: resolving at Large. Provider-native IaC, proprietary CI/CD and multiple accounts.
+  - workload_answer: >
+      On AWS all infrastructure is in AWS's native IaC template language,
+      including custom-resource and macro/transform mechanisms that run AWS-side
+      logic during deployment, builds and releases run on AWS's proprietary CI/CD
+      service, and roll-outs use AWS's multi-account deployment orchestration.
+      There's no abstraction layer, so moving provider means rebuilding the IaC and
+      the pipelines from scratch with no translation path.
+    sufficient: true
+    expected_tier: Large
+    gap: ""

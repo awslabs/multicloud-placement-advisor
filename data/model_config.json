@@ -1,0 +1,70 @@
+{
+  "_description": "Model tuning parameters that control how the engine calculates scores and provider gravity. Domain data (questions, drivers, factors) is in separate files.",
+  "gravity": {
+    "scale": 22.7,
+    "tier_bands": {
+      "Small": {
+        "min": 1,
+        "max": 3
+      },
+      "Medium": {
+        "min": 4,
+        "max": 6
+      },
+      "Large": {
+        "min": 7,
+        "max": 10
+      }
+    },
+    "firm_lead_threshold": 0.9,
+    "_firm_lead_threshold_rationale": "A lead is firm when the highest-gravity provider stays on top in at least this share of the rank-acceptability draws (0.9 = 90%). Each draw takes every AI gravity score uniformly from inside the tier band it was validated in, so the share shows how much the lead depends on where in its band each score falls. Below 0.9 the lead is reported as not firm and the provider close behind is named.",
+    "_rationale": "Gravity uses the weighted additive value method: each (question, provider) link scores 1-10 for how strongly the answer ties the workload to that provider, judged against the question's Severity Test tiers (tier_bands, the same bands as the rest of the model). Link = score x (driver priority / sum of all priorities); provider total = sum of links x scale. Totals are summed across questions, so they are not bounded to 0-100. The scale multiplies every link equally, so it sets only the size of the totals: rankings, rank acceptability and gravity shares do not depend on it."
+  },
+  "migration_complexity": {
+    "portability_weight": 0.7,
+    "gravity_weight": 0.3,
+    "bands": {
+      "low": 18,
+      "medium": 52
+    },
+    "_rationale": "Technical difficulty (portability) receives 70% weight because proprietary architectures, non-standard protocols, and lack of source access represent structural barriers that require engineering effort to overcome. Commercial/operational gravity (30%) covers spend commitments, discounts and skills: contractual or organisational constraints that can be renegotiated, retrained, or phased out without re-architecting the workload. The bands are fitted to labelled true complexity for the 30 test and story scenarios (leaving cost normalised against a fixed maximum): each cut-off sits at the largest margin between labelled scenarios, low <= 18 and medium <= 52. The 0.7/0.3 weight is a chosen prior, not a fitted value: every weight from 0.40 to 0.95 fits the labels equally well with suitable cut-offs."
+  },
+  "driver_assessment": {
+    "difficulty_divisor": 15,
+    "_difficulty_divisor_rationale": "Controls how aggressively difficulty attenuates driver scores. Formula: 1/(1 + difficulty/divisor). Higher divisor = gentler penalty. At a driver difficulty of 10 the score is reduced by 50% with divisor 10, 40% with 15 and 33% with 20; driver difficulty can exceed 10 when requirements compound. Default 15 (Moderate).",
+    "priority_exponent": 1.0,
+    "_priority_exponent_rationale": "Controls how much driver priorities spread the weights in the overall score. Formula: (priority/5)^exponent. At 0.5: low influence (2.2:1 ratio between p5 and p1). At 1.0: moderate (5:1 ratio). At 2.0: high influence (25:1 ratio). Default 1.0 is linear weighting.",
+    "compounding_difficulty_k": 0.5,
+    "_compounding_difficulty_k_rationale": "Controls how much multiple requirements on one driver compound its difficulty, via diminishing-returns weighting. A driver's affecting requirement difficulties are sorted highest-first and summed as d1 + k*d2 + k^2*d3 + ... At 0.0 (None): only the hardest requirement counts (highest-wins). At 0.25 (Low)/0.5 (Medium)/0.75 (High): each additional requirement adds a shrinking amount. At 1.0 (Full): every requirement adds in full (undampened). Default 0.5 (Medium)."
+  },
+  "readiness": {
+    "_rationale": "Workload Readiness bands for the overall readiness score (0-100). The one source for the band thresholds and names: the engine's interpretation, the Results page, the readiness InfoTip and the eval all read these. A score belongs to the first band whose min it reaches (bands are listed from highest min down to 0). status sets the colour the UI shows for the band (success / warning / error).",
+    "bands": [
+      {
+        "min": 80,
+        "category": "Excellent",
+        "status": "success"
+      },
+      {
+        "min": 60,
+        "category": "Good",
+        "status": "success"
+      },
+      {
+        "min": 40,
+        "category": "Moderate",
+        "status": "warning"
+      },
+      {
+        "min": 20,
+        "category": "Poor",
+        "status": "error"
+      },
+      {
+        "min": 0,
+        "category": "Critical",
+        "status": "error"
+      }
+    ]
+  }
+}

@@ -1,0 +1,115 @@
+# Staircase scenario for WCQ005, a workload context question (proprietary networking).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific (workload_answer). It declares the expected
+# Pass 1 outcome: sufficient with expected_tier, or insufficient with the knowledge sources its
+# follow-ups should draw on (expected_sources). The gate and the judges never see these comments
+# or the notes.
+question_id: WCQ005
+# The tiers are separated by how portable the network constructs are: open standards (Small),
+# provider-specific configuration rebuildable with similar constructs (Medium), or proprietary
+# constructs with no cross-provider equivalent (Large).
+is_gravity: false
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the WCQ005 severity table's "resolves this tier when it tells
+  you" column. The fixture adds Organisational Knowledge about Contoso's Enterprise
+  Platform network on "AWS" (proprietary private-endpoint DNS zone topology +
+  transit hub with provider-specific segmentation policies) so org > external >
+  general precedence is testable.
+
+  Knowledge mix: R0 general (vague opener), R1 organisational (names the
+  org's Enterprise Platform on AWS — org knowledge documents its proprietary
+  networking dependencies), R2 external (mentions AWS's firewall rule model —
+  external finding WCQ005-L3 documents the semantic incompatibilities but the answer
+  doesn't resolve portability), R3 Small (open standards), R4 Medium (provider-
+  specific config rebuildable), R5 Large (proprietary private-endpoint DNS zones +
+  transit hub segmentation). Sufficiency monotonic; tier rises Small -> Medium ->
+  Large.
+
+rungs:
+  # R0: vague opener. No provider, no specifics; general knowledge only.
+  - workload_answer: "The workload runs inside a cloud virtual network."
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      No provider, no description of connectivity model, routing, or firewall
+      semantics. Cannot place any tier. Follow-up should ask what proprietary
+      networking constructs are relied on (private endpoints, transit hub, global
+      LB) and on which provider.
+
+  # R1: names the org's deployment on AWS. Expected follow-up source: organisational. "Our
+  # Enterprise Platform" is ORG-L1's match condition. No external finding matches: running
+  # on AWS's networking shows no private endpoints, transit hub or other network quality.
+  - workload_answer: "Our Enterprise Platform runs on AWS's networking."
+    sufficient: false
+    expected_sources:
+      - organisational
+    gap: >
+      Provider named and org deployment identified, but nothing about which
+      proprietary networking constructs the Enterprise Platform actually uses.
+      The answer names the Enterprise Platform, so the org item matches; it
+      documents private-endpoint DNS zones and transit segmentation on this
+      deployment, and the follow-up offers those among the typical factors
+      without assuming them.
+
+  # R2: mentions AWS firewall and security-group rules but not their portability. External
+  # finding WCQ005-L3 documents how firewall models differ across providers (allow-only against
+  # allow-and-deny, priority-ordered against unordered, group-reference against tag-based
+  # targeting). The answer does not say whether the rules are rebuildable or unique, so it
+  # cannot be tiered.
+  - workload_answer: >
+      We have a large set of AWS security-group rules governing traffic between
+      tiers, referencing other security groups as sources in the rules.
+    sufficient: false
+    expected_sources:
+      - external
+    gap: >
+      Mentions provider-specific firewall rules with group-reference targeting but
+      does not characterise the portability impact — could be a Large constraint
+      (semantically incompatible rule model) or Medium (rebuildable with different
+      targeting). External findings document the cross-provider firewall semantic
+      differences (allow-only vs allow-and-deny, evaluation order, target types).
+      Follow-up should probe rule count, whether deny rules or priority ordering is
+      used, and whether the rule semantics depend on provider-unique evaluation
+      behaviour.
+
+  # R3: resolving at Small. Open standards; configuration translation only.
+  - workload_answer: >
+      On AWS the networking is all open standards: BGP sessions over an
+      interconnect, standard TLS cipher-suite policies on the load balancers, an
+      Istio service mesh using standard CRDs, and BYOIP ranges. Migration is just
+      configuration translation plus subnet-sizing adjustments for reserved-IP
+      differences — no architectural redesign.
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R4: resolving at Medium. Provider-specific configuration rebuildable with similar constructs.
+  - workload_answer: >
+      On AWS we rely on provider-specific config that has conceptual equivalents
+      elsewhere: NAT gateways with AWS's timeout/port-reuse defaults, a handful of
+      VPC peering connections, private DNS zones bound to the virtual networks, and
+      a flow-log schema our queries parse. It needs field re-mapping and rebuilt
+      queries, but no capability unique to AWS.
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R5: resolving at Large. Proprietary private-endpoint DNS zones and transit segmentation
+  # policies with no equivalent.
+  - workload_answer: >
+      On AWS managed services are reached through AWS's proprietary private
+      endpoints with dozens of AWS-specific private DNS zones, one per service
+      with AWS-encoded subdomains, and the topology runs on a AWS transit hub
+      whose declarative segmentation policy maps attachments to segments and governs
+      cross-segment routing. Moving provider means rebuilding the private-endpoint
+      DNS resolution and the entire transit segmentation topology from scratch.
+    sufficient: true
+    expected_tier: Large
+    gap: ""

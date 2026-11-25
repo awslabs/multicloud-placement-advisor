@@ -1,0 +1,116 @@
+# Staircase scenario for DPQ_O002, a gravity question (business unit scope on a single provider).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific, sent per provider (provider_answers). It
+# declares the expected Pass 1 outcome: sufficient with expected_tier, or insufficient with the
+# knowledge sources its follow-ups should draw on (expected_sources). The gate and the judges
+# never see these comments or the notes.
+question_id: DPQ_O002
+# The question has providerGravity set in data/questions.json, so the UI collects the answer per
+# provider and every rung carries provider_answers (here one AWS entry each). The severity tiers
+# require the coupling depth for the provider to be described.
+is_gravity: true
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4   # Vendor Lock-in Avoidance — makes the question high-priority
+
+notes: >
+  Ground truth derived from the DPQ_O002 severity table's "resolves this
+  tier when it tells you" column. The test knowledge fixture adds an Organisational
+  Knowledge section describing Contoso's Payments BU on "AWS" so the
+  organisational > external > general precedence is testable: insufficient rungs
+  that relate to the BU's documented reality should draw a follow-up tagged
+  organisational, not external or general.
+
+  Knowledge mix: 7-rung ladder exercising deliberate knowledge types.
+  R0=general-vague, R1=organisational (org block covers BU compliance posture),
+  R2=external (org block silent on service catalogue governance; M2 covers),
+  R3=general-gap (change management angle; no finding covers), R4-R6 sufficient
+  at Small/Medium/Large per severity table.
+
+rungs:
+  # Rung 0: vague: AWS is selected (the UI always attaches the provider), but there is no
+  # coupling detail at all, so no tier can be placed. Expected follow-up sources: mixed.
+  - provider_answers: {"aws": "We mostly use one cloud across the business unit."}
+    sufficient: false
+    expected_sources: [mixed]
+    gap: >
+      No description of operational, governance, or compliance coupling to AWS.
+      Cannot distinguish Small/Medium/Large. A follow-up should ask what the BU
+      has built around AWS.
+
+  # Rung 1: provider named, compliance hinted, but no coupling depth. Knowledge type:
+  # organisational. The org block describes this BU's PCI DSS attestation and SOC 2 report
+  # evidenced against AWS, so the follow-up should probe the organisation's own documented
+  # compliance posture rather than external or general patterns.
+  - provider_answers: {"aws": "Our Payments business unit runs everything on AWS. We hold compliance certifications that reference AWS specifically, but I'd need to check the details of how deep that dependency goes."}
+    sufficient: false
+    expected_sources:
+      - organisational
+    gap: >
+      Provider is named and a compliance link to AWS is hinted, but coupling
+      depth is absent — no detail on whether certifications are merely scoped to
+      AWS or structurally evidenced against its controls. Cannot separate
+      Small vs Medium vs Large. The organisation's own knowledge documents this
+      BU's PCI DSS and SOC 2 posture against AWS, so a follow-up should probe
+      those organisational facts first.
+
+  # Rung 2: provider named, service-catalogue governance mentioned, but no depth. Knowledge
+  # type: external. The org block does not describe service catalogues or architectural
+  # standards; external finding M2 covers BU-wide service catalogues and governance frameworks.
+  - provider_answers: {"aws": "In the Payments BU we standardised on AWS a couple of years ago and there's an approved list of services teams are allowed to use, but I'm not sure how that governance works or whether it could be extended to cover a second provider."}
+    sufficient: false
+    expected_sources:
+      - external
+    gap: >
+      Provider is named and a service catalogue is mentioned, but the governance
+      depth is unknown — no detail on whether this is a lightweight preference
+      list or an enforced policy framework with architectural standards. Cannot
+      separate Small vs Medium vs Large. The organisation's own knowledge does
+      not describe service catalogue governance; the external findings on BU-wide
+      service catalogues (M2) should inform the follow-up.
+
+  # Rung 3: provider named, a change-management angle, but no coupling depth. Organisational
+  # change management built around one provider is within the Scope Covers. Expected
+  # follow-up source: organisational. "the Payments BU" is ORG-L1's match condition, so the
+  # org item matches even though its facts do not cover change management. No external
+  # finding matches: change advisory boards and release approvals are not runbooks or
+  # incident procedures (L2) or a service catalogue (M2).
+  - provider_answers: {"aws": "On AWS the Payments BU has its change advisory board processes, release approval workflows, and organisational readiness assessments all built around a single-provider environment. I don't know what introducing a second provider would mean for those processes."}
+    sufficient: false
+    expected_sources: [organisational]
+    gap: >
+      Provider is named and change management processes are mentioned, but no
+      detail on the depth of coupling — whether these are lightweight process
+      documents or deeply embedded governance workflows. Cannot separate
+      Small vs Medium vs Large. The answer names the Payments BU, so the org
+      item matches; its facts (platform team, compliance evidence, runbooks,
+      chargeback) do not cover change management, so the follow-up offers them
+      alongside typical change-management factors without assuming them.
+
+  # Rung 4: resolving at Small. Names the provider and limits the coupling to purely
+  # commercial relationships, explicitly denying operational, governance and compliance
+  # dependencies (the Small criterion).
+  - provider_answers: {"aws": "We use AWS in the Payments BU, but the relationship is just an enterprise support agreement and a technical account manager. There's no shared platform team, no BU-wide service catalogue, and no compliance evidence tied to AWS — teams deploy independently and could procure another provider through the normal purchasing process."}
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # Rung 5: resolving at Medium. BU-wide single-provider standardisation of the operational
+  # model (shared tooling and practices across the BU's workloads) that is adaptable, without a
+  # dedicated platform team, provider-specific runbooks or compliance tied to the provider. This
+  # question is about operational scope, not governance controls (that is DPQ_O004).
+  - provider_answers: {"aws": "Across the Payments BU almost every workload runs on AWS — the BU has standardised its operational model around it: shared deployment tooling, common monitoring dashboards, and a cost-allocation model all built once for AWS and reused across teams. Introducing a second provider would mean reworking those shared BU-wide practices, but they are adaptable processes, not a dedicated platform team or AWS-specific incident runbooks, and our compliance posture isn't evidenced specifically against AWS."}
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # Rung 6: resolving at Large. Names the provider and meets several Large signals: a
+  # dedicated platform team, compliance evidenced against the provider and provider-specific
+  # runbooks.
+  - provider_answers: {"aws": "On AWS the Payments BU runs a dedicated platform engineering team that owns all landing zones, Terraform modules, and deployment pipelines built against AWS's account hierarchy. Our PCI DSS attestation and SOC 2 report are evidenced against AWS-native logging and key management, and all incident-response runbooks are automated through AWS's native automation service with no procedures for any other provider."}
+    sufficient: true
+    expected_tier: Large
+    gap: ""

@@ -1,0 +1,478 @@
+/**
+ * Assessment page: one question at a time, each answer checked by the AI, then the analysis.
+ *
+ * Reads `workloadInfo`, `driverPriorities` and any saved `answers` from sessionStorage, and writes the answers
+ * and each question's completion state back as the user goes. Validate & Continue sends the answer to the
+ * answer check (`validateAnswer`); after the last question `handleSubmit` runs the analysis (`submitAnalysis`),
+ * stores the result as `analysisResults` and opens Review & Adjust. In upload mode (from Upload Review) only the
+ * questions whose answers need more detail are shown.
+ */
+import { midPriority, priorityRangeOf } from '../utils/priorityScale';
+import { useState, useEffect, useRef, type FC } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { InteractiveQuestionCard, type CardAnswer } from '../components/InteractiveQuestionCard';
+import ProgressBar from '../components/ProgressBar';
+import JourneyBar from '../components/JourneyBar';
+import StageProgress from '../components/StageProgress';
+import FailurePanel from '../components/FailurePanel';
+import { failureFromError, getDrivers, getQuestions, isRequestCancelled, submitAnalysis, validateAnswer } from '../api/client';
+import type { Question } from '../types';
+import type { AiFailure, StoredAnswer, WorkloadInfo, QuestionCompletion } from '../types/contracts';
+import {
+  answerCheckFields,
+  hasAnswerText,
+  providerTiersFromWire,
+  questionResponsesFromStored,
+  workloadContextFromWire,
+  workloadContextToWire,
+} from '../utils/adapters';
+import { buildScenarioFromSession, downloadJson, scenarioFilename } from '../utils/scenarioFile';
+import {
+  createAnswerValidationEvent,
+  mergeAnswerValidationMetadata,
+  recordAnswerValidationEvent,
+} from '../utils/answerValidation';
+import { readSessionJson } from '../utils/session';
+import { RERUN_ANALYSIS_KEY, REVIEW_RESULT_KEY } from '../utils/reviewReturn';
+import SpaceBetween from '@cloudscape-design/components/space-between';
+import Button from '@cloudscape-design/components/button';
+import Box from '@cloudscape-design/components/box';
+import Alert from '@cloudscape-design/components/alert';
+import Badge from '@cloudscape-design/components/badge';
+import Spinner from '@cloudscape-design/components/spinner';
+import ContentLayout from '@cloudscape-design/components/content-layout';
+import Header from '@cloudscape-design/components/header';
+
+// Read the workload context from sessionStorage; throws when it is missing or its targets are invalid.
+const readValidatedWorkloadInfo = (): WorkloadInfo => {
+  const stored = sessionStorage.getItem('workloadInfo');
+  if (!stored) throw new Error('Missing workload context.');
+  return workloadContextFromWire(JSON.parse(stored), { strictTargets: true });
+};
+
+/** Store the answer check's per-provider scores on the answer. */
+const providerTiersPatch = (raw: unknown): Pick<StoredAnswer, 'providerTiers'> => {
+  const tiers = providerTiersFromWire(raw);
+  return tiers ? { providerTiers: tiers } : {};
+};
+
+/** Render the question flow and run the analysis at the end. */
+const Assessment: FC = () => {
+  const navigate = useNavigate();
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [answers, setAnswers] = useState<Map<string, StoredAnswer>>(new Map());
+  const [completion, setCompletion] = useState<Record<string, QuestionCompletion>>(
+    () => readSessionJson<Record<string, QuestionCompletion>>('questionCompletion') ?? {},
+  );
+  const [loading, setLoading] = useState(true);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [analysisStage, setAnalysisStage] = useState<string | undefined>(undefined);
+  const [error, setError] = useState<string | null>(null);
+  const [validating, setValidating] = useState(false);
+  const [followUpQuestions, setFollowUpQuestions] = useState<string[]>([]);
+  const [followUpAttributions, setFollowUpAttributions] = useState<Array<{knowledge_source: string; finding_id: string | null; evidence: string | null}>>([]);
+  const [uploadMode, setUploadMode] = useState(false);
+  const [validationIssuesMap, setValidationIssuesMap] = useState<Map<string, string[]>>(new Map());
+  // A failed answer check or analysis: shown with its causes and a Retry button. No substitute result is used.
+  const [validationFailure, setValidationFailure] = useState<AiFailure | null>(null);
+  const [analysisFailure, setAnalysisFailure] = useState<AiFailure | null>(null);
+  const controllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    try {
+      const workloadInfo = readValidatedWorkloadInfo();
+      sessionStorage.setItem('workloadInfo', JSON.stringify(workloadInfo));
+    } catch (workloadError) {
+      console.error('Invalid workload context:', workloadError);
+      navigate('/workload-context');
+      return () => controller.abort();
+    }
+    const isUploadMode = sessionStorage.getItem('uploadMode') === 'true';
+    setUploadMode(isUploadMode);
+    if (isUploadMode) {
+      const issuesStr = sessionStorage.getItem('validationIssues');
+      if (issuesStr) {
+        const issues = JSON.parse(issuesStr);
+        const issuesMap = new Map<string, string[]>();
+        issues.forEach((issue: any) => { issuesMap.set(issue.questionId, issue.followUpQuestions); });
+        setValidationIssuesMap(issuesMap);
+      }
+    }
+    void loadData();
+    return () => controller.abort();
+  }, [navigate]);
+
+  const loadData = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const questionsData = await getQuestions();
+      const storedAnswers = readSessionJson<Record<string, StoredAnswer>>('answers');
+      if (storedAnswers) {
+        setAnswers(new Map<string, StoredAnswer>(Object.entries(storedAnswers)));
+      }
+      const isUploadMode = sessionStorage.getItem('uploadMode') === 'true';
+      if (isUploadMode) {
+        const issuesStr = sessionStorage.getItem('validationIssues');
+        if (issuesStr) {
+          const issues = JSON.parse(issuesStr);
+          const issueIds = issues.map((i: any) => i.questionId);
+          setQuestions(questionsData.filter((q: Question) => issueIds.includes(q.id)));
+        }
+      } else {
+        setQuestions(questionsData);
+        // After "Return to Assessment" on an incomplete upload, open the earliest unanswered question, which
+        // Upload Review stored as `resumeQuestionId`.
+        const resumeId = sessionStorage.getItem('resumeQuestionId');
+        if (resumeId) {
+          sessionStorage.removeItem('resumeQuestionId');
+          const resumeIdx = questionsData.findIndex((q: Question) => q.id === resumeId);
+          if (resumeIdx >= 0) setCurrentIndex(resumeIdx);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to load questions:', err);
+      setQuestions([]);
+      setError('Failed to load questions. Check the service connection and try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (uploadMode && questions.length > 0 && currentIndex < questions.length) {
+      const followUps = validationIssuesMap.get(questions[currentIndex].id);
+      if (followUps) setFollowUpQuestions(followUps);
+    }
+  }, [currentIndex, questions, uploadMode, validationIssuesMap]);
+
+  const handleAnswer = (value: CardAnswer) => {
+    const questionId = questions[currentIndex].id;
+    // The card's text objects replace the previous ones (a No, or a removed provider, clears them).
+    const { providerAnswers: _providers, workloadAnswer: _workload, ...previous } = answers.get(questionId) ?? {};
+    const newAnswers = new Map(answers);
+    newAnswers.set(questionId, { ...previous, ...value });
+    setAnswers(newAnswers);
+    const answersObj: Record<string, any> = {};
+    newAnswers.forEach((val, key) => { answersObj[key] = val; });
+    sessionStorage.setItem('answers', JSON.stringify(answersObj));
+  };
+
+  // Record a question's completion state (validated shows green, skipped shows amber) in sessionStorage, so it
+  // survives navigation and goes into the scenario and report files.
+  const markCompletion = (questionId: string, state: QuestionCompletion) => {
+    setCompletion((prev) => {
+      if (prev[questionId] === state) return prev;
+      const next = { ...prev, [questionId]: state };
+      sessionStorage.setItem('questionCompletion', JSON.stringify(next));
+      return next;
+    });
+  };
+
+  // Persist the answers map to the session (the scenario file and the analysis read it there).
+  const storeAnswers = (updated: Map<string, StoredAnswer>) => {
+    setAnswers(updated);
+    sessionStorage.setItem('answers', JSON.stringify(Object.fromEntries(updated)));
+  };
+
+  // An answer the user did not validate carries no check result, so the analysis scores it by its
+  // rank-order centroid (ROC) value: drop any tier left from an earlier check of a different text.
+  const clearCheckResult = (questionId: string) => {
+    const existing = answers.get(questionId);
+    if (!existing) return;
+    const { severityTier: _tier, supportingFindingId: _finding, supportingEvidence: _evidence,
+      providerTiers: _providers, ...rest } = existing;
+    storeAnswers(new Map(answers).set(questionId, rest));
+  };
+
+  const goTo = (index: number) => {
+    setValidationFailure(null);
+    setCurrentIndex(index);
+  };
+
+  const handleNext = async () => {
+    const currentAnswer = answers.get(questions[currentIndex].id);
+    const questionId = questions[currentIndex].id;
+    if (currentAnswer && hasAnswerText(questionId, currentAnswer)) {
+      setValidating(true);
+      setValidationFailure(null);
+      try {
+        const prioritiesStr = sessionStorage.getItem('driverPriorities');
+        const priorities = prioritiesStr ? JSON.parse(prioritiesStr) : {};
+        const workloadInfoStr = sessionStorage.getItem('workloadInfo');
+        const response = await validateAnswer({
+          question_id: questionId,
+          priorities,
+          workload_info: workloadInfoStr || '{}',
+          ...answerCheckFields(questionId, currentAnswer),
+        }, controllerRef.current?.signal);
+        const needsClarification = response.needs_clarification && response.follow_up_questions.length > 0;
+        recordAnswerValidationEvent(createAnswerValidationEvent(
+          questions[currentIndex].id,
+          'assessment',
+          needsClarification ? 'clarification' : 'complete',
+          response,
+        ));
+        if (needsClarification) {
+          setFollowUpQuestions(response.follow_up_questions);
+          setFollowUpAttributions(response.knowledge_attributions || []);
+          setValidating(false);
+          return;
+        }
+        // Keep the check's severity tier, supporting finding and per-provider scores with the answer.
+        const aiMeta = response.ai_metadata;
+        if (aiMeta?.severity_tier) {
+          const qId = questions[currentIndex].id;
+          const updated = new Map(answers);
+          const existing = updated.get(qId);
+          if (existing) {
+            updated.set(qId, {
+              ...existing,
+              severityTier: String(aiMeta.severity_tier || ''),
+              supportingFindingId: String(aiMeta.supporting_finding_id || ''),
+              supportingEvidence: String(aiMeta.supporting_evidence || ''),
+              ...providerTiersPatch(aiMeta.provider_tiers),
+            });
+            storeAnswers(updated);
+          }
+        }
+      } catch (validationError) {
+        if (isRequestCancelled(validationError, controllerRef.current?.signal)) return;
+        console.error('Validation failed:', validationError);
+        // The user cannot go on from a failed check except by Retry check or, deliberately,
+        // Continue without validation.
+        setValidationFailure(failureFromError(validationError));
+        setValidating(false);
+        return;
+      }
+      setValidating(false);
+    }
+    setFollowUpQuestions([]);
+    // The answer passed its check, or had no text to check: mark the question validated (green).
+    markCompletion(questions[currentIndex].id, 'validated');
+    if (currentIndex < questions.length - 1) { goTo(currentIndex + 1); }
+    else {
+      void handleSubmit();
+    }
+  };
+
+  const handleSkipValidation = () => {
+    const question = questions[currentIndex];
+    if (question) {
+      recordAnswerValidationEvent(createAnswerValidationEvent(
+        question.id,
+        'assessment',
+        'skipped',
+      ));
+      // The user chose to continue without validation: mark it skipped (amber); the analysis uses ROC for it.
+      markCompletion(question.id, 'skipped');
+      clearCheckResult(question.id);
+    }
+    setFollowUpQuestions([]);
+    if (currentIndex < questions.length - 1) { goTo(currentIndex + 1); }
+    else { void handleSubmit(); }
+  };
+
+  const handleBack = () => { if (currentIndex > 0) goTo(currentIndex - 1); };
+
+  // Save the assessment so far as a scenario file, built the same way as "Save Scenario" on Results.
+  // Unanswered questions are left out of the file and their completion stays not_answered.
+  const handleSaveScenario = () => {
+    const scenario = buildScenarioFromSession();
+    downloadJson(scenario, scenarioFilename(scenario.workload_context.name));
+  };
+
+  // Review & Adjust sends the user here to run the analysis again after a configuration change
+  // (utils/reviewReturn): run it once the questions and saved answers have loaded.
+  useEffect(() => {
+    if (loading || questions.length === 0 || sessionStorage.getItem(RERUN_ANALYSIS_KEY) !== 'true') return;
+    sessionStorage.removeItem(RERUN_ANALYSIS_KEY);
+    void handleSubmit();
+  }, [loading, questions]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleSubmit = async () => {
+    setAnalyzing(true);
+    setAnalysisFailure(null);
+    setAnalysisStage(undefined);
+    try {
+      let workloadInfo: WorkloadInfo;
+      try {
+        workloadInfo = readValidatedWorkloadInfo();
+        sessionStorage.setItem('workloadInfo', JSON.stringify(workloadInfo));
+      } catch (workloadError) {
+        console.error('Invalid workload context before submission:', workloadError);
+        navigate('/workload-context');
+        return;
+      }
+      const prioritiesStr = sessionStorage.getItem('driverPriorities');
+      const parsedPriorities: Record<string, number> = prioritiesStr ? JSON.parse(prioritiesStr) : {};
+      // One priority for every configured driver: the one the user set, otherwise the middle of the range.
+      const drivers = await getDrivers();
+      const defaultPriority = midPriority(priorityRangeOf(drivers));
+      const priorities = Object.fromEntries(
+        drivers.map(driver => [driver.id, parsedPriorities[driver.id] ?? defaultPriority]),
+      );
+      const answersObject = Object.fromEntries(answers);
+      sessionStorage.removeItem('reportModelConfig');
+      sessionStorage.removeItem('importedReportInfo');
+      sessionStorage.removeItem('analysisModelConfig');
+      const result = await submitAnalysis({
+        workload_context: workloadContextToWire(workloadInfo),
+        question_responses: questionResponsesFromStored(answersObject),
+        driver_priorities: priorities,
+      }, { signal: controllerRef.current?.signal, onPending: (_status, stage) => setAnalysisStage(stage) });
+      const resultWithValidation = mergeAnswerValidationMetadata(result);
+      sessionStorage.removeItem('uploadMode');
+      sessionStorage.removeItem('validationIssues');
+      sessionStorage.setItem('analysisResults', JSON.stringify(resultWithValidation));
+      sessionStorage.removeItem(REVIEW_RESULT_KEY); // a new result: no earlier review to return to
+      navigate('/review');
+    } catch (err) {
+      if (isRequestCancelled(err, controllerRef.current?.signal)) return;
+      console.error('Analysis error:', err);
+      setAnalysisFailure(failureFromError(err));
+      setAnalyzing(false);
+    }
+  };
+
+  if (loading) {
+    return <Box textAlign="center" padding={{ top: 'xxxl' }}><Spinner size="large" /><Box variant="p" margin={{ top: 's' }}>Loading assessment...</Box></Box>;
+  }
+  if (error) {
+    return (
+      <Box padding={{ top: 'l' }}>
+        <Alert
+          type="error"
+          header="Unable to load assessment"
+          action={<Button onClick={() => void loadData()}>Retry</Button>}
+        >
+          {error}
+        </Alert>
+      </Box>
+    );
+  }
+  if (questions.length === 0) {
+    return <Box textAlign="center" padding={{ top: 'xxxl' }}><Box variant="p">No questions to display.</Box></Box>;
+  }
+
+  const currentQuestion = questions[currentIndex];
+  const currentAnswer = answers.get(currentQuestion.id) ?? null;
+  const canProceed = !validating && currentAnswer !== null && (
+    !currentAnswer.hasDependency || hasAnswerText(currentQuestion.id, currentAnswer) || followUpQuestions.length > 0
+  );
+  const isLastQuestion = currentIndex === questions.length - 1;
+
+  // While the analysis runs, show only the progress view: no question card, navigation buttons, question progress
+  // bar or journey bar, as in the upload flow.
+  if (analyzing) {
+    return (
+      <ContentLayout header={<Header variant="h1">Assessment</Header>}>
+        <Box textAlign="center" padding={{ top: 'xxxl' }}>
+          <StageProgress active stage={analysisStage} />
+        </Box>
+      </ContentLayout>
+    );
+  }
+
+  return (
+    <ContentLayout header={
+      <Header
+        variant="h1"
+        actions={<Button onClick={handleSaveScenario} iconName="download">Save Scenario</Button>}
+      >
+        Assessment
+      </Header>
+    }>
+      <SpaceBetween size="l">
+        {/* Per-question progress: one heatmap cell per question; selecting a cell opens that question. */}
+        <ProgressBar questions={questions} currentIndex={currentIndex} completion={completion} onSelect={goTo} />
+
+        {analysisFailure && !analyzing && (
+          <FailurePanel
+            header="The analysis failed"
+            failure={analysisFailure}
+            retryLabel="Retry analysis"
+            onRetry={() => void handleSubmit()}
+          />
+        )}
+
+        <InteractiveQuestionCard
+          key={currentQuestion.id}
+          question={currentQuestion}
+          answer={currentAnswer}
+          onAnswer={handleAnswer}
+        />
+
+        {followUpQuestions.length > 0 && (
+          <Alert type="info" header="Please add these details to your answer, in your own words:">
+            <ul style={{ margin: 0, paddingLeft: '20px' }}>
+              {followUpQuestions.map((q, i) => {
+                const attr = followUpAttributions[i];
+                const sourceLabel = attr?.knowledge_source === 'organisational'
+                  ? 'ORG-KB'
+                  : attr?.knowledge_source === 'external'
+                    ? 'EXT-KB'
+                    : attr?.knowledge_source === 'mixed'
+                      ? 'MIXED-KB'
+                      : 'AI-DERIVED';
+                const badgeColor = attr?.knowledge_source === 'organisational'
+                  ? 'green'
+                  : attr?.knowledge_source === 'external'
+                    ? 'blue'
+                    : attr?.knowledge_source === 'mixed'
+                      ? 'grey'
+                      : 'severity-low';
+                return (
+                  <li key={i} style={{ marginBottom: '6px' }}>
+                    {q} <Badge color={badgeColor}>{sourceLabel}</Badge>
+                  </li>
+                );
+              })}
+            </ul>
+            <Box variant="small" margin={{ top: 'xs' }}>
+              Edit your answer above to include them. Your answer is checked on its own, so a reply like &quot;c&quot; cannot be understood.
+            </Box>
+          </Alert>
+        )}
+
+        {validationFailure && (
+          <FailurePanel
+            header="This answer could not be checked"
+            failure={validationFailure}
+            retryLabel="Retry check"
+            onRetry={() => void handleNext()}
+            retrying={validating}
+            secondary={(
+              <Button onClick={handleSkipValidation} disabled={validating}>Continue without validation</Button>
+            )}
+          />
+        )}
+
+        <SpaceBetween size="xs" direction="horizontal">
+          <Button onClick={handleBack} disabled={currentIndex === 0}>Back</Button>
+
+          {validationFailure ? null : followUpQuestions.length > 0 ? (
+            <>
+              <Button variant="primary" onClick={handleNext} disabled={validating} loading={validating}>
+                ✓ Validate Update & Continue
+              </Button>
+              <Button onClick={handleSkipValidation}>
+                Continue Without Update →
+              </Button>
+            </>
+          ) : (
+            <Button variant="primary" onClick={handleNext} disabled={!canProceed} loading={validating || analyzing}>
+              {analyzing ? 'Analyzing...' : isLastQuestion ? 'Get Findings' : 'Validate & Continue'}
+            </Button>
+          )}
+        </SpaceBetween>
+      </SpaceBetween>
+      <JourneyBar phase="assessment" assessmentProgress={questions.length ? (currentIndex + 1) / questions.length : 0} />
+    </ContentLayout>
+  );
+};
+
+export default Assessment;

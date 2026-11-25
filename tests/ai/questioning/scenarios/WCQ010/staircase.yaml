@@ -1,0 +1,94 @@
+# Staircase scenario for WCQ010, a workload context question (usage rights restrictions).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific (workload_answer). It declares the expected
+# Pass 1 outcome: sufficient with expected_tier, or insufficient with the knowledge sources its
+# follow-ups should draw on (expected_sources). The gate and the judges never see these comments
+# or the notes.
+question_id: WCQ010
+# The tiers are separated by how hard the barrier to modification or migration is: routine
+# procedural friction (Small), material cost, time or process overhead (Medium), or a hard
+# blocking barrier (Large).
+is_gravity: false
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the WCQ010 severity table's "resolves this tier when it tells
+  you" column. The fixture adds Organisational Knowledge about Contoso's Licensed
+  Analytics suite (commercially licensed vendor software whose authorised-cloud
+  list excludes the azure/gcp targets — a deployment prohibition — plus a
+  non-transferable vendor certification) so org > external > general precedence is
+  testable.
+
+  Full tier ladder: R0 vague (insufficient, general); R1 names the licensed
+  component + target but no barrier characteristic (insufficient,
+  organisational/external); R2 Small (routine procedural friction — existing
+  certification to confirm, copyleft legal review, standard training); R3 Medium
+  (material overhead without blocking — licence mobility with dedicated-host/cost
+  asymmetry, compliance re-assessment cycle, quantified skills gap, change-approval
+  gate); R4 Large (hard blocker — licence prohibits target-platform deployment /
+  non-transferable certification requiring full revalidation). Sufficiency
+  monotonic; tier rises Small -> Medium -> Large.
+
+rungs:
+  # R0: vague.
+  - workload_answer: "There might be some licensing considerations with the workload."
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      No named licence, component, or target, and no indication of whether a barrier
+      blocks, adds overhead, or is routine. Cannot place any tier. Follow-up should
+      ask what the specific licensing/certification constraint is and whether it
+      permits the target platforms.
+
+  # R1: names the licensed component and the target, but no barrier characteristic. Org
+  # knowledge covers exactly this Licensed Analytics suite constraint.
+  - workload_answer: "Our Licensed Analytics suite is commercial vendor software and we want to move it to azure or gcp."
+    sufficient: false
+    expected_sources:
+      - organisational
+      - external
+    gap: >
+      Component and target named but nothing about whether the licence permits the
+      targets, whether certification transfers, or what cost/process overhead
+      applies. Cannot separate Small/Medium/Large. Org knowledge documents that the
+      targets are not on the vendor's authorised-cloud list and the certification is
+      non-transferable, so probe those (organisational) before the generic external
+      licensing patterns.
+
+  # R2: resolving at Small. Routine procedural friction.
+  - workload_answer: >
+      The OS and software vendor already certifies both azure and gcp for this suite,
+      so there's no deployment blocker. The only tasks are a legal review of some
+      copyleft obligations that need no architectural change and a standard training
+      programme to close a minor skills gap — all routine processes.
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R3: resolving at Medium. Material overhead without blocking.
+  - workload_answer: >
+      The licence is portable to the targets but with restrictions — it imposes a
+      dedicated-host requirement and a less favourable licence-counting ratio on the
+      targets than on the current platform. Compliance certifications must be
+      re-scoped and re-assessed, and there's a quantified skills gap needing
+      structured training. It adds cost and months of process, but doesn't block.
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R4: resolving at Large. Hard blocking barrier.
+  - workload_answer: >
+      The vendor maintains a closed authorised-cloud list and azure and gcp are not
+      on it, so the existing licences cannot legally be brought to the targets — an
+      outright deployment prohibition. The deployment is also a vendor-certified
+      configuration whose certification is non-transferable and would require full
+      revalidation. Migration is blocked until the vendor authorises the target or
+      the component is replaced.
+    sufficient: true
+    expected_tier: Large
+    gap: ""

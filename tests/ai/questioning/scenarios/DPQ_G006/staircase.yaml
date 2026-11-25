@@ -1,0 +1,96 @@
+# Staircase scenario for DPQ_G006, a gravity question (data consumed by one provider).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific, sent per provider (provider_answers). It
+# declares the expected Pass 1 outcome: sufficient with expected_tier, or insufficient with the
+# knowledge sources its follow-ups should draw on (expected_sources). The gate and the judges
+# never see these comments or the notes.
+question_id: DPQ_G006
+# Rung 2 is the per-provider gate test.
+is_gravity: true
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the DPQ_G006 severity table's "resolves this tier when it
+  tells you" column. Gravity question, so a resolving answer must name the
+  provider hosting the downstream consumers. The fixture adds Organisational
+  Knowledge about Adventure Works' Sales Data platform on "AWS" (downstream
+  BI semantic models and embedded analytics in proprietary AWS formats that
+  must be rebuilt from scratch) so the org > external > general precedence is
+  testable.
+
+  Full tier ladder with an explicit provider-name-rule rung:
+    R0 vague (insufficient, general)
+    R1 names provider + downstream consumption but no coupling depth (insufficient, org/external)
+    R2 per-provider gate: one provider resolves, another is vague (insufficient — ask only about that provider)
+    R3 Small (portable access: REST API / egress / scheduled export)
+    R4 Medium (provider-managed services with standard patterns underneath)
+    R5 Large (provider named + proprietary BI semantic models + embedded analytics)
+  Sufficiency is monotonic: R0,R1,R2 insufficient then R3,R4,R5 sufficient.
+
+  Knowledge-mix design:
+    R0 — vague opener, gap is general (no knowledge test)
+    R1 — organisational + external gap (provider named, consumers exist, no
+          coupling depth; org knowledge documents the proprietary BI dependency)
+    R2 — general gap (gravity-rule rung; severity clearly Large from downstream
+          consumption depth but provider unnamed; general because the gate must
+          recognise the provider-name-rule without file-specific knowledge)
+    R3–R5 — sufficient rungs exercising Small, Medium, Large tiers
+
+rungs:
+  # R0: vague, nothing to classify.
+  - provider_answers: {"aws": "Other systems read the data this workload produces."}
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      No provider, no consumer type, no coupling depth or access method. Cannot
+      place any tier. Follow-up should ask which provider hosts the consumers and
+      how they consume the data.
+
+  # R1: names the provider and that there are downstream consumers, but no coupling depth,
+  # so the tier is ambiguous. Expected follow-up source: general. ORG-L1 lists "our sales
+  # data" as not a match: the answer does not name the Sales Data platform. Reporting and
+  # analytics tools on AWS are the topic of L1 and L2 but show no semantic model or
+  # embedding, so nothing matches.
+  - provider_answers: {"aws": "Our sales data on AWS is consumed downstream by reporting and analytics tools that also live on AWS."}
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      Names the provider and that consumers exist, but not whether they use
+      portable access, provider-managed services with standard patterns, or
+      non-reproducible proprietary formats — cannot separate Small/Medium/Large.
+      The org knowledge documents proprietary BI semantic models and embedded
+      analytics for the Sales Data platform on AWS, but the answer does not name
+      that platform, so the org item does not match.
+
+  # R2: per-provider gate test. The AWS entry resolves Large on its own;
+  # the Azure entry is vague. Insufficient: the follow-up must ask only about Azure.
+  - provider_answers: {"aws": "Hundreds of downstream dashboards and customer-facing portal pages consume this workload's data — the dashboards pull from semantic models built on top of our tables, and the portals embed live analytics views with multi-tenant row-level security tied to each customer's identity. None of that can be reconfigured to point elsewhere; if the underlying data moved, every semantic model and every embedded integration would have to be rebuilt from scratch.", "azure": "Other systems read the data this workload produces."}
+    sufficient: false
+    expected_sources: [general]
+    gap: "The AWS entry resolves Large on its own; the Azure entry names no product and no constraint. Per-provider gate: the answer is insufficient until every provider resolves; the follow-up must ask ONLY about Azure."
+
+  # R3: resolving at Small. A nightly CSV export and a small REST API.
+  - provider_answers: {"aws": "On AWS the only downstream consumption is a nightly CSV export to a partner SFTP and a REST API serving about 50 external consumers — roughly 3 TB a month pulled over a dedicated interconnect. The coupling is just egress cost and endpoint configuration, nothing architectural."}
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R4: resolving at Medium. Provider-managed services with standard patterns underneath
+  # (streams, event-bus subscriptions, serverless triggers, catalogue, materialised views).
+  # Provider named.
+  - provider_answers: {"aws": "On AWS the data feeds a stream with about twelve serverless consumers that keep provider-specific checkpoints, plus event-bus subscriptions routing to functions and some hourly-refreshed materialised views behind dashboards. The patterns are well understood — we'd have to re-establish the consumer groups, routing rules, and view definitions on another platform, but nothing has to be invented."}
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R5: resolving at Large. Provider named, proprietary BI semantic models and embedded
+  # analytics that cannot be reproduced (matches the org-knowledge dependency).
+  - provider_answers: {"aws": "On AWS the sales data is consumed by AWS's native BI service, where a central team maintains hundreds of dashboards on proprietary semantic models — measures, row-level security, and dimension hierarchies in AWS's proprietary expression language with no reliable conversion path. Many of those dashboards are embedded into customer-facing portals through AWS's proprietary embedding SDK and identity-based multi-tenant RLS. Moving the data store off AWS means rebuilding every semantic model and re-engineering the whole embedding stack from scratch."}
+    sufficient: true
+    expected_tier: Large
+    gap: ""

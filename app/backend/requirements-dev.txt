@@ -1,0 +1,18 @@
+# Test/dev dependencies.
+# Include the runtime requirements so the full test suite can be collected and
+# run: pytest parses `filterwarnings` in pyproject.toml at startup, which imports
+# starlette (a runtime dep); the backend/e2e/property suites also need fastapi,
+# boto3, and numpy. Installing this file alone must be enough to run all tests.
+-r requirements.txt
+
+pytest==8.3.5
+httpx==0.28.1
+# Local development server: python scripts/run_local.py (or python -m uvicorn app.main:app).
+uvicorn==0.38.0
+hypothesis>=6.0
+pytest-cov>=5.0
+# Reads the audit PDF's attachment and text in tests/backend/test_audit_report.py (render tests run only
+# where WeasyPrint's native libraries are installed).
+pypdf==7.1.0
+# The AI eval harness (tests/ai) reads its scenario and rubric files with PyYAML.
+pyyaml==6.0.3

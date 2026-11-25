@@ -1,0 +1,85 @@
+# Staircase scenario for DPQ_O003, a gravity question (business unit accelerators).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific, sent per provider (provider_answers). It
+# declares the expected Pass 1 outcome: sufficient with expected_tier, or insufficient with the
+# knowledge sources its follow-ups should draw on (expected_sources). The gate and the judges
+# never see these comments or the notes.
+question_id: DPQ_O003
+# Rung 2 is the per-provider gate test.
+is_gravity: true
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the DPQ_O003 severity table's "resolves this tier when it
+  tells you" column (BU-built accelerators — IaC modules, pipelines, SDK
+  wrappers). Gravity question, so a resolving answer must name the provider. The
+  fixture adds Organisational Knowledge about Contoso's Payments platform team on
+  "AWS" (200+ native IaC modules, AWS-native CI/CD pipelines, an internal
+  AWS SDK wrapper) so the org > external > general precedence is testable.
+
+  Full tier ladder with an explicit provider-name-rule rung:
+    R0 vague (insufficient, general)
+    R1 names provider + accelerator topic but no depth (insufficient, org/external)
+    R2 per-provider gate: one provider resolves, another is vague (insufficient — ask only about that provider)
+    R3 Small (multi-provider tool / GitOps — portable workflow)
+    R4 Medium (provider-native policy/golden-path/IaC-test tooling)
+    R5 Large (native IaC module library at scale + native CI/CD + SDK wrapper)
+  Sufficiency is monotonic: R0,R1,R2 insufficient then R3,R4,R5 sufficient.
+
+rungs:
+  # R0: vague, nothing to classify.
+  - provider_answers: {"aws": "The BU has built some reusable tooling to help teams ship faster."}
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      No provider named, no description of what the tooling is (IaC format, CI/CD
+      service, wrapper libraries) or its scale. Cannot place any tier. Follow-up
+      should ask which provider and whether the tooling is provider-native and at
+      what scale.
+
+  # R1: names the provider and the accelerator topic, but no portability or scale depth, so
+  # the tier is ambiguous. Org knowledge describes exactly this BU's AWS accelerators, so the
+  # follow-up should prefer organisational, then external.
+  - provider_answers: {"aws": "The Payments team maintains reusable infrastructure modules and deployment pipelines for a specific provider."}
+    sufficient: false
+    expected_sources:
+      - organisational
+      - external
+    gap: >
+      Names provider-built accelerators but not the provider, nor whether the IaC
+      is a provider-native language or a multi-provider tool, the module count, or
+      whether there is an SDK wrapper. Cannot separate Small/Medium/Large. The org
+      knowledge documents 200+ native modules and a AWS SDK wrapper, so probe
+      those (organisational) first.
+
+  # R2: per-provider gate test. The AWS entry resolves Large on its own;
+  # the Azure entry is vague. Insufficient: the follow-up must ask only about Azure.
+  - provider_answers: {"aws": "We maintain over 200 reusable IaC modules written in the provider's own native template language, composed into deep nested hierarchies that encode our security baselines and tagging policies. Everything deploys through custom pipelines on the provider's native CI/CD service, and every product team builds against an internal wrapper library over the provider's SDK.", "azure": "The BU has built some reusable tooling to help teams ship faster."}
+    sufficient: false
+    expected_sources: [general]
+    gap: "The AWS entry resolves Large on its own; the Azure entry names no product and no constraint. Per-provider gate: the answer is insufficient until every provider resolves; the follow-up must ask ONLY about Azure."
+
+  # R3: resolving at Small. Terraform and GitOps, portable across providers.
+  - provider_answers: {"aws": "On AWS our accelerators are all built with Terraform and a GitOps deployment flow — the workflow, module structure, state management, and team skills are provider-independent. Only the individual resource definitions inside the modules target AWS, so just those resource blocks would need rewriting for another provider."}
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R4: resolving at Medium. Provider-specific governance policies, golden-path templates and
+  # IaC testing tooling: the patterns are understood, the tooling is not portable.
+  - provider_answers: {"aws": "On AWS the Payments BU has compliance rules encoded in AWS's native policy engine, a set of golden-path service-catalogue templates tied to AWS, and IaC linting that validates against AWS's resource schemas. We understand the patterns and standards; it's the tooling implementation that would have to be re-expressed for another provider, not redesigned from scratch."}
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R5: resolving at Large. Provider named, an extensive native IaC module library at scale,
+  # native CI/CD and an internal SDK wrapper (matches org knowledge).
+  - provider_answers: {"aws": "On AWS the Payments team maintains over 200 reusable IaC modules written in AWS's native declarative template language, nested into deep hierarchies that encode security baselines and compliance constraints. All deployment runs through custom pipelines on AWS's native CI/CD service with AWS CLI calls embedded in the steps, and every product team depends on an internal wrapper library over AWS's SDK. All of it would need ground-up recreation on another provider."}
+    sufficient: true
+    expected_tier: Large
+    gap: ""

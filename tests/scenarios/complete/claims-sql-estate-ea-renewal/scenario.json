@@ -1,0 +1,394 @@
+{
+  "workload_context": {
+    "name": "Insurance claims processing estate on SQL Server reviewed at licence renewal",
+    "description": "A general insurer runs its .NET and SQL Server claims processing estate on AWS and is reviewing placement at its Microsoft Enterprise Agreement renewal, which puts Azure Hybrid Benefit and a new Azure consumption commitment on the table. A licence assessment shows a real but modest saving on Azure, while the claims service depends on single-digit-millisecond calls to document imaging and fraud-scoring services that stay on AWS. The review weighs the Microsoft commercial pull toward Azure against the latency coupling to AWS-hosted services, the AWS operational depth of the team, and the low priority placed on cost.",
+    "current_provider": "aws",
+    "target_platforms": [
+      "aws",
+      "azure"
+    ],
+    "provider_labels": {
+      "aws": "AWS",
+      "azure": "Azure"
+    },
+    "operating_model": "primary_secondary"
+  },
+  "question_responses": [
+    {
+      "question_id": "WCQ001",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ002",
+      "answer": true,
+      "workload_answer": "Core claims adjudication logic runs inside SQL Server as T-SQL stored procedures and triggers: premium and excess calculations, claim-status state transitions, fraud-flag thresholds and audit-trail capture are implemented as several dozen stored procedures plus trigger-based side effects rather than in the .NET application tier. Because this business logic runs in the database engine, moving off SQL Server — or onto a managed SQL offering that strips or alters procedural features — would mean rewriting and revalidating each procedure and trigger against the target engine's procedural model and re-testing every claim calculation end to end. Realistically that's several months of database and test engineering before a re-platform could be proven equivalent.",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ002-L1",
+      "supporting_evidence": "The answer explicitly states: \"Core claims adjudication logic runs inside SQL Server as T-SQL stored procedures and triggers: premium and excess calculations, claim-status state transitions, fraud-flag thresholds and audit-trail capture are implemented as several dozen stored procedures plus trigger-based side effects rather than in the .NET application tier.\" This directly names T-SQL stored procedures and triggers as the vehicle for core business logic inside the database engine — exactly what the Large tier resolution criterion requires: \"The answer names specific proprietary constructs — stored procedures in PL/SQL or T-SQL, ... or states that business logic runs inside the database engine.\"\n\nThe Large tier criterion states: \"Business logic lives inside the database (stored procedures, triggers, proprietary query dialects) ... Migration requires rewriting the data layer and potentially re-architecting where logic executes.\" The answer confirms this with \"several dozen stored procedures plus trigger-based side effects\" covering claims adjudication, premium/excess calculations, fraud-flag thresholds, and audit-trail capture — all in T-SQL.\n\nFinding WCQ002-L1 directly matches: \"Stored procedures, triggers, and functions in proprietary or absent procedural models: Cloud-native databases take fundamentally divergent approaches to server-side procedural code.\"\n\nNo product detail is unestablished: SQL Server and T-SQL are explicitly named, and the tier-resolving characteristic (business logic in T-SQL stored procedures and triggers) is fully established by the answer. No assumption or inference is required. The tier is forced."
+    },
+    {
+      "question_id": "WCQ003",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ004",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ005",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ006",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ007",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ008",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ009",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ010",
+      "answer": true,
+      "workload_answer": "The SQL Server Enterprise and Windows Server licences sit under a Microsoft EA with active Software Assurance, and the EA terms set which clouds we can bring them to and how cores are counted. Before any re-platform went live we'd need a formal licence compliance review to confirm BYOL rights, Software Assurance currency and per-core conversion on the target, and some legacy .NET Framework components still pin parts of the estate to Windows hosts. None of that stops a change, but it adds a licence review, procurement and change-approval cycle on top of the technical work — weeks to a few months running alongside.",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "WCQ010-M1",
+      "supporting_evidence": "1. ANSWER QUOTE AND WHY IT MEETS THE CRITERION: The answer states \"the EA terms set which clouds we can bring them to and how cores are counted. Before any re-platform went live we'd need a formal licence compliance review to confirm BYOL rights, Software Assurance currency and per-core conversion on the target\" and \"adds a licence review, procurement and change-approval cycle on top of the technical work — weeks to a few months running alongside.\" These words describe licence mobility with restrictions (BYOL rights under a Microsoft EA with active Software Assurance, per-core conversion requirements) and a formal change-approval process that adds material overhead (weeks to a few months) without outright blocking migration. The answer explicitly states \"None of that stops a change, but it adds a licence review, procurement and change-approval cycle.\" This squarely fits the Medium tier.\n\n2. RESOLUTION CRITERION QUOTED FROM SEVERITY TEST: \"The answer describes a constraint that adds cost, time, or process burden without outright blocking: licence mobility with restrictions, a compliance re-assessment cycle, a quantified skills gap on the target platform, or a formal change approval process that gates the migration.\"\n\n3. FINDING MATCH: WCQ010-M1 — \"Operating System and Server Software Licence Deployment Restrictions on Named Cloud Providers: Major software vendors impose specific deployment conditions when their on-premises licences are used on competitor cloud platforms.\" The answer describes exactly this: SQL Server Enterprise and Windows Server licences under a Microsoft EA with Software Assurance, where EA terms govern which clouds they can be deployed to and how cores are counted — this is a named-cloud deployment restriction imposing material overhead.\n\n4. ORGANISATIONAL KNOWLEDGE: None used to supply facts; the answer itself states all tier-resolving details.\n\n5. NO LARGE TIER: The answer explicitly says \"None of that stops a change\" — there is no hard blocking constraint. Legacy .NET Framework pinning to Windows hosts is noted but not described as preventing migration, only as adding to the process overhead. This rules out Large.\n\n6. NO SMALL TIER: The constraints go beyond routine processes — a formal licence compliance review for BYOL rights, Software Assurance currency, per-core conversion on the target, and a procurement and change-approval cycle adding weeks to months — this exceeds mere confirmation of an existing certification or standard training."
+    },
+    {
+      "question_id": "DPQ_G001",
+      "answer": true,
+      "provider_answers": {
+        "aws": "The claims transactional database is about 12 TB of SQL Server running on self-managed Amazon EC2 instances with synchronous replication to a standby in a second Availability Zone, and the associated document-imaging object store holds roughly 45 TB in S3 with lifecycle tiering from Standard to Infrequent Access to Glacier and cross-region replication to a DR region. Ingestion and reporting pipelines hardcode the S3 bucket paths and database endpoints, so relocating the data would mean rebuilding the tiering and replication configuration and rewiring those pipelines. The volume sits in the tens of terabytes rather than petabyte scale, and there is no continuously querying analytics warehouse layered on top, so the pull is substantial coordination and rework rather than an economically prohibitive move."
+      },
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G001-M2",
+      "supporting_evidence": "The answer states: \"roughly 45 TB in S3 with lifecycle tiering from Standard to Infrequent Access to Glacier and cross-region replication to a DR region. Ingestion and reporting pipelines hardcode the S3 bucket paths and database endpoints.\" This meets the Medium resolution criterion: \"The answer names the provider AND describes data in the tens-to-hundreds-of-TB range, or replication across multiple regions, or lifecycle/tiering policies that would need rebuilding, or pipelines with hardcoded provider storage paths.\" Multiple Medium signals are present: (1) ~45 TB in S3 (tens-of-TB range), (2) S3 lifecycle tiering across Standard, Infrequent Access, and Glacier tiers that would need rebuilding, (3) cross-region replication to a DR region, and (4) hardcoded S3 bucket paths in ingestion and reporting pipelines. The answer explicitly rules out Large by noting \"the volume sits in the tens of terabytes rather than petabyte scale\" and \"no continuously querying analytics warehouse layered on top.\" The answer itself confirms this is Medium: \"substantial coordination and rework rather than an economically prohibitive move.\" Relevant findings: DPQ_G001-M2 (provider-specific storage lifecycle/tiering configurations create operational dependencies), DPQ_G001-M3 (ETL/ELT pipelines embed provider-specific storage paths), and DPQ_G001-M1 (multi-region replication multiplies migration coordination complexity). No organisational knowledge was required; the answer's own stated facts force the Medium tier. PRODUCT RULE: S3 is named as the provider product; the tiering classes (Standard, IA, Glacier) are stated explicitly, and the hardcoded bucket paths are described — no unestablished product detail could move the tier.",
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "severity_tier": "Medium",
+          "is_sufficient": true,
+          "rationale": "Medium: data in the tens-to-hundreds-of-TB range, lifecycle/tiering policies that would need rebuilding, cross-region replication, and pipelines with hardcoded provider storage paths — quote: \"roughly 45 TB in S3 with lifecycle tiering from Standard to Infrequent Access to Glacier and cross-region replication to a DR region. Ingestion and reporting pipelines hardcode the S3 bucket paths and database endpoints\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_G002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G004",
+      "answer": true,
+      "provider_answers": {
+        "aws": "The claims service calls the policy administration system hosted here through API Gateway for policy and coverage lookups at claim intake, and it publishes claim-status events onto an EventBridge bus that fans out to four consumers. The messages and event formats themselves are portable and the business logic is in the application, but the gateway routing, request signing and EventBridge rules are managed by this provider and would have to be rebuilt on another provider. We keep the two together for performance and cost: each intake does six to eight policy lookups back to back, so splitting them across providers would add a cross-provider hop and data transfer to every claim."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer identifies the provider AND describes inter-workload communication through a provider-managed intermediary (event bus, service mesh, managed ETL or pipeline handoff) where the business logic is decoupled but the routing or delivery infrastructure is provider-specific. — quote: \"it publishes claim-status events onto an EventBridge bus that fans out to four consumers ... the gateway routing, request signing and EventBridge rules are managed by this provider and would have to be rebuilt on another provider\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G004-M1",
+      "supporting_evidence": "Entry: AWS\n\nAnswer quote: \"it publishes claim-status events onto an EventBridge bus that fans out to four consumers ... the gateway routing, request signing and EventBridge rules are managed by this provider and would have to be rebuilt on another provider\"\n\nProvider identification: The entry's provider field is \"aws\" (AWS), satisfying the requirement that the provider is identified per rules 1.6–1.7.\n\nCriterion met — Medium: The answer describes inter-workload communication (claims service → policy administration system) through a provider-managed intermediary. Specifically:\n1. EventBridge is an AWS-managed event bus — a provider-managed intermediary that fans out to four consumers.\n2. The response explicitly states the business logic is decoupled (\"the messages and event formats themselves are portable and the business logic is in the application\"), satisfying the \"business logic is decoupled\" condition.\n3. The routing/delivery infrastructure is provider-specific: \"the gateway routing, request signing and EventBridge rules are managed by this provider and would have to be rebuilt on another provider.\"\n\nThis unambiguously meets the Medium tier resolution criterion: provider-managed event bus linking producers and consumers where business logic is decoupled but routing/delivery infrastructure is provider-specific.\n\nLarge tier check: The response does not describe a shared database instance, provider-native identity trust chain for inter-workload auth, or workflow orchestration service coordinating the workloads. API Gateway + EventBridge are not workflow orchestration in the Large tier sense. Large is not met.\n\nSmall tier check: The response explicitly states the EventBridge rules and routing are provider-managed and would have to be rebuilt — this is not merely endpoint/credential reconfiguration. Small is not met.\n\nNo required facts listed in the sufficiency criterion beyond meeting one tier's resolution criterion (the sufficiency criterion states only \"meets one tier's resolution criterion\").\n\nFinding used (Knowledge): DPQ_G004-M1 — Event Bus/Event Bridge Services Coupling Producers and Consumers: Several workloads publish to and consume from one provider's event bus, whose rules and delivery are provider-specific. This directly matches the described scenario."
+    },
+    {
+      "question_id": "DPQ_G005",
+      "answer": true,
+      "provider_answers": {
+        "aws": "Claim submission makes a synchronous call to the fraud-scoring service hosted here with a hard p99 under 5ms, because the fraud decision is right on the adjudicator's screen path, and a second synchronous call pulls the first page of the claim's imaging within single-digit milliseconds on the same path. Neither can take a cross-provider hop — putting the claims service on another platform would add several milliseconds a call and blow the sub-5ms fraud SLA, slowing the adjudication screen. Both are hosted only here and on the critical path."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names a specific sub-10ms or microsecond latency threshold; AND (2) confirms synchronous coupling in the critical path; AND (3) the provider hosting the dependency is known: in a per-provider answer it IS the entry's provider (an AWS entry is about a dependency hosted on AWS). — quote: \"synchronous call to the fraud-scoring service hosted here with a hard p99 under 5ms ... a second synchronous call pulls the first page of the claim's imaging within single-digit milliseconds on the same path ... Neither can take a cross-provider hop\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_G005-L1",
+      "supporting_evidence": "AWS entry analysis:\n\nAnswer quote: \"synchronous call to the fraud-scoring service hosted here with a hard p99 under 5ms ... a second synchronous call pulls the first page of the claim's imaging within single-digit milliseconds on the same path ... Neither can take a cross-provider hop\"\n\nCriterion met — Large tier — ALL three conditions:\n\n(1) Sub-10ms latency threshold: The response explicitly states \"a hard p99 under 5ms\" for the fraud-scoring call and \"single-digit milliseconds\" for the imaging call. Both are unambiguously sub-10ms numeric thresholds. \"Low latency\" or \"milliseconds\" without a number would not suffice per the Severity Test, but \"hard p99 under 5ms\" is a specific numeric threshold well under 10ms.\n\n(2) Synchronous coupling in the critical path: The response states \"synchronous call\" (twice) and that both calls are \"on the adjudicator's screen path\" and \"on the critical path,\" with \"the fraud decision is right on the adjudicator's screen path.\" Both conditions — synchronous + critical path — are unambiguously stated.\n\n(3) Provider hosting the dependency is known: This is a per-provider answer for AWS. The response says the dependency is \"hosted here,\" which per rule 1.7 means AWS. The Severity Test states \"in a per-provider answer it IS the entry's provider (an AWS entry is about a dependency hosted on AWS).\" All three Large-tier conditions are met.\n\nRequired facts: All three required facts are raised and stated by the response. No organisational knowledge was needed to change the tier.\n\nSeverity Test source: Large tier resolution criterion from the Severity Test table.\nFinding used: DPQ_G005-L1 is relevant by analogy (sub-millisecond stateful processing), but the closest direct match is the general Large-tier criterion. DPQ_G005-M8 covers synchronous API chains but at sub-100ms; this workload exceeds that threshold at sub-10ms, so Large is the correct tier."
+    },
+    {
+      "question_id": "DPQ_G006",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D001",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D004",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D005",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D006",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D007",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D008",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D009",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D010",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D011",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D012",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C001",
+      "answer": true,
+      "provider_answers": {
+        "aws": "The same SQL Server Enterprise licences already run here under Microsoft License Mobility with Software Assurance on self-managed EC2, so BYOL is already in place today. Staying just means right-sizing the EC2 vCPU counts to keep the core-licence consumption efficient and confirming from the published docs that this provider is still an authorised environment for this edition. Nothing has to be renegotiated or re-procured.",
+        "azure": "The estate runs SQL Server Enterprise under the EA with active Software Assurance. At renewal, Azure Hybrid Benefit would let those cores apply to Azure SQL Managed Instance or SQL Server on this provider's VMs at a reduced rate, which is a real saving. It's not a straight lift of the licences as they are, though: we'd enrol them in the Hybrid Benefit programme, re-procure the managed-service tier through the provider's channel, and redo the core-counting and compliance tracking for that model — so the cores move, but with procurement and metering work attached."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: (1) the answer names the software product; AND (2) describes a difference addressable through configuration or instance selection without renegotiation or re-procurement (e.g. per-vCPU count differs — right-size instances; an OS subscription is portable but target certification must be verified). — quote: \"The same SQL Server Enterprise licences already run here under Microsoft License Mobility with Software Assurance on self-managed EC2 ... Staying just means right-sizing the EC2 vCPU counts to keep the core-licence consumption efficient and confirming from the published docs that this provider is still an authorised environment for this edition. Nothing has to be renegotiated or re-procured.\""
+        },
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: (1) the answer names the software product; AND (2) describes a commercial friction that applies on migration (e.g. marketplace-purchased licences cannot transfer; virtualisation subscriptions bought through a provider need re-procurement; GPU software EULAs are per-provider; middleware licence counting differs on the target provider). — quote: \"The estate runs SQL Server Enterprise under the EA with active Software Assurance ... we'd enrol them in the Hybrid Benefit programme, re-procure the managed-service tier through the provider's channel, and redo the core-counting and compliance tracking for that model — so the cores move, but with procurement and metering work attached.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_C001-S1",
+      "supporting_evidence": "AWS entry: The response names \"SQL Server Enterprise\" (product named — condition 1 met). It states the licences are already running under Microsoft License Mobility with Software Assurance on self-managed EC2 (BYOL in place), and that staying means \"right-sizing the EC2 vCPU counts to keep the core-licence consumption efficient and confirming from the published docs that this provider is still an authorised environment for this edition. Nothing has to be renegotiated or re-procured.\" This unambiguously describes a difference addressable through configuration/instance selection (vCPU right-sizing) and certification validation without renegotiation or re-procurement — meeting the Small resolution criterion. No re-procurement or commercial friction is described for AWS. This aligns with finding DPQ_C001-S1 (per-vCPU licence counting varies by provider, fixable by right-sizing).\n\nAZURE entry: The response names \"SQL Server Enterprise\" (product named — condition 1 met). It describes that moving to Azure would require: enrolling in Azure Hybrid Benefit, \"re-procure the managed-service tier through the provider's channel, and redo the core-counting and compliance tracking for that model — so the cores move, but with procurement and metering work attached.\" This unambiguously describes commercial friction on migration — re-procurement through a different channel and re-doing metering/compliance — meeting the Medium resolution criterion. The licence is portable in principle (Hybrid Benefit exists) but migration requires re-procurement and metering adaptation. This aligns with finding DPQ_C001-M2/M3 patterns of re-procurement friction.\n\nHighest tier across both entries is Medium (Azure). Answer is sufficient."
+    },
+    {
+      "question_id": "DPQ_C002",
+      "answer": true,
+      "provider_answers": {
+        "azure": "The Windows Server 2022 Datacenter licences have active Software Assurance, so they qualify for Azure Hybrid Benefit — we can put the existing cores on this provider's compute without paying for the OS again. It's a licence-mobility programme we'd have to enrol in and keep tracked: the benefit is assigned and reconciled per VM against the Software Assurance core entitlement, and the Datacenter core allocation has to be mapped onto the target VM core counts. So BYOL does move here, but through those enrollment and reconciliation steps, not untouched."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names the provider AND ANY ONE of these portability frictions: (1) licence mobility exists but the target provider's programme eligibility differs; (2) processor- or core-based metric conversion on the target changes the licence count; (3) BYOL is only eligible on self-managed deployments on the target versus managed services on the current provider. — quote: \"Windows Server 2022 Datacenter licences have active Software Assurance, so they qualify for Azure Hybrid Benefit ... the benefit is assigned and reconciled per VM against the Software Assurance core entitlement, and the Datacenter core allocation has to be mapped onto the target VM core counts. So BYOL does move here, but through those enrollment and reconciliation steps\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_C002-M1",
+      "supporting_evidence": "AZURE entry: The response states \"Windows Server 2022 Datacenter licences have active Software Assurance, so they qualify for Azure Hybrid Benefit — we can put the existing cores on this provider's compute without paying for the OS again. It's a licence-mobility programme we'd have to enrol in and keep tracked: the benefit is assigned and reconciled per VM against the Software Assurance core entitlement, and the Datacenter core allocation has to be mapped onto the target VM core counts. So BYOL does move here, but through those enrollment and reconciliation steps.\"\n\nProvider identification: The entry's provider field is AZURE, satisfying the requirement to name the provider (per rule 1.8, the provider field names the provider; the response need not repeat it).\n\nPortability friction (Medium criterion): The response explicitly describes a licence-mobility programme (Azure Hybrid Benefit) that requires enrolment, per-VM reconciliation of Software Assurance core entitlements, and mapping of Datacenter core allocations onto target VM core counts. This is portability friction type (1): \"licence mobility exists but the target provider's programme eligibility differs\" — the enrolment, tracking, and core-count mapping steps are programme-specific steps that must be completed on the target provider. Additionally, \"the Datacenter core allocation has to be mapped onto the target VM core counts\" is a core-based metric conversion on the target that changes the required licence assignment, overlapping with friction type (2). Both readings unambiguously satisfy at least one Medium portability friction.\n\nThis does NOT meet Large (no hard constraint: no vendor-only certification, no dedicated host requirement, no missing cloud-use-rights — the licences do move). It does NOT meet Small (the mapping of core allocations onto VM core counts is not purely administrative paperwork; it involves metric conversion and programme enrolment steps that go beyond standard notification forms and tool reconfiguration).\n\nFindings used (Severity Test / findings): DPQ_C002-M1 — \"licence mobility programmes impose provider-eligibility requirements and procedural steps that vary across target providers\" — matches the enrolment and reconciliation steps described. DPQ_C002-M2 — \"processor or core-factor tables give a different licence count on the target provider's hardware\" — matches the core allocation mapping to target VM core counts."
+    },
+    {
+      "question_id": "DPQ_C003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C004",
+      "answer": true,
+      "provider_answers": {
+        "aws": "Here the claims estate gets a volume/enterprise-tier discount that just applies to usage automatically, with no separate contract tied to this workload. The savings are pay-as-you-go, so staying adds no discount lock-in and nothing to pay to exit.",
+        "azure": "The EA renewal bundles in a committed-use discount of about 15% on compute and SQL Managed Instance consumption here if the estate lands here. It's a usage-based discount under the EA, not a standalone non-cancellable reservation, so it ramps up and stays flexible rather than being a hard commitment. It improves the numbers but isn't an irrevocable lock."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: discounts with no contractual obligation (pay-as-you-go, automatic usage-based discounts, spot/preemptible pricing) — quote: \"volume/enterprise-tier discount that just applies to usage automatically, with no separate contract tied to this workload. The savings are pay-as-you-go, so staying adds no discount lock-in and nothing to pay to exit.\""
+        },
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: commitments with some flexibility (convertible, resaleable, or <12 months remaining) — quote: \"EA renewal bundles in a committed-use discount of about 15% on compute and SQL Managed Instance consumption here if the estate lands here. It's a usage-based discount under the EA, not a standalone non-cancellable reservation, so it ramps up and stays flexible rather than being a hard commitment.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_C004-M3",
+      "supporting_evidence": "AWS entry: The response states \"volume/enterprise-tier discount that just applies to usage automatically, with no separate contract tied to this workload. The savings are pay-as-you-go, so staying adds no discount lock-in and nothing to pay to exit.\" This unambiguously meets the Small resolution criterion — discounts with no contractual obligation (pay-as-you-go, automatic usage-based discounts). There is no contract, no commitment, and no exit cost described. No other tier's criterion is met: there is no commitment of any kind (not Medium), and no locked-in spend (not Large). Severity Test (Small criterion 1) confirmed.\n\nAZURE entry: The response states \"EA renewal bundles in a committed-use discount of about 15% on compute and SQL Managed Instance consumption here if the estate lands here. It's a usage-based discount under the EA, not a standalone non-cancellable reservation, so it ramps up and stays flexible rather than being a hard commitment.\" This describes a committed-use discount under an EA (Enterprise Agreement) that has flexibility — it is explicitly described as not a standalone non-cancellable reservation and as \"flexible rather than being a hard commitment.\" This meets the Medium resolution criterion: commitments with some flexibility. It is not Large because the response explicitly rules out a non-cancellable commitment and no stranded cost or multi-year lock-in is described. It is not Small because it is a committed-use discount under an EA (a form of commitment with some structure), not a pure pay-as-you-go automatic discount with no obligation. Finding DPQ_C004-M3 (commitment flexibility/partial mitigation) is analogous. Severity Test (Medium criterion 1) confirmed.\n\nOverall answer severity: Medium (highest of Small and Medium). No required facts listed in the sufficiency criterion beyond meeting one tier's resolution criterion — both entries meet a tier unambiguously."
+    },
+    {
+      "question_id": "DPQ_C005",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C006",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C007",
+      "answer": true,
+      "provider_answers": {
+        "aws": "There's an existing commitment here on EC2 compute and storage with about 10 months left and a moderate value, and the claims estate is a meaningful part of what draws it down. If we moved the estate off before it expires we'd leave some of the commitment unused for the rest of the term — but with only around 10 months to run and a moderate amount at stake, it's a limited exposure, not a long multi-year lock.",
+        "azure": "The EA renewal we're about to sign adds a new, moderate consumption commitment here on a ramped annual schedule — small in year one, stepping up over the term — and the claims estate is a meaningful share of the consumption planned against it. It's moderate in size, not a big fixed minimum, and it's fungible: any eligible service here or Azure Marketplace purchase can draw it down, so other spend can soak up part of it if the estate doesn't move. So there's a real pull toward this provider, but not a heavy shortfall tied to this one workload."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names the provider AND ANY ONE of: (1) a shorter remaining term (6–12 months); (2) a moderate dollar value; (3) exchange, refund or resale options available for some or all of the committed capacity. — quote: \"existing commitment here on EC2 compute and storage with about 10 months left and a moderate value, and the claims estate is a meaningful part of what draws it down\""
+        },
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names the provider AND ANY ONE of: (1) a shorter remaining term (6–12 months); (2) a moderate dollar value; (3) exchange, refund or resale options available for some or all of the committed capacity. — quote: \"EA renewal we're about to sign adds a new, moderate consumption commitment here on a ramped annual schedule ... It's moderate in size, not a big fixed minimum, and it's fungible: any eligible service here or Azure Marketplace purchase can draw it down\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_C007-M7",
+      "supporting_evidence": "AWS entry — answer_quote: \"existing commitment here on EC2 compute and storage with about 10 months left and a moderate value, and the claims estate is a meaningful part of what draws it down.\" This meets the Medium resolution criterion because the provider is identified (AWS, via the entry's provider field), and the response states a remaining term of approximately 10 months (within the 6–12 month window) and a moderate dollar value. Both conditions (1) and (2) of the Medium criterion are individually sufficient \"ANY ONE OF.\" There is no Large criterion met: no irrevocability or non-cancellability is stated, and no exchange/refund/resale detail exists that would drop it to Small alone. The response explicitly contrasts it with a \"long multi-year lock,\" confirming the term is not 12+ months. Required fact — provider named: satisfied through the entry's provider field (AWS). Finding DPQ_C007-M5 (resource-based reservations on EC2 compute/storage) and DPQ_C007-M4 (no cross-provider portability) are relevant by analogy.\n\nAZURE entry — answer_quote: \"EA renewal we're about to sign adds a new, moderate consumption commitment here on a ramped annual schedule ... It's moderate in size, not a big fixed minimum, and it's fungible: any eligible service here or Azure Marketplace purchase can draw it down.\" This meets the Medium resolution criterion: the provider is identified (AZURE, via the entry's provider field), and condition (3) is met — the commitment is explicitly described as fungible across any eligible service and Azure Marketplace, constituting cross-service credit flexibility that partially offsets migration waste. Additionally, the value is described as moderate, satisfying condition (2). No irrevocability or shortfall penalty is stated, so Large is not met. No term shorter than 6 months or negligible exposure is stated, so Small is not forced. Required fact — provider named: satisfied through the entry's provider field (AZURE). Finding DPQ_C007-M7 (cross-service credit fungibility) is directly relevant. Both entries resolve Medium; the answer-level tier is Medium."
+    },
+    {
+      "question_id": "DPQ_C008",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O001",
+      "answer": true,
+      "provider_answers": {
+        "aws": "The ops team is about 12 engineers running the claims estate here, with Associate certs on this provider, working day to day in CloudWatch, Systems Manager and the EC2 and EBS consoles for monitoring and deployment. The skills are solid but transferable, and the knowledge is spread across the team — it doesn't hang on one or two people. Moving to another platform would be a few weeks to months of structured re-skilling, not starting from zero.",
+        "azure": "The .NET developers already live in Visual Studio and Azure DevOps and a few hold fundamentals certs on this provider, so there's some baseline familiarity, though hands-on production operations here are thin. The team already runs production on another cloud, so there's cross-provider experience within it, and closing the gap here would be ordinary upskilling on top of what they already know."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names a provider AND ANY ONE of: (1) certification investment; (2) use of provider-native operational tooling; (3) a hiring pipeline oriented to one provider — AND no deep production troubleshooting dependency or key-person concentration. — quote: \"Associate certs on this provider, working day to day in CloudWatch, Systems Manager and the EC2 and EBS consoles for monitoring and deployment ... it doesn't hang on one or two people. Moving to another platform would be a few weeks to months of structured re-skilling, not starting from zero.\""
+        },
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: ANY ONE of: (1) cross-provider experience within the team; (2) use of vendor-neutral tooling and practices; (3) an established training programme that has successfully upskilled teams before. — quote: \"The team already runs production on another cloud, so there's cross-provider experience within it, and closing the gap here would be ordinary upskilling on top of what they already know.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_O001-M3",
+      "supporting_evidence": "AWS entry: The response states \"Associate certs on this provider\" (certification investment) and \"working day to day in CloudWatch, Systems Manager and the EC2 and EBS consoles for monitoring and deployment\" (use of provider-native operational tooling). Both independently satisfy the Medium resolution criterion's condition. The response also explicitly rules out key-person concentration (\"it doesn't hang on one or two people\") and frames retraining as \"a few weeks to months of structured re-skilling, not starting from zero,\" which aligns with Medium's framing of a structured effort rather than deep embedded expertise. No deep production troubleshooting dependency or key-person concentration is stated. Required facts: (1) provider named — satisfied via the entry's provider field (AWS); (2) certification investment / native tooling — stated; (3) no deep troubleshooting dependency or key-person concentration — explicitly stated. Finding DPQ_O001-M1 (certification investment) and DPQ_O001-M3 (proprietary native tooling) both match. Severity Test (general reference): Medium criterion met.\n\nAZURE entry: The response states \"The team already runs production on another cloud, so there's cross-provider experience within it.\" This directly satisfies the Small resolution criterion condition (1): cross-provider experience within the team. The existence of some Azure familiarity (\"a few hold fundamentals certs,\" \"live in Visual Studio and Azure DevOps\") is noted but hands-on production ops on Azure are described as \"thin,\" which is consistent with Small. Finding DPQ_O001-S2 (cross-training and multi-cloud skills) matches. Severity Test (general reference): Small criterion met.\n\nOverall highest tier is Medium (AWS). Both entries are sufficient."
+    },
+    {
+      "question_id": "DPQ_O002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O004",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O005",
+      "answer": true,
+      "provider_answers": {
+        "aws": "The BU runs a standard landing zone on Control Tower — about six accounts split across production, non-production, security and log archive, with the default guardrails and a plain VPC layout, no transit-gateway inspection and no dedicated hybrid links. Logging and secrets are native CloudTrail, CloudWatch and Secrets Manager. It's a working setup straight off the reference landing-zone pattern, not something heavily tailored, so it keeps the workload here for convenience but wouldn't be hard to stand up elsewhere."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer names the provider; AND (2) describes a foundation that uses the provider's reference landing zone or managed landing zone service with limited custom guardrails, standard networking, and no complex hybrid connectivity or bespoke compliance frameworks. — quote: \"runs a standard landing zone on Control Tower — about six accounts split across production, non-production, security and log archive, with the default guardrails and a plain VPC layout, no transit-gateway inspection and no dedicated hybrid links. Logging and secrets are native CloudTrail, CloudWatch and Secrets Manager. It's a working setup straight off the reference landing-zone pattern, not something heavily tailored\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_O005-M1",
+      "supporting_evidence": "Entry: aws\n\nAnswer quote: \"runs a standard landing zone on Control Tower — about six accounts split across production, non-production, security and log archive, with the default guardrails and a plain VPC layout, no transit-gateway inspection and no dedicated hybrid links. Logging and secrets are native CloudTrail, CloudWatch and Secrets Manager. It's a working setup straight off the reference landing-zone pattern, not something heavily tailored\"\n\nCriterion met — Medium tier (Option A), all three conditions:\n\n(1) Provider named: The entry's provider field is \"aws\", and the response mentions AWS-specific services (Control Tower, CloudTrail, CloudWatch, Secrets Manager, VPC), confirming the foundation is on AWS.\n\n(2) Reference landing zone / managed landing zone service with limited custom guardrails: \"runs a standard landing zone on Control Tower\" with \"default guardrails\" and described as \"straight off the reference landing-zone pattern, not something heavily tailored\" — this explicitly identifies AWS Control Tower (the AWS-managed landing zone service) with default (not custom) guardrails.\n\n(3) Standard networking and no complex hybrid connectivity: \"plain VPC layout, no transit-gateway inspection and no dedicated hybrid links\" — explicitly states standard (non-hub-spoke, non-transit) networking and no dedicated/physical hybrid links.\n\nLogging and secrets are native provider services (CloudTrail, CloudWatch, Secrets Manager), consistent with no bespoke compliance frameworks.\n\nThis meets Medium option A without ambiguity. No conditions of Large are met (no custom preventive guardrails, no transit/hub-spoke networking, no dedicated hybrid links, no maturity indicators like hundreds of accounts or years of refinement). Small tier is not met because a reference-architecture landing zone on a provider is specifically excluded from Small by the Severity Test.\n\nSeverity Test (general reference): Medium option A — reference landing zone, default guardrails, standard networking, no complex hybrid connectivity. Finding DPQ_O005-M1 and DPQ_O005-M2 are contextually consistent (native logging/secrets tooling)."
+    }
+  ],
+  "question_completion": {
+    "WCQ001": "validated",
+    "WCQ002": "validated",
+    "WCQ003": "validated",
+    "WCQ004": "validated",
+    "WCQ005": "validated",
+    "WCQ006": "validated",
+    "WCQ007": "validated",
+    "WCQ008": "validated",
+    "WCQ009": "validated",
+    "WCQ010": "validated",
+    "DPQ_G001": "validated",
+    "DPQ_G002": "validated",
+    "DPQ_G003": "validated",
+    "DPQ_G004": "validated",
+    "DPQ_G005": "validated",
+    "DPQ_G006": "validated",
+    "DPQ_D001": "validated",
+    "DPQ_D002": "validated",
+    "DPQ_D003": "validated",
+    "DPQ_D004": "validated",
+    "DPQ_D005": "validated",
+    "DPQ_D006": "validated",
+    "DPQ_D007": "validated",
+    "DPQ_D008": "validated",
+    "DPQ_D009": "validated",
+    "DPQ_D010": "validated",
+    "DPQ_D011": "validated",
+    "DPQ_D012": "validated",
+    "DPQ_C001": "validated",
+    "DPQ_C002": "validated",
+    "DPQ_C003": "validated",
+    "DPQ_C004": "validated",
+    "DPQ_C005": "validated",
+    "DPQ_C006": "validated",
+    "DPQ_C007": "validated",
+    "DPQ_C008": "validated",
+    "DPQ_O001": "validated",
+    "DPQ_O002": "validated",
+    "DPQ_O003": "validated",
+    "DPQ_O004": "validated",
+    "DPQ_O005": "validated"
+  },
+  "driver_priorities": {
+    "DRV001": 4,
+    "DRV002": 2,
+    "DRV003": 4,
+    "DRV004": 3,
+    "DRV005": 3
+  }
+}

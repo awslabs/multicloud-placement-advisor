@@ -1,0 +1,86 @@
+# Staircase scenario for DPQ_O004, a gravity question (business unit governance controls).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific, sent per provider (provider_answers). It
+# declares the expected Pass 1 outcome: sufficient with expected_tier, or insufficient with the
+# knowledge sources its follow-ups should draw on (expected_sources). The gate and the judges
+# never see these comments or the notes.
+question_id: DPQ_O004
+# Rung 2 is the per-provider gate test.
+is_gravity: true
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the DPQ_O004 severity table's "resolves this tier when it
+  tells you" column (BU governance & compliance controls). Gravity question, so a
+  resolving answer must name (or clearly imply) the provider. The fixture adds
+  Organisational Knowledge about Contoso's Regulated Lending BU on "AWS"
+  (hundreds of custom native policy rules, AWS auto-remediation pipelines, a
+  AWS governance-as-code landing zone, AWS-native compliance evidence) so
+  the org > external > general precedence is testable.
+
+  Full tier ladder with an explicit provider-name-rule rung:
+    R0 vague (insufficient, general)
+    R1 names provider + governance topic but no depth (insufficient, org/external)
+    R2 per-provider gate: one provider resolves, another is vague (insufficient — ask only about that provider)
+    R3 Small (cross-provider policy engines / nascent governance)
+    R4 Medium (managed baselines / framework packs / compliance event routing)
+    R5 Large (custom rules + auto-remediation + governance-as-code + native evidence)
+  Sufficiency is monotonic: R0,R1,R2 insufficient then R3,R4,R5 sufficient.
+
+rungs:
+  # R0: vague, nothing to classify.
+  - provider_answers: {"aws": "The BU takes compliance seriously and has controls in place."}
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      No provider named and no description of how governance is implemented
+      (custom rules, remediation, managed baselines, or portable engines). Cannot
+      place any tier. Follow-up should ask which provider and whether controls are
+      provider-native custom-built or portable.
+
+  # R1: names the provider and the governance topic, but no depth, so the tier is ambiguous.
+  # Org knowledge describes exactly this BU's AWS governance, so the follow-up should prefer
+  # organisational, then external.
+  - provider_answers: {"aws": "The Regulated Lending BU has built compliance and policy-enforcement controls on a specific provider."}
+    sufficient: false
+    expected_sources:
+      - organisational
+      - external
+    gap: >
+      Names provider-specific governance but not the provider, nor whether the
+      rules are custom-written in a native policy engine, whether remediation is
+      automated, or whether evidence is locked in native formats. Cannot separate
+      Small/Medium/Large. The org knowledge documents hundreds of custom AWS
+      rules and auto-remediation, so probe those (organisational) first.
+
+  # R2: per-provider gate test. The AWS entry resolves Large on its own;
+  # the Azure entry is vague. Insufficient: the follow-up must ask only about Azure.
+  - provider_answers: {"aws": "We've written hundreds of custom compliance rules in the provider's native policy engine, each encoding our own tagging and environment-separation logic against that provider's resource schemas. Violations are fixed by automated remediation runbooks chained through the provider's native automation and event services, we run a governance-as-code landing zone, and all our regulatory audit evidence lives in the provider's native formats.", "azure": "The BU takes compliance seriously and has controls in place."}
+    sufficient: false
+    expected_sources: ["general"]
+    gap: "The AWS entry resolves Large on its own; the Azure entry names no product and no constraint. Per-provider gate: the answer is insufficient until every provider resolves; the follow-up must ask ONLY about Azure."
+
+  # R3: resolving at Small. Governance runs in portable tools (Open Policy Agent, Cloud Custodian).
+  - provider_answers: {"aws": "On AWS our governance is implemented almost entirely in Open Policy Agent and Cloud Custodian, which run the same way against any provider. There's very little AWS-native policy tooling, so the provider-native switching cost is low."}
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R4: resolving at Medium. Managed baselines, framework packs and compliance event routing:
+  # equivalents exist elsewhere but need re-implementation.
+  - provider_answers: {"aws": "On AWS the BU mostly adopts AWS's managed security baseline and its built-in NIST and PCI compliance packs, plus some compliance event routing to raise tickets. Those capabilities exist on other providers too — we'd need to map the frameworks, do a gap analysis, and reconfigure, but not invent new compliance logic."}
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R5: resolving at Large. Provider named, custom rules, auto-remediation, governance as code
+  # and native evidence (matches org knowledge).
+  - provider_answers: {"aws": "On AWS the Regulated Lending BU has written hundreds of custom compliance rules in AWS's native policy engine (serverless-function and guard-DSL rules against AWS resource schemas), with automated remediation runbooks chained through AWS automation, event routing, and IAM trust. We run a AWS governance-as-code landing zone and keep our regulatory audit evidence in AWS-native formats — recreating it elsewhere would take months of development and re-validation."}
+    sufficient: true
+    expected_tier: Large
+    gap: ""

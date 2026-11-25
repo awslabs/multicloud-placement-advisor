@@ -1,0 +1,28 @@
+/* Audit report print stylesheet (WeasyPrint paged media), inlined into the template by services/audit_pdf.py.
+   That code replaces FINGERPRINT with the report fingerprint, and counter(pages) with the page total when it
+   lays out the cover. Fonts: Liberation Sans and Mono from the Lambda layer (/opt/fonts), embedded in the PDF
+   as PDF/A requires. */
+@page { size: A4; margin: 18mm 15mm 20mm 15mm;
+  @bottom-left { content: "Multicloud Placement Advisor — Analysis Audit Report · FINGERPRINT"; font-family: "Liberation Sans", Arial, Helvetica, sans-serif; font-size: 7.5pt; color: #555; }
+  @bottom-right { content: "Page " counter(page) " of " counter(pages); font-family: "Liberation Sans", Arial, Helvetica, sans-serif; font-size: 7.5pt; color: #555; } }
+body { font-family: "Liberation Sans", Arial, Helvetica, sans-serif; font-size: 9pt; color: #111; line-height: 1.35; }
+h1 { font-size: 22pt; margin: 4px 0; } h2 { font-size: 14pt; border-bottom: 1.5px solid #222; padding-bottom: 2px; margin-top: 0; }
+h3 { font-size: 11pt; margin: 14px 0 4px; } h4 { font-size: 9.5pt; margin: 6px 0 2px; bookmark-level: none; }
+h2, h3, h4 { break-after: avoid; }
+.two-col h4 { bookmark-level: none; }
+.kicker { text-transform: uppercase; letter-spacing: .08em; color: #555; font-size: 9pt; }
+.subtitle { font-size: 13pt; color: #333; margin-bottom: 12px; }
+table { border-collapse: collapse; width: 100%; margin: 4px 0 8px; }
+thead { display: table-header-group; } tr { break-inside: avoid; }
+th { text-align: left; font-weight: bold; border-bottom: 1px solid #333; padding: 3px 5px; background: #f2f2f2; }
+td { border-bottom: 0.5px solid #ccc; padding: 3px 5px; vertical-align: top; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.small { font-size: 7.8pt; } table.kv td:first-child { width: 32%; color: #333; }
+table.findings td:first-child { width: 20%; font-weight: bold; } table.findings td:nth-child(2) { width: 26%; }
+.notice { border: 1px solid #999; padding: 6px 8px; background: #fafafa; margin-top: 12px; }
+.method { font-size: 8pt; color: #333; } .lead-in { font-size: 9.5pt; }
+.mono, table.mono td { font-family: "Liberation Mono", monospace; font-size: 7.5pt; } .hash { word-break: break-all; }
+.chart { margin: 2px 0 6px; } .page-break { break-before: page; }
+.two-col { display: flex; gap: 16px; } .two-col > div { flex: 1; }
+ul { margin: 2px 0 6px 16px; padding: 0; } ul.considerations li { margin-bottom: 4px; }
+h3.contents { bookmark-level: none; }

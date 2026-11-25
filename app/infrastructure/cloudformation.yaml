@@ -1,0 +1,1249 @@
+# The whole Multicloud Placement Advisor stack for one region: the KMS key, the S3 buckets (access logs,
+# configuration, analysis job payloads, frontend), CloudFront in front of the frontend bucket, the Bedrock
+# guardrail, the API Lambda (FastAPI, app.main.handler) and its role, the analysis jobs DynamoDB table, the
+# API Gateway HTTP API, and Amazon Cognito when EnableAuth is 'true'.
+# scripts/deploy.py packages this template (uploading the Lambda code from ../backend/package/), sets the
+# parameters, deploys it and reads the Outputs to build and upload the frontend.
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'Multicloud Placement Advisor - Multicloud Workload Placement Assessment Platform'
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+    Description: Fixed deployment environment. Only dev is supported.
+
+  StackPrefix:
+    Type: String
+    Default: mcp-agent
+    Description: Unique prefix for all resource names. Change this to deploy multiple stacks in the same account.
+
+  InferenceMode:
+    Type: String
+    Default: regional
+    AllowedValues: [regional, global]
+    Description: Use the deployment region's geography profile or the explicit global inference profile.
+
+  GlobalInferenceAcknowledged:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+    Description: Must be explicitly true when InferenceMode is global.
+
+  EnableAuth:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: >-
+      'true' provisions Amazon Cognito (User Pool + Hosted-UI OIDC client),
+      creates the model-admins group, and enforces a JWT authorizer on the API.
+      This secure default may be disabled only through scripts/deploy.py's explicit
+      unauthenticated-public-access acknowledgement flow.
+
+  ProjectTag:
+    Type: String
+    Default: multicloud-placement-agent
+    Description: Value for the Project tag applied to all taggable resources.
+
+  OwnerTag:
+    Type: String
+    Default: ''
+    Description: Value for the Owner tag applied to all taggable resources.
+
+  WeasyPrintLayerBucket:
+    Type: String
+    Description: >-
+      The deployment bucket holding the WeasyPrint native-library layer zip (built by scripts/build_layer.py;
+      scripts/deploy.py sets this).
+  WeasyPrintLayerKey:
+    Type: String
+    AllowedPattern: '^layers/weasyprint-[0-9a-f]{12}\.zip$'
+    Description: >-
+      S3 key of the WeasyPrint layer zip, named by the hash of app/layers/weasyprint/buildspec.yml.
+  WeasyPrintLayerObjectVersion:
+    Type: String
+    MinLength: 1
+    MaxLength: 1024
+    AllowedPattern: '^\S+$'
+    Description: >-
+      S3 version id of the WeasyPrint layer zip. scripts/deploy.py sets it, so a rebuilt zip (new version id)
+      is attached as a new layer version.
+
+  AppVersion:
+    Type: String
+    Default: unknown
+    MaxLength: 80
+    AllowedPattern: '^[A-Za-z0-9._-]+$'
+    Description: >-
+      The commit the Lambda package was built from (set by deploy.py). Recorded in every analysis's run
+      record (app/backend/app/services/run_record.py) so a saved report states which app version produced it.
+
+  LogRawModelOutput:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+    Description: >-
+      Debug only: when an AI output fails its checks, also log the raw output to CloudWatch (LOG_RAW_MODEL_OUTPUT).
+      The output quotes the users' answers, so keep it off except while debugging a stack you control.
+      deploy.py sets it from --log-raw-model-output and turns it off on every deploy without that flag.
+
+  AnalysisTimeoutSeconds:
+    Type: Number
+    Default: 600
+    MinValue: 120
+    MaxValue: 900
+    Description: >-
+      The ONE analysis time limit: the worker Lambda timeout. The app derives the AI-stage budget
+      (this minus a finish reserve) and the job deadline (this plus a dispatch grace) from it
+      (src/utils/analysis_budget.py), so the browser never guesses.
+
+Mappings:
+  RegionConfiguration:
+    us-east-1:
+      Geography: US
+      RegionalProfile: us.anthropic.claude-sonnet-4-6
+      Suffix: use1
+    eu-west-1:
+      Geography: EU
+      RegionalProfile: eu.anthropic.claude-sonnet-4-6
+      Suffix: euw1
+    ap-southeast-2:
+      Geography: AU
+      RegionalProfile: au.anthropic.claude-sonnet-4-6
+      Suffix: aps2
+    ap-northeast-1:
+      Geography: JP
+      RegionalProfile: jp.anthropic.claude-sonnet-4-6
+      Suffix: apn1
+
+Rules:
+  GlobalInferenceRequiresAcknowledgement:
+    RuleCondition: !Equals [!Ref InferenceMode, global]
+    Assertions:
+      - Assert: !Equals [!Ref GlobalInferenceAcknowledged, 'true']
+        AssertDescription: Global inference requires GlobalInferenceAcknowledged=true.
+
+Conditions:
+  AuthOn: !Equals [!Ref EnableAuth, 'true']
+  GlobalInference: !Equals [!Ref InferenceMode, global]
+  IsUsEast1: !Equals [!Ref 'AWS::Region', us-east-1]
+
+Resources:
+  # ============================================================================
+  # KMS Encryption Key
+  # ============================================================================
+  EncryptionKey:
+    Type: AWS::KMS::Key
+    Properties:
+      Description: !Sub '${StackPrefix}-${Environment} encryption key'
+      EnableKeyRotation: true
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+          # AWS's default key policy: the account root may administer this key (Resource '*' in a key policy is
+          # this key), so IAM policies in the account decide who uses it. A production stack would delegate key
+          # administration and key use to specific IAM roles with narrowly scoped KMS actions.
+          - Sid: AllowAccountAdmin
+            Effect: Allow
+            Principal:
+              AWS: !Sub 'arn:aws:iam::${AWS::AccountId}:root'
+            Action: 'kms:*'
+            Resource: '*'
+          - Sid: AllowCloudWatchLogs
+            Effect: Allow
+            Principal:
+              Service: !Sub 'logs.${AWS::Region}.amazonaws.com'
+            Action:
+              - 'kms:Encrypt'
+              - 'kms:Decrypt'
+              - 'kms:GenerateDataKey*'
+              - 'kms:DescribeKey'
+            Resource: '*'
+            Condition:
+              ArnLike:
+                kms:EncryptionContext:aws:logs:arn: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:*'
+          - Sid: AllowCloudFrontDecrypt
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action:
+              - 'kms:Decrypt'
+              - 'kms:GenerateDataKey*'
+            Resource: '*'
+            Condition:
+              StringEquals:
+                AWS:SourceAccount: !Ref AWS::AccountId
+      Tags:
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Application
+          Value: !Ref StackPrefix
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  EncryptionKeyAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName: !Sub 'alias/${StackPrefix}-${Environment}'
+      TargetKeyId: !Ref EncryptionKey
+
+  # ============================================================================
+  # S3 Bucket for Access Logs
+  # ============================================================================
+  LogsBucket:
+    Type: AWS::S3::Bucket
+    # Object Lock (write-once) is off on purpose: access logs expire after 90 days and are not a compliance archive.
+    Metadata:
+      guard:
+        SuppressedRules:
+          - S3_BUCKET_DEFAULT_LOCK_ENABLED
+    Properties:
+      BucketName: !If
+        - IsUsEast1
+        - !Sub '${StackPrefix}-logs-${Environment}-${AWS::AccountId}'
+        - !Sub
+          - '${StackPrefix}-logs-${Environment}-${RegionSuffix}-${AWS::AccountId}'
+          - RegionSuffix: !FindInMap [RegionConfiguration, !Ref 'AWS::Region', Suffix]
+      AccessControl: LogDeliveryWrite
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      VersioningConfiguration:
+        Status: Enabled
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: aws:kms
+              KMSMasterKeyID: !GetAtt EncryptionKey.Arn
+      LoggingConfiguration:
+        DestinationBucketName: !If
+          - IsUsEast1
+          - !Sub '${StackPrefix}-logs-${Environment}-${AWS::AccountId}'
+          - !Sub
+            - '${StackPrefix}-logs-${Environment}-${RegionSuffix}-${AWS::AccountId}'
+            - RegionSuffix: !FindInMap [RegionConfiguration, !Ref 'AWS::Region', Suffix]
+        LogFilePrefix: logs-bucket-access/
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireLogs
+            Status: Enabled
+            ExpirationInDays: 90
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerPreferred
+      Tags:
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Application
+          Value: !Ref StackPrefix
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  # ============================================================================
+  # S3 Bucket for Model Configuration
+  # ============================================================================
+  ConfigBucket:
+    Type: AWS::S3::Bucket
+    # Object Lock (write-once) is off on purpose: this bucket's objects are overwritten or deleted by design.
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks: [W3045]   # AccessControl kept on purpose (see the comment on it)
+      guard:
+        SuppressedRules:
+          - S3_BUCKET_DEFAULT_LOCK_ENABLED
+    Properties:
+      BucketName: !If
+        - IsUsEast1
+        - !Sub '${StackPrefix}-config-${Environment}-${AWS::AccountId}'
+        - !Sub
+          - '${StackPrefix}-config-${Environment}-${RegionSuffix}-${AWS::AccountId}'
+          - RegionSuffix: !FindInMap [RegionConfiguration, !Ref 'AWS::Region', Suffix]
+      # ACLs are off (BucketOwnerEnforced). AccessControl: Private is required: without it CloudFormation calls
+      # PutBucketAcl on the deployed bucket, which an ACL-disabled bucket rejects ("does not allow ACLs").
+      AccessControl: Private
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      VersioningConfiguration:
+        Status: Enabled
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: aws:kms
+              KMSMasterKeyID: !GetAtt EncryptionKey.Arn
+      LoggingConfiguration:
+        DestinationBucketName: !Ref LogsBucket
+        LogFilePrefix: config-access/
+      Tags:
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Application
+          Value: !Ref StackPrefix
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  # ============================================================================
+  # S3 Bucket for analysis job payloads (request and result)
+  # The job record in DynamoDB holds status and progress only: a DynamoDB item is capped at 400 KB and the
+  # async invoke payload at 1 MB, so the request and the result live here (app/backend/app/services/
+  # job_payload_store.py). Temporary data: the worker deletes a request once it has read it, the poll route
+  # deletes a result once it is older than JOB_TTL_SECONDS (3600 here), and the lifecycle rule removes
+  # anything left after a day.
+  # ============================================================================
+  ResultsBucket:
+    Type: AWS::S3::Bucket
+    # checkov:skip=CKV_AWS_21:Transient job payloads; versioning would retain deleted data
+    # Versioning is off on purpose: payloads are temporary (deleted after use, lifecycle rule after a day) and
+    # versioning (and Object Lock, which needs it) would keep the deleted copies.
+    # No AccessControl property, unlike the config and frontend buckets: ACLs are off (BucketOwnerEnforced) and all
+    # public access is blocked, and adding AccessControl to this deployed bucket would make CloudFormation call
+    # PutBucketAcl, which an ACL-disabled bucket rejects. The guard rule S3_BUCKET_NO_PUBLIC_RW_ACL is suppressed
+    # because it fails only on the missing property.
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_21
+            comment: Transient job payloads; versioning would retain deleted data.
+      guard:
+        SuppressedRules:
+          - S3_BUCKET_VERSIONING_ENABLED
+          - S3_BUCKET_DEFAULT_LOCK_ENABLED
+          - S3_BUCKET_NO_PUBLIC_RW_ACL
+    Properties:
+      BucketName: !If
+        - IsUsEast1
+        - !Sub '${StackPrefix}-results-${Environment}-${AWS::AccountId}'
+        - !Sub
+          - '${StackPrefix}-results-${Environment}-${RegionSuffix}-${AWS::AccountId}'
+          - RegionSuffix: !FindInMap [RegionConfiguration, !Ref 'AWS::Region', Suffix]
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: aws:kms
+              KMSMasterKeyID: !GetAtt EncryptionKey.Arn
+            BucketKeyEnabled: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireJobPayloads
+            Status: Enabled
+            ExpirationInDays: 1
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+      LoggingConfiguration:
+        DestinationBucketName: !Ref LogsBucket
+        LogFilePrefix: results-access/
+      Tags:
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Application
+          Value: !Ref StackPrefix
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  # ============================================================================
+  # S3 Bucket for Frontend
+  # ============================================================================
+  FrontendBucket:
+    Type: AWS::S3::Bucket
+    # Object Lock (write-once) is off on purpose: this bucket's objects are overwritten or deleted by design.
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks: [W3045]   # AccessControl kept on purpose (see the comment on it)
+      guard:
+        SuppressedRules:
+          - S3_BUCKET_DEFAULT_LOCK_ENABLED
+    Properties:
+      BucketName: !If
+        - IsUsEast1
+        - !Sub '${StackPrefix}-frontend-${Environment}-${AWS::AccountId}'
+        - !Sub
+          - '${StackPrefix}-frontend-${Environment}-${RegionSuffix}-${AWS::AccountId}'
+          - RegionSuffix: !FindInMap [RegionConfiguration, !Ref 'AWS::Region', Suffix]
+      # ACLs are off (BucketOwnerEnforced). AccessControl: Private is required: without it CloudFormation calls
+      # PutBucketAcl on the deployed bucket, which an ACL-disabled bucket rejects ("does not allow ACLs").
+      AccessControl: Private
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      LoggingConfiguration:
+        DestinationBucketName: !Ref LogsBucket
+        LogFilePrefix: s3-access/
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: aws:kms
+              KMSMasterKeyID: !GetAtt EncryptionKey.Arn
+      VersioningConfiguration:
+        Status: Enabled
+      Tags:
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Application
+          Value: !Ref StackPrefix
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  # ============================================================================
+  # CloudFront Origin Access Control
+  # ============================================================================
+  CloudFrontOAC:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !If
+          - IsUsEast1
+          - !Sub '${StackPrefix}-oac-${Environment}'
+          - !Sub
+            - '${StackPrefix}-oac-${Environment}-${RegionSuffix}'
+            - RegionSuffix: !FindInMap [RegionConfiguration, !Ref 'AWS::Region', Suffix]
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  # ============================================================================
+  # S3 Bucket Policy for Config
+  # ============================================================================
+  ConfigBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref ConfigBucket
+      PolicyDocument:
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt ConfigBucket.Arn
+              - !Sub '${ConfigBucket.Arn}/*'
+            Condition:
+              Bool:
+                aws:SecureTransport: false
+
+  ResultsBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref ResultsBucket
+      PolicyDocument:
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt ResultsBucket.Arn
+              - !Sub '${ResultsBucket.Arn}/*'
+            Condition:
+              Bool:
+                aws:SecureTransport: false
+
+  # ============================================================================
+  # S3 Bucket Policy for Logs
+  # ============================================================================
+  LogsBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref LogsBucket
+      PolicyDocument:
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt LogsBucket.Arn
+              - !Sub '${LogsBucket.Arn}/*'
+            Condition:
+              Bool:
+                aws:SecureTransport: false
+
+  # ============================================================================
+  # S3 Bucket Policy for CloudFront
+  # ============================================================================
+  FrontendBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref FrontendBucket
+      PolicyDocument:
+        Statement:
+          - Sid: AllowCloudFrontOAC
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: 's3:GetObject'
+            Resource: !Sub '${FrontendBucket.Arn}/*'
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${CloudFrontDistribution}'
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt FrontendBucket.Arn
+              - !Sub '${FrontendBucket.Arn}/*'
+            Condition:
+              Bool:
+                aws:SecureTransport: false
+
+  # ============================================================================
+  # CloudFront Distribution
+  # ============================================================================
+  CloudFrontDistribution:
+    Type: AWS::CloudFront::Distribution
+    # checkov:skip=CKV_AWS_174:Default CloudFront certificate; no custom domain on this dev stack
+    # Dev stack on the default *.cloudfront.net certificate: CloudFront then applies TLSv1 whatever
+    # MinimumProtocolVersion says. Enforcing TLS 1.2 needs a custom domain and an ACM certificate; this stack
+    # accepts that risk.
+    Metadata:
+      checkov:
+        skip:
+          - id: CKV_AWS_174
+            comment: Default CloudFront certificate; no custom domain on this dev stack.
+      guard:
+        SuppressedRules:
+          - CLOUDFRONT_CUSTOM_SSL_CERTIFICATE
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: !Sub '${StackPrefix} ${Environment}'
+        DefaultRootObject: index.html
+        HttpVersion: http2
+        Logging:
+          Bucket: !GetAtt LogsBucket.DomainName
+          Prefix: cloudfront/
+          IncludeCookies: false
+        PriceClass: PriceClass_100
+        Origins:
+          - Id: S3Origin
+            DomainName: !GetAtt FrontendBucket.RegionalDomainName
+            S3OriginConfig:
+              OriginAccessIdentity: ''
+            OriginAccessControlId: !GetAtt CloudFrontOAC.Id
+        DefaultCacheBehavior:
+          TargetOriginId: S3Origin
+          ViewerProtocolPolicy: redirect-to-https
+          ResponseHeadersPolicyId: !Ref SecurityHeadersPolicy
+          AllowedMethods:
+            - GET
+            - HEAD
+            - OPTIONS
+          CachedMethods:
+            - GET
+            - HEAD
+          Compress: true
+          ForwardedValues:
+            QueryString: false
+            Cookies:
+              Forward: none
+          MinTTL: 0
+          DefaultTTL: 86400
+          MaxTTL: 31536000
+        CustomErrorResponses:
+          - ErrorCode: 403
+            ResponseCode: 200
+            ResponsePagePath: /index.html
+            ErrorCachingMinTTL: 300
+          - ErrorCode: 404
+            ResponseCode: 200
+            ResponsePagePath: /index.html
+            ErrorCachingMinTTL: 300
+        ViewerCertificate:
+          CloudFrontDefaultCertificate: true
+          MinimumProtocolVersion: TLSv1.2_2021
+      Tags:
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Application
+          Value: !Ref StackPrefix
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  # ============================================================================
+  # Security Headers Policy
+  # ============================================================================
+  SecurityHeadersPolicy:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !If
+          - IsUsEast1
+          - !Sub '${StackPrefix}-security-headers-${Environment}'
+          - !Sub
+            - '${StackPrefix}-security-headers-${Environment}-${RegionSuffix}'
+            - RegionSuffix: !FindInMap [RegionConfiguration, !Ref 'AWS::Region', Suffix]
+        SecurityHeadersConfig:
+          StrictTransportSecurity:
+            AccessControlMaxAgeSec: 31536000
+            IncludeSubdomains: true
+            Override: true
+          ContentTypeOptions:
+            Override: true
+          FrameOptions:
+            FrameOption: DENY
+            Override: true
+          ContentSecurityPolicy:
+            ContentSecurityPolicy: !Sub "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' https://*.execute-api.${AWS::Region}.${AWS::URLSuffix} https://cognito-idp.${AWS::Region}.${AWS::URLSuffix} https://*.auth.${AWS::Region}.amazoncognito.com"
+            Override: true
+          ReferrerPolicy:
+            ReferrerPolicy: strict-origin-when-cross-origin
+            Override: true
+
+  # ============================================================================
+  # Bedrock Guardrail
+  # ============================================================================
+  BedrockGuardrail:
+    Type: AWS::Bedrock::Guardrail
+    Properties:
+      Name: !Sub '${StackPrefix}-guardrail-${Environment}'
+      Description: Content safety and prompt injection protection
+      BlockedInputMessaging: "Your input was blocked by content safety filters."
+      BlockedOutputsMessaging: "The response was blocked by content safety filters."
+      ContentPolicyConfig:
+        FiltersConfig:
+          - Type: PROMPT_ATTACK
+            InputStrength: HIGH
+            OutputStrength: NONE
+          # HIGH on input. In the analysis and answer-validation calls, src/engine/converse_transport.py wraps
+          # only the user-derived part of the prompt in a guardContent block, so the input filters score that
+          # part and not the instruction templates.
+          - Type: MISCONDUCT
+            InputStrength: HIGH
+            OutputStrength: HIGH
+          # LOW on input: sovereign-cloud answers (jurisdiction, ownership, national qualification) can score
+          # MEDIUM for hate. At LOW the filter blocks only high-confidence input. Output stays MEDIUM.
+          - Type: HATE
+            InputStrength: LOW
+            OutputStrength: MEDIUM
+          - Type: INSULTS
+            InputStrength: MEDIUM
+            OutputStrength: MEDIUM
+          - Type: SEXUAL
+            InputStrength: MEDIUM
+            OutputStrength: MEDIUM
+          - Type: VIOLENCE
+            InputStrength: MEDIUM
+            OutputStrength: MEDIUM
+      Tags:
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Application
+          Value: !Ref StackPrefix
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  # ============================================================================
+  # Lambda Execution Role
+  # ============================================================================
+  LambdaExecutionRole:
+    Type: AWS::IAM::Role
+    # Inline policies on purpose: each is scoped to this stack's own resources and used by this role only, so
+    # they are created and deleted with it. Policy versioning and review are handled by this repository's
+    # version control (every change goes through git and a merge request), not by IAM managed-policy versions.
+    Metadata:
+      guard:
+        SuppressedRules:
+          - IAM_NO_INLINE_POLICY_CHECK
+    Properties:
+      RoleName: !If
+        - IsUsEast1
+        - !Sub '${StackPrefix}-lambda-role-${Environment}'
+        - !Sub
+          - '${StackPrefix}-lambda-role-${Environment}-${RegionSuffix}'
+          - RegionSuffix: !FindInMap [RegionConfiguration, !Ref 'AWS::Region', Suffix]
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: 'sts:AssumeRole'
+      ManagedPolicyArns:
+        - 'arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole'
+      Policies:
+        - PolicyName: BedrockAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - 'bedrock:InvokeModel'
+                  - 'bedrock:InvokeModelWithResponseStream'
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:bedrock:*::foundation-model/anthropic.claude-sonnet-4-6'
+                  - !Sub
+                    - 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${SelectedInferenceProfile}'
+                    - SelectedInferenceProfile: !If
+                        - GlobalInference
+                        - global.anthropic.claude-sonnet-4-6
+                        - !FindInMap [RegionConfiguration, !Ref 'AWS::Region', RegionalProfile]
+              - Effect: Allow
+                Action:
+                  - 'bedrock:ApplyGuardrail'
+                Resource: !GetAtt BedrockGuardrail.GuardrailArn
+        - PolicyName: CloudWatchLogs
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - 'logs:CreateLogGroup'
+                  - 'logs:CreateLogStream'
+                  - 'logs:PutLogEvents'
+                Resource:
+                  - !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${StackPrefix}-api-${Environment}:*'
+                  - !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/${StackPrefix}/*'
+        # Least privilege: only the S3 actions and keys the backend uses (app/backend/app/config_loader.py,
+        # routes/config.py, services/job_payload_store.py). Knowledge files are packaged with the Lambda and
+        # never read from S3.
+        - PolicyName: ConfigBucketAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              # ListBucket makes a GetObject on a missing key answer NoSuchKey instead of AccessDenied. The
+              # config loader relies on that: before the first administrator save there is no overrides file.
+              - Sid: ConfigListForNotFound
+                Effect: Allow
+                Action: 's3:ListBucket'
+                Resource: !GetAtt ConfigBucket.Arn
+              - Sid: ConfigRead
+                Effect: Allow
+                Action: 's3:GetObject'
+                Resource:
+                  - !Sub '${ConfigBucket.Arn}/base/*.json'
+                  - !Sub '${ConfigBucket.Arn}/config-overrides.json'
+              # The deployed files under base/ are written only by the deploy; the API writes the overrides.
+              - Sid: ConfigWrite
+                Effect: Allow
+                Action: 's3:PutObject'
+                Resource:
+                  - !Sub '${ConfigBucket.Arn}/config-overrides.json'
+        - PolicyName: ResultsBucketAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: ResultsListForNotFound
+                Effect: Allow
+                Action: 's3:ListBucket'
+                Resource: !GetAtt ResultsBucket.Arn
+              - Sid: JobPayloads
+                Effect: Allow
+                Action:
+                  - 's3:GetObject'
+                  - 's3:PutObject'
+                  - 's3:DeleteObject'
+                Resource:
+                  - !Sub '${ResultsBucket.Arn}/requests/*'
+                  - !Sub '${ResultsBucket.Arn}/results/*'
+        # The stack key, only when S3 or DynamoDB uses it on the function's behalf. The code never calls KMS.
+        - PolicyName: StackKeyViaServices
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - 'kms:Decrypt'
+                  - 'kms:GenerateDataKey'
+                Resource: !GetAtt EncryptionKey.Arn
+                Condition:
+                  StringLike:
+                    kms:ViaService:
+                      - !Sub 's3.${AWS::Region}.amazonaws.com'
+                      - 'dynamodb.*.amazonaws.com'
+        - PolicyName: AnalysisJobsTableAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - 'dynamodb:PutItem'
+                  - 'dynamodb:GetItem'
+                  - 'dynamodb:UpdateItem'
+                Resource: !GetAtt AnalysisJobsTable.Arn
+        - PolicyName: AnalysisWorkerSelfInvoke
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - 'lambda:InvokeFunction'
+                # The analysis worker is this same function, invoked asynchronously (job_service.py). The ARN is
+                # built here instead of !GetAtt to avoid a circular dependency between the role and the function.
+                Resource: !Sub 'arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${StackPrefix}-api-${Environment}'
+      Tags:
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Application
+          Value: !Ref StackPrefix
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  # ============================================================================
+  # Lambda Function
+  # ============================================================================
+  # Native libraries (Pango, HarfBuzz, fontconfig, GLib) and fonts for the audit PDF renderer (WeasyPrint),
+  # built for Amazon Linux 2023 x86_64 by scripts/build_layer.py from app/layers/weasyprint/buildspec.yml.
+  # Libraries are in /opt/lib, fonts in /opt/fonts.
+  WeasyPrintLayer:
+    Type: AWS::Lambda::LayerVersion
+    Properties:
+      LayerName: !Sub '${StackPrefix}-weasyprint-${Environment}'
+      Description: WeasyPrint native libraries and Liberation fonts for the audit PDF
+      CompatibleRuntimes: [python3.13]
+      CompatibleArchitectures: [x86_64]
+      Content:
+        S3Bucket: !Ref WeasyPrintLayerBucket
+        S3Key: !Ref WeasyPrintLayerKey
+        S3ObjectVersion: !Ref WeasyPrintLayerObjectVersion
+
+  ApiLambdaFunction:
+    Type: AWS::Lambda::Function
+    # No VPC: the function calls only AWS service APIs (Bedrock, S3, DynamoDB, and Lambda to start the analysis
+    # worker) over HTTPS with IAM-signed requests; the stack has no private resources. No DLQ: async jobs are
+    # not retried (ApiLambdaAsyncConfig). A job whose worker never reports is failed by the poll route, using
+    # the job's deadline and heartbeat in DynamoDB (app/backend/app/services/job_service.py, overdue_reason).
+    Metadata:
+      guard:
+        SuppressedRules:
+          - LAMBDA_INSIDE_VPC
+          - LAMBDA_DLQ_CHECK
+    Properties:
+      FunctionName: !Sub '${StackPrefix}-api-${Environment}'
+      Runtime: python3.13
+      Handler: app.main.handler
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Code: ../backend/package/
+      Timeout: !Ref AnalysisTimeoutSeconds
+      MemorySize: 1024
+      ReservedConcurrentExecutions: 10
+      Layers:
+        - !Ref WeasyPrintLayer
+      Environment:
+        Variables:
+          ENVIRONMENT: !Ref Environment
+          AUTH_ENABLED: !Ref EnableAuth
+          BEDROCK_MODEL_ID: !If
+            - GlobalInference
+            - global.anthropic.claude-sonnet-4-6
+            - !FindInMap [RegionConfiguration, !Ref 'AWS::Region', RegionalProfile]
+          BEDROCK_GUARDRAIL_ID: !GetAtt BedrockGuardrail.GuardrailId
+          BEDROCK_GUARDRAIL_VERSION: DRAFT
+          LOG_LEVEL: INFO
+          CORS_ORIGINS: !Sub 'https://${CloudFrontDistribution.DomainName}'
+          CONFIG_BUCKET: !Ref ConfigBucket
+          JOBS_TABLE: !Ref AnalysisJobsTable
+          JOB_TTL_SECONDS: '3600'
+          RESULTS_BUCKET: !Ref ResultsBucket
+          ANALYSIS_TIMEOUT_S: !Ref AnalysisTimeoutSeconds
+          APP_VERSION: !Ref AppVersion
+          LOG_RAW_MODEL_OUTPUT: !Ref LogRawModelOutput
+          FONTCONFIG_PATH: /opt/fonts
+      Tags:
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Application
+          Value: !Ref StackPrefix
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  # No automatic re-runs of a failed or timed-out async analysis job: the worker records the outcome (or the
+  # poll route fails the job past its deadline or with a stale heartbeat), and retrying is the user's decision.
+  ApiLambdaAsyncConfig:
+    Type: AWS::Lambda::EventInvokeConfig
+    Properties:
+      FunctionName: !Ref ApiLambdaFunction
+      Qualifier: $LATEST
+      MaximumRetryAttempts: 0
+
+  # ============================================================================
+  # DynamoDB table for async analysis jobs (submit + poll)
+  # ============================================================================
+  AnalysisJobsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub '${StackPrefix}-analysis-jobs-${Environment}'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: job_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: job_id
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+      SSESpecification:
+        SSEEnabled: true
+        SSEType: KMS
+        KMSMasterKeyId: !Ref EncryptionKey
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Application
+          Value: !Ref StackPrefix
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  # ============================================================================
+  # CloudWatch Log Groups
+  # ============================================================================
+  ApiLambdaLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${StackPrefix}-api-${Environment}'
+      RetentionInDays: 90
+      KmsKeyId: !GetAtt EncryptionKey.Arn
+      Tags:
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Application
+          Value: !Ref StackPrefix
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  ApiGatewayLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/apigateway/${StackPrefix}-${Environment}'
+      RetentionInDays: 90
+      KmsKeyId: !GetAtt EncryptionKey.Arn
+      Tags:
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Application
+          Value: !Ref StackPrefix
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Owner
+          Value: !Ref OwnerTag
+
+  # ============================================================================
+  # API Gateway HTTP API
+  # ============================================================================
+  ApiGateway:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub '${StackPrefix}-api-${Environment}'
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins:
+          - !Sub 'https://${CloudFrontDistribution.DomainName}'
+        AllowMethods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+          - OPTIONS
+        AllowHeaders:
+          - Authorization
+          - Content-Type
+          - If-Match
+        ExposeHeaders:
+          - ETag
+          - X-Config-Generation
+        MaxAge: 300
+      Tags:
+        Environment: !Ref Environment
+        Application: !Ref StackPrefix
+        Project: !Ref ProjectTag
+        Owner: !Ref OwnerTag
+
+  ApiIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref ApiGateway
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !Sub 'arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${ApiLambdaFunction.Arn}/invocations'
+      PayloadFormatVersion: '2.0'
+      TimeoutInMillis: 30000
+
+  ApiRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ApiGateway
+      RouteKey: '$default'
+      Target: !Sub 'integrations/${ApiIntegration}'
+      # With EnableAuth 'true' every request needs a valid Cognito JWT; otherwise the route has no authorizer.
+      AuthorizationType: !If [AuthOn, JWT, !Ref 'AWS::NoValue']
+      AuthorizerId: !If [AuthOn, !Ref ApiJwtAuthorizer, !Ref 'AWS::NoValue']
+
+  # Browser CORS preflight (OPTIONS) requests do not carry a JWT. This unauthenticated route sends them to the
+  # same Lambda integration, where FastAPI's CORS middleware (app/backend/app/main.py) answers them. Every
+  # other request goes through the $default route above.
+  ApiPreflightRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref ApiGateway
+      RouteKey: 'OPTIONS /{proxy+}'
+      Target: !Sub 'integrations/${ApiIntegration}'
+      AuthorizationType: NONE
+
+  ApiStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref ApiGateway
+      StageName: !Ref Environment
+      AutoDeploy: true
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 50
+        ThrottlingBurstLimit: 100
+      AccessLogSettings:
+        DestinationArn: !GetAtt ApiGatewayLogGroup.Arn
+        Format: '$context.requestId $context.error.message $context.error.messageString'
+      Tags:
+        Environment: !Ref Environment
+        Application: !Ref StackPrefix
+        Project: !Ref ProjectTag
+        Owner: !Ref OwnerTag
+
+  # ============================================================================
+  # Lambda Permission for API Gateway
+  # ============================================================================
+  ApiGatewayInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ApiLambdaFunction
+      Action: 'lambda:InvokeFunction'
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiGateway}/*'
+
+  # ============================================================================
+  # Authentication (Amazon Cognito): created when EnableAuth is 'true' (the default)
+  # ============================================================================
+  AuthUserPool:
+    Type: AWS::Cognito::UserPool
+    Condition: AuthOn
+    Properties:
+      UserPoolName: !Sub '${StackPrefix}-users-${Environment}'
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true      # invite-only: no self sign-up, an administrator creates users
+      # Essentials tier to keep cost down. Cognito threat protection (Plus tier) is not enabled.
+      UserPoolTier: ESSENTIALS
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 10
+          RequireUppercase: true
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+      UserPoolTags:
+        Environment: !Ref Environment
+        Application: !Ref StackPrefix
+        Project: !Ref ProjectTag
+        Owner: !Ref OwnerTag
+
+  AuthUserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Condition: AuthOn
+    Properties:
+      Domain: !If
+        - IsUsEast1
+        - !Sub '${StackPrefix}-${Environment}-${AWS::AccountId}'
+        - !Sub
+          - '${StackPrefix}-${Environment}-${RegionSuffix}-${AWS::AccountId}'
+          - RegionSuffix: !FindInMap [RegionConfiguration, !Ref 'AWS::Region', Suffix]
+      UserPoolId: !Ref AuthUserPool
+
+  AuthUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Condition: AuthOn
+    Properties:
+      ClientName: !Sub '${StackPrefix}-spa-${Environment}'
+      UserPoolId: !Ref AuthUserPool
+      GenerateSecret: false                 # public SPA client (Auth Code + PKCE)
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, email, profile]
+      # Callback and logout URLs are derived from the CloudFront domain.
+      CallbackURLs:
+        - !Sub 'https://${CloudFrontDistribution.DomainName}/'
+      LogoutURLs:
+        - !Sub 'https://${CloudFrontDistribution.DomainName}/'
+      SupportedIdentityProviders: [COGNITO]
+      PreventUserExistenceErrors: ENABLED
+      EnableTokenRevocation: true
+      ExplicitAuthFlows:
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+
+  AuthModelAdminsGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Condition: AuthOn
+    Properties:
+      GroupName: model-admins
+      Description: Users authorized by the backend to modify model configuration
+      Precedence: 10
+      UserPoolId: !Ref AuthUserPool
+
+  ApiJwtAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Condition: AuthOn
+    Properties:
+      ApiId: !Ref ApiGateway
+      AuthorizerType: JWT
+      Name: !Sub '${StackPrefix}-cognito-jwt-${Environment}'
+      IdentitySource:
+        - '$request.header.Authorization'
+      JwtConfiguration:
+        Audience:
+          - !Ref AuthUserPoolClient
+        Issuer: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${AuthUserPool}'
+
+# ============================================================================
+# Outputs
+# ============================================================================
+Outputs:
+  DeploymentRegion:
+    Description: AWS region containing the regional application resources
+    Value: !Ref 'AWS::Region'
+
+  InferenceGeography:
+    Description: Geography associated with the selected deployment region
+    Value: !FindInMap [RegionConfiguration, !Ref 'AWS::Region', Geography]
+
+  InferenceMode:
+    Description: Effective Bedrock inference mode
+    Value: !Ref InferenceMode
+
+  BedrockInferenceProfileId:
+    Description: Effective Bedrock inference profile ID
+    Value: !If
+      - GlobalInference
+      - global.anthropic.claude-sonnet-4-6
+      - !FindInMap [RegionConfiguration, !Ref 'AWS::Region', RegionalProfile]
+
+  CloudFrontURL:
+    Description: Application URL
+    Value: !Sub 'https://${CloudFrontDistribution.DomainName}'
+    Export:
+      Name: !Sub '${AWS::StackName}-CloudFrontURL'
+
+  ApiGatewayURL:
+    Description: API Gateway URL
+    Value: !Sub 'https://${ApiGateway}.execute-api.${AWS::Region}.amazonaws.com/${Environment}'
+    Export:
+      Name: !Sub '${AWS::StackName}-ApiGatewayURL'
+
+  FrontendBucketName:
+    Description: S3 Bucket for Frontend
+    Value: !Ref FrontendBucket
+    Export:
+      Name: !Sub '${AWS::StackName}-FrontendBucket'
+
+  ResultsBucketName:
+    Description: S3 bucket holding analysis job requests and results (temporary)
+    Value: !Ref ResultsBucket
+    Export:
+      Name: !Sub '${AWS::StackName}-ResultsBucket'
+
+  ConfigBucketName:
+    Description: S3 Bucket for Model Configuration
+    Value: !Ref ConfigBucket
+    Export:
+      Name: !Sub '${AWS::StackName}-ConfigBucket'
+
+  LogsBucketName:
+    Description: S3 Bucket for Access Logs
+    Value: !Ref LogsBucket
+    Export:
+      Name: !Sub '${AWS::StackName}-LogsBucket'
+
+  LambdaFunctionName:
+    Description: Lambda Function Name
+    Value: !Ref ApiLambdaFunction
+    Export:
+      Name: !Sub '${AWS::StackName}-LambdaFunctionName'
+
+  LambdaFunctionArn:
+    Description: Lambda Function ARN
+    Value: !GetAtt ApiLambdaFunction.Arn
+    Export:
+      Name: !Sub '${AWS::StackName}-LambdaFunctionArn'
+
+  CloudFrontDistributionId:
+    Description: CloudFront Distribution ID
+    Value: !Ref CloudFrontDistribution
+    Export:
+      Name: !Sub '${AWS::StackName}-CloudFrontDistributionId'
+
+  AuthenticationMode:
+    Description: Effective API authentication mode
+    Value: !If
+      - AuthOn
+      - Cognito JWT authentication required
+      - UNAUTHENTICATED PUBLIC ACCESS
+
+  CognitoClientId:
+    Condition: AuthOn
+    Description: Cognito app client ID (OIDC audience) — used by the frontend build (VITE_COGNITO_CLIENT_ID)
+    Value: !Ref AuthUserPoolClient
+
+  CognitoIssuer:
+    Condition: AuthOn
+    Description: OIDC issuer URL — used by the frontend build (VITE_COGNITO_ISSUER)
+    Value: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${AuthUserPool}'
+
+  CognitoUserPoolId:
+    Condition: AuthOn
+    Description: Cognito User Pool ID (for admin user management)
+    Value: !Ref AuthUserPool
+
+  CognitoHostedUIDomain:
+    Condition: AuthOn
+    Description: Cognito Hosted UI base URL
+    Value: !If
+      - IsUsEast1
+      - !Sub 'https://${StackPrefix}-${Environment}-${AWS::AccountId}.auth.${AWS::Region}.amazoncognito.com'
+      - !Sub
+        - 'https://${StackPrefix}-${Environment}-${RegionSuffix}-${AWS::AccountId}.auth.${AWS::Region}.amazoncognito.com'
+        - RegionSuffix: !FindInMap [RegionConfiguration, !Ref 'AWS::Region', Suffix]

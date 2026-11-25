@@ -1,0 +1,403 @@
+{
+  "workload_context": {
+    "name": "On-Prem Legacy Migration",
+    "description": "Legacy on-premises ERP and batch processing system running on Oracle and mainframe, evaluating cloud placement",
+    "current_provider": "on-premises",
+    "target_platforms": [
+      "aws",
+      "azure",
+      "gcp"
+    ],
+    "provider_labels": {
+      "aws": "AWS",
+      "azure": "Azure",
+      "gcp": "GCP",
+      "on-premises": "On-Premises"
+    },
+    "operating_model": "primary_secondary"
+  },
+  "question_responses": [
+    {
+      "question_id": "WCQ001",
+      "answer": true,
+      "workload_answer": "The compute layer runs on VMware vSphere VMs managed with Ansible playbooks written for bare-metal servers. Moving to cloud means converting the VM images from vSphere's VMDK format to cloud-compatible formats, remapping the local SAN storage paths, and rebuilding the Ansible automation to target cloud instances. It is plain virtual machines — nothing compiled for a specific chip and no special accelerators — so the work is image conversion and re-tooling the automation. The Ansible rebuild is the real effort given how much of the VMware networking is baked into it.",
+      "confidence": "high",
+      "severity_tier": "Small",
+      "supporting_finding_id": "WCQ001-S1",
+      "supporting_evidence": "1. ANSWER QUOTE & WHY IT MEETS THE CRITERION: The answer states \"It is plain virtual machines — nothing compiled for a specific chip and no special accelerators — so the work is image conversion and re-tooling the automation.\" It also explicitly describes the migration tasks as: converting VM images from vSphere's VMDK format to cloud-compatible formats, remapping local SAN storage paths, and rebuilding Ansible automation. These are all procedural/operational tasks — no native code recompilation, no proprietary silicon, no custom kernel modules.\n\n2. RESOLUTION CRITERION (Small): \"The answer describes dependencies limited to VM image portability, local disk device naming or persistence semantics, or container image rebuilds where all code is interpreted or already has multi-arch support.\" The answer explicitly states the work involves VMDK image conversion (VM image portability) and remapping local SAN storage paths (local disk/storage path differences) — both fall squarely in the Small tier.\n\n3. CHECKING AGAINST MEDIUM: Medium requires \"x86 intrinsics in native code, distributed GPU training tuned to a specific interconnect, serverless functions with high memory/long timeout requirements, direct metadata service HTTP calls, or custom kernel modules.\" The answer explicitly rules these out (\"nothing compiled for a specific chip and no special accelerators\"). The Ansible rebuild is automation retooling, not code recompilation or kernel modification.\n\n4. CHECKING AGAINST LARGE: Large requires proprietary accelerators, FPGAs, confidential computing enclaves, or ultra-high-memory certified bare-metal. The answer explicitly excludes these.\n\n5. FINDING: WCQ001-S1 (VM Image Format Conversion) — directly matches VMDK-to-cloud-format conversion described. WCQ001-S2 (Ephemeral Local Storage) — partially matches the SAN storage path remapping, though no persistence-correctness concern is flagged.\n\n6. PRODUCT RULE: No unestablished product detail would move the tier. The workload is confirmed as plain VMs with no architecture-specific or hardware-specific dependencies."
+    },
+    {
+      "question_id": "WCQ002",
+      "answer": true,
+      "workload_answer": "A lot of the core business rules live in the Oracle database itself, written as PL/SQL stored procedures and triggers. The application does not run that logic — it calls into those procedures over JDBC and lets the database do the work. To move off Oracle we would have to lift all those stored procedures and triggers out into application code, or rewrite them in whatever procedural language the new database uses.",
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ002-L1",
+      "supporting_evidence": "The answer states: \"A lot of the core business rules live in the Oracle database itself, written as PL/SQL stored procedures and triggers. The application does not run that logic — it calls into those procedures over JDBC and lets the database do the work.\" This directly names PL/SQL stored procedures and triggers — specific proprietary Oracle constructs — and explicitly states that business logic runs inside the database engine rather than in the application. The Large tier resolution criterion states: \"The answer names specific proprietary constructs — stored procedures in PL/SQL or T-SQL, single-table DynamoDB design, Cosmos DB consistency levels in application code, Spanner interleaved tables, proprietary query languages — or states that business logic runs inside the database engine.\" Both conditions are met: PL/SQL stored procedures and triggers are named, and business logic is confirmed to reside in the database engine. The answer further confirms migration impact: \"To move off Oracle we would have to lift all those stored procedures and triggers out into application code, or rewrite them in whatever procedural language the new database uses,\" consistent with the Large tier description that \"migration requires rewriting the data layer and potentially re-architecting where logic executes.\" Finding WCQ002-L1 (\"Stored procedures, triggers, and functions in proprietary or absent procedural models\") matches directly. No product detail is ambiguous or unchosen — Oracle PL/SQL is explicitly named and forced by the answer."
+    },
+    {
+      "question_id": "WCQ003",
+      "answer": true,
+      "workload_answer": "Storage is a local SAN over standard protocols — iSCSI and Fibre Channel for block, NFS for the file shares — and the Oracle databases connect over JDBC with standard SQL. It is all vendor-standard interfaces, no proprietary storage APIs or gateways in the mix. The real migration consideration is the sheer volume — 500TB to move — rather than any protocol or API lock-in; the storage itself travels fine, with just addressing and configuration to sort out on the destination side.",
+      "confidence": "high",
+      "severity_tier": "Small",
+      "supporting_evidence": "The answer states: \"Storage is a local SAN over standard protocols — iSCSI and Fibre Channel for block, NFS for the file shares — and the Oracle databases connect over JDBC with standard SQL. It is all vendor-standard interfaces, no proprietary storage APIs or gateways in the mix.\" This directly confirms use of industry-standard protocols (iSCSI, FC, NFS, JDBC/SQL) for all storage access, with an explicit statement that there are no proprietary storage APIs or gateways.\n\nThe Small tier resolution criterion requires: \"The answer confirms standard API/protocol usage and describes no dependencies on provider-specific management features, compliance-mandated immutability, storage-embedded compute, or complex access control policies.\" The answer confirms standard protocol usage (iSCSI, FC, NFS, JDBC) and explicitly denies any proprietary APIs or gateways. No lifecycle policies, WORM/immutability, storage-embedded compute, event pipelines, or complex access control policies are mentioned. The answer also explicitly characterises the migration challenge as volume (500TB) rather than protocol or API lock-in, reinforcing the Small tier.\n\nNo finding directly matches on-premises standard-protocol SAN/NAS storage, as findings focus on cloud provider differences. The workload is on-premises with standard block and file protocols, which is the paradigm case for Small severity — portable storage access with only addressing and configuration changes needed on the destination side. No organisational knowledge was required or used to reach this conclusion."
+    },
+    {
+      "question_id": "WCQ004",
+      "answer": true,
+      "workload_answer": "The ERP and batch components talk straight to the Oracle database over JDBC, using hard-coded connection strings and credentials kept in config files — there are no queues, service buses or API gateways anywhere. What ties it together is just the connection details: database hostnames, ports and Oracle's JDBC URL format (e.g. jdbc:oracle:thin:@hostname:1521:SID) sitting in environment variables and property files. None of the integration carries any business logic; it is purely wiring pointing at the on-prem Oracle endpoints.",
+      "confidence": "high",
+      "severity_tier": "Small",
+      "supporting_finding_id": "WCQ004-S1",
+      "supporting_evidence": "The answer states that integration consists solely of hard-coded JDBC connection strings (e.g. jdbc:oracle:thin:@hostname:1521:SID), database hostnames and ports stored in environment variables and property files, with no queues, service buses, or API gateways present. It explicitly states \"None of the integration carries any business logic; it is purely wiring pointing at the on-prem Oracle endpoints.\"\n\nThis directly meets the Small tier resolution criterion: \"The answer describes only endpoint URLs, resource identifiers, or SDK configuration as the coupling points — e.g. hard-coded regional API URLs in environment variables, provider-specific resource-identifier formats in config.\" The coupling is purely configuration-level (connection strings, hostnames, ports, JDBC URL format in config/env files) with no embedded business logic in integration infrastructure.\n\nThe Large tier requires proprietary orchestration/routing/trigger systems with business logic in their configuration — not present here. The Medium tier requires provider-managed messaging, SDK call chains, or provider-native discovery — also not present here.\n\nFinding WCQ004-S1 (\"Hard-coded service endpoints and provider-specific resource identifiers in configuration\") is directly analogous: \"Applications that embed provider-specific service endpoints, resource identifiers, or connection strings directly in code or configuration create a migration friction point that is limited to configuration-level remediation.\" The JDBC URL format and Oracle-specific SID-based connection string are provider/product-specific resource identifiers in configuration, matching this finding exactly.\n\nNo product rule issue: the tier does not turn on which specific product or service is used beyond confirming it is configuration-level coupling with no business logic in integration infrastructure, which is forced by the answer's words."
+    },
+    {
+      "question_id": "WCQ005",
+      "answer": true,
+      "workload_answer": "The networking is all standard stuff. The vSphere cluster runs on ordinary Ethernet/IP, VLANs and switching; the Oracle connection is JDBC over TCP/IP; the mainframe link is plain TCP/IP, with the sub-5ms latency met by sitting physically next to it on-prem; and the nightly batch feeds to the on-prem warehouse go over standard file-transfer and database protocols. There is no cloud footprint today, so moving to any provider means building VPC networking, private connectivity (Direct Connect or ExpressRoute) and DNS from scratch — but there is nothing proprietary in the current design that would tilt us toward one provider, and the rebuild uses open patterns like BGP, TLS and ordinary DNS.",
+      "confidence": "high",
+      "severity_tier": "Small",
+      "supporting_finding_id": "WCQ005-S3",
+      "supporting_evidence": "The answer states: \"the rebuild uses open patterns like BGP, TLS and ordinary DNS\" and \"there is nothing proprietary in the current design that would tilt us toward one provider.\" It also confirms all current networking is built on Ethernet/IP, VLANs, TCP/IP, JDBC over TCP/IP, and standard file-transfer/database protocols — no proprietary networking constructs.\n\nThe Small tier resolution criterion states: \"The answer describes networking built on open standards (BGP, TLS, Istio CRDs, standard DNS) where migration requires configuration translation, not architectural redesign.\" The answer explicitly names BGP, TLS, and ordinary DNS as the rebuild patterns, and confirms the existing design is entirely standard protocols. This directly matches the Small criterion.\n\nThe answer acknowledges that moving to cloud requires building VPC networking, private connectivity (Direct Connect or ExpressRoute), and DNS from scratch — this is consistent with configuration translation rather than architectural redesign, as no proprietary constructs need to be dismantled or replicated.\n\nRelevant findings: WCQ005-S3 (TLS security policy translation is straightforward), WCQ005-S2 (BYOIP manageable with standard processes). The answer does not describe any Medium- or Large-tier constructs (no private endpoints, transit hubs, proprietary firewalls, provider-specific DNS zones, anycast LBs, etc.).\n\nNo product detail ambiguity that would move the tier: the workload is on-premises with no cloud footprint today, and all described protocols (TCP/IP, Ethernet, VLANs, JDBC, BGP, TLS, DNS) are open standards."
+    },
+    {
+      "question_id": "WCQ006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ007",
+      "answer": true,
+      "workload_answer": "The current on-premises observability stack is built around standard tooling consistent with a legacy mainframe and Oracle environment: logs are emitted in syslog and standard Oracle alert-log formats, and infrastructure metrics are collected via SNMP and vendor-provided agents. There is no OpenTelemetry instrumentation in place, and no cloud provider observability tooling has been adopted. The team's monitoring consists of static-threshold alerting rules configured in on-premises tools (such as Nagios or equivalent), a modest library of saved queries and dashboards built against those local tools, and no ML-based anomaly detection or synthetic monitoring scripts. Because the workload has no existing cloud footprint, none of the observability configuration is tied to a cloud provider's proprietary query language or SDK. Migration to any cloud provider would require setting up collector distributions, configuring notification channels, and remapping log retention policies, but instrumentation code itself does not need to be rewritten and there is no substantial accumulated body of provider-specific operational intelligence to recreate.",
+      "confidence": "high",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "WCQ007-M3",
+      "supporting_evidence": "The answer states that logs are emitted in syslog and standard Oracle alert-log formats, infrastructure metrics collected via SNMP and vendor-provided agents, and that there is \"a modest library of saved queries and dashboards built against those local tools.\" It also explicitly notes \"no ML-based anomaly detection or synthetic monitoring scripts\" and \"instrumentation code itself does not need to be rewritten and there is no substantial accumulated body of provider-specific operational intelligence to recreate.\"\n\nThis places the workload squarely in the Medium tier. The Medium resolution criterion states: \"The answer indicates OpenTelemetry or open-standard instrumentation is in place, but identifies proprietary dependencies in dashboards, alerting rules, log routing, custom metrics pipelines, or provider-specific log enrichment that need reconfiguration — or describes a query/alerting/synthetic-monitoring estate that is real but not large, complex, or business-critical in scale.\"\n\nThe workload uses open/standard formats (syslog, SNMP) — not OpenTelemetry, but broadly standard — and has a modest (real but not large) library of saved queries and dashboards in on-premises tools (e.g. Nagios or equivalent) that will need to be recreated on any cloud target. Static-threshold alerting rules are present. This matches the Medium description of \"smaller-scale versions of Large-tier concerns: a modest saved-query library, static-threshold-only alerting.\"\n\nIt does not meet Large because there are no proprietary tracing SDKs, no substantial provider-specific query language investment, no ML-based anomaly detection, and no complex synthetic monitoring scripts.\n\nIt does not meet Small because the answer does not confirm OpenTelemetry instrumentation and the existing dashboards and saved queries in local tools will require adaptation/recreation on a cloud target — not merely collector config or retention remapping.\n\nRelevant findings: WCQ007-L3 (static-threshold alerting is a smaller-scale concern, consistent with Medium), WCQ007-M3 (dashboard definitions will need adaptation), WCQ007-S1/S2 (notification and retention remapping also needed, but these alone would be Small — the dashboards/saved queries push it to Medium).\n\nNo organisational knowledge was needed to reach this conclusion; the answer's own stated facts are determinative."
+    },
+    {
+      "question_id": "WCQ008",
+      "answer": true,
+      "workload_answer": "Provisioning is done with Ansible playbooks against bare-metal servers, and VMware vSphere handles the virtualisation and cluster networking — both portable tools, nothing tied to a cloud provider's own IaC or CI/CD. The catch is the playbooks are written around bare-metal and vSphere, so the resource definitions and inventory logic would all have to be reworked for cloud infrastructure. It is a systematic rewrite of those definitions and provisioning logic, not just swapping a step here and there.",
+      "confidence": "high",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "WCQ008-M1",
+      "supporting_evidence": "The answer states provisioning uses Ansible playbooks (a portable configuration-management/IaC tool) and VMware vSphere (a portable virtualisation platform), both widely recognised as non-provider-native, open-standard tools. The answer explicitly describes the resource definitions and inventory logic as written around bare-metal and vSphere, such that moving to cloud infrastructure requires \"a systematic rewrite of those definitions and provisioning logic, not just swapping a step here and there.\" This maps directly to the Medium resolution criterion: \"The answer names a portable IaC tool (Terraform, Pulumi, Crossplane) or portable GitOps/CI tool but describes provider-specific resource definitions, networking/IAM module patterns, provider-specific deployment strategies for non-Kubernetes targets, or provider-specific annotations/CRDs scattered across manifests.\" Ansible is an open-source portable tool analogous to Terraform/Pulumi in this context, and the resource definitions/inventory logic are tied to bare-metal/vSphere semantics that are incompatible with cloud IaC resource models — requiring systematic rewrite. No Large-tier indicator is present (no CloudFormation, ARM/Bicep, CDK, CodePipeline, etc.). No Small-tier indicator is present (the scope of change is not isolated to a few authentication/deployment steps). The finding WCQ008-M1 is directly analogous: \"Even when using portable IaC tools, the overwhelming majority of code consists of provider-specific resource definitions\" — here the definitions are bare-metal/vSphere-specific rather than a cloud provider's, but the same systematic rewrite burden applies when migrating to any cloud target. No organisational knowledge was required. The product (Ansible + vSphere) is established from the answer's own words, and their characteristics (portable but with platform-specific resource definitions) force the Medium tier."
+    },
+    {
+      "question_id": "WCQ009",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ010",
+      "answer": true,
+      "workload_answer": "Oracle's licensing makes cloud awkward — on the clouds we'd consider, the licence terms push us onto dedicated hosts to avoid the worst cost penalties, so there is real cost and procurement work before we can move, probably a legal and commercial review to land on the least-painful model. On top of that the team of 20 holds no cloud certifications, so they would need a proper training programme before they could stand up and run a cloud deployment. Neither of these stops the move; they just add cost and lead time to it.",
+      "confidence": "high",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "WCQ010-M1",
+      "supporting_evidence": "The answer states: \"Oracle's licensing makes cloud awkward — on the clouds we'd consider, the licence terms push us onto dedicated hosts to avoid the worst cost penalties, so there is real cost and procurement work before we can move, probably a legal and commercial review to land on the least-painful model.\" This directly states licence mobility with restrictions (dedicated hosts required), matching the Medium criterion condition (1). Additionally: \"the team of 20 holds no cloud certifications, so they would need a proper training programme before they could stand up and run a cloud deployment\" — this states a quantified skills gap on the target platforms requiring structured training, also matching Medium criterion condition (1). The answer explicitly states condition (2): \"Neither of these stops the move; they just add cost and lead time to it.\" — confirming the constraints add cost, time or process burden without outright blocking. Both conditions of the Medium tier's resolution criterion are unambiguously met. The Large tier is not met because there is no statement that licence terms prohibit deployment on target platforms (the terms push to dedicated hosts, not outright prohibition). The Small tier is not met because the training gap requires a \"proper training programme\" (not merely routine/standard training closing the gap trivially) and the licensing requires \"a legal and commercial review\" before moving — these are material overheads, not purely routine processes. Finding sources: WCQ010-M1 (dedicated host licence restrictions on competitor clouds) and WCQ010-M7 (workforce skills gaps requiring structured training) are both directly applicable."
+    },
+    {
+      "question_id": "DPQ_G001",
+      "answer": true,
+      "confidence": "high",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G001-M2",
+      "supporting_evidence": "The answer states \"500TB in local SAN storage, accessed hourly by batch processing.\" This explicitly names the provider (ON-PREMISES / local SAN) and describes a data volume of 500 TB, which falls squarely in the tens-to-hundreds-of-TB range. The Medium resolution criterion states: \"The answer names the provider AND describes data in the tens-to-hundreds-of-TB range, or replication across multiple regions, or lifecycle/tiering policies that would need rebuilding, or pipelines with hardcoded provider storage paths.\" 500 TB directly meets the tens-to-hundreds-of-TB criterion. Access frequency (hourly batch) is noted but is not what resolves the tier — the data volume alone is sufficient for Medium. The data volume is not petabyte-scale, so Large is not triggered. The volume is well above ~10 TB, so Small is ruled out. No product rule concerns: the workload is on-premises SAN storage, and no cloud-specific product detail is needed to force this tier. Finding DPQ_G001-M2 is the closest analogy (provider-specific storage configurations creating operational dependencies), though the primary driver here is raw data volume.",
+      "provider_answers": {
+        "on-premises": "500TB in local SAN storage, accessed hourly by batch processing"
+      },
+      "provider_tiers": [
+        {
+          "provider": "on-premises",
+          "severity_tier": "Medium",
+          "is_sufficient": true,
+          "rationale": "Medium: data in the tens-to-hundreds-of-TB range — quote: \"500TB in local SAN storage, accessed hourly by batch processing\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_G002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G004",
+      "answer": true,
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_G004-L1",
+      "supporting_evidence": "The answer states: \"tightly coupled to a shared on-prem Oracle database instance via direct JDBC connections, where the same database instance is used by multiple workloads including the nightly batch processing and the ERP system; separating these workloads would require re-architecting the data layer to split the shared schema.\"\n\nThis meets the Large tier resolution criterion: \"The answer names a coupling mechanism that is provider-internal by nature (shared DB instance, IAM/managed-identity trust chain, provider workflow service coordinating workloads) and identifies which provider hosts the coupled workload.\" The answer explicitly names a shared database instance (Oracle) used by multiple workloads, connected via direct JDBC, and explicitly states that separation \"would require re-architecting the data layer to split the shared schema.\" The provider context is ON-PREMISES (Current Provider), which is identified.\n\nThe Large tier description reads: \"Shared managed databases, provider-native identity for inter-workload auth, or workflow orchestration services coordinating multiple workloads. Separating workloads would require re-architecting the data layer, identity plane, or orchestration.\" The answer matches this precisely — a shared DB instance binding multiple workloads with data-layer re-architecture required.\n\nThis is analogous to finding DPQ_G004-L1: \"Shared Managed Database Instances Binding Multiple Workloads to One Provider: Shared managed databases are the common, operationally-required design binding consuming workloads to one provider; splitting requires data-layer re-architecture.\"\n\nNo product rule issue: the shared Oracle database instance is named and the coupling mechanism (shared schema, direct JDBC) is clear. The tier does not turn on which cloud service is used — the coupling is on-premises and the mechanism is unambiguous. The tier-resolving characteristics are all present and forced by the answer's words.",
+      "provider_answers": {
+        "on-premises": "tightly coupled to a shared on-prem Oracle database instance via direct JDBC connections, where the same database instance is used by multiple workloads including the nightly batch processing and the ERP system; separating these workloads would require re-architecting the data layer to split the shared schema. This coupling is driven primarily by engineering resilience and operational consolidation decisions made when the system was originally built on-premises."
+      },
+      "provider_tiers": [
+        {
+          "provider": "on-premises",
+          "severity_tier": "Large",
+          "is_sufficient": true,
+          "rationale": "Large: names a coupling mechanism that is provider-internal by nature (shared DB instance) and separating would require re-architecting the data layer — quote: \"tightly coupled to a shared on-prem Oracle database instance via direct JDBC connections, where the same database instance is used by multiple workloads including the nightly batch processing and the ERP system; separating these workloads would require re-architecting the data layer to split the shared schema.\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_G005",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G006",
+      "answer": true,
+      "confidence": "medium",
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_G006-S3",
+      "supporting_evidence": "The answer states \"nightly batch feeds consumed by on-prem data warehouse and reporting systems.\" This describes a scheduled (nightly) batch access pattern delivered to on-premises reporting tools — a portable, operationally-coupled pattern with no mention of provider-native services, proprietary APIs, or provider-specific integrations.\n\nSmall tier resolution criterion: \"The answer describes consumption volume/frequency and access method (e.g. 'nightly CSV export to partner SFTP'). Provider name is helpful but the access pattern alone resolves this tier.\"\n\nThe answer provides frequency (nightly), access method (batch feeds), and consumer type (on-prem data warehouse and reporting systems). The current provider is ON-PREMISES, which is consistent with the stated on-prem consumers. There is no indication of provider-native triggers, event buses, streaming checkpoints, proprietary ETL, or BI semantic models that would elevate this to Medium or Large.\n\nClosest matching finding: DPQ_G006-S3 (Scheduled report delivery configurations) — scheduled/batch delivery to reporting systems is portable operational metadata, consistent with Small severity.\n\nNo organisational knowledge was needed to resolve this tier; the answer's own words are sufficient.",
+      "provider_answers": {
+        "on-premises": "nightly batch feeds consumed by on-prem data warehouse and reporting systems"
+      },
+      "provider_tiers": [
+        {
+          "provider": "on-premises",
+          "severity_tier": "Small",
+          "is_sufficient": true,
+          "rationale": "Small: consumption volume/frequency and access method described — nightly batch (scheduled) feeds to on-prem reporting tools — quote: \"nightly batch feeds consumed by on-prem data warehouse and reporting systems\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_D001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D009",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D010",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D011",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D012",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C001",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "on-premises": "The Oracle Database Enterprise Edition processor licences are perpetual and counted on-premises with Oracle's 0.5 core factor. Oracle's terms penalise running them on the public clouds: on the clouds Oracle authorises, its policy counts two vCPUs as one processor licence with no core factor, so running the same databases there needs roughly twice the licences, about 48 extra processor licences for this estate, unless the databases move to an Oracle-operated service. On top of that, the databases run as Oracle Real Application Clusters, and Oracle does not support RAC on any of the public clouds' general-purpose compute, so moving the clusters there would leave them without Oracle vendor support or force a re-platform onto an Oracle-operated service. Staying on the current on-premises servers keeps the existing licences valid and supported with no new purchase, which ties the databases to on-premises."
+      },
+      "provider_tiers": [
+        {
+          "provider": "on-premises",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names the software product; AND (2) states that the vendor's terms block, penalise or de-support deployment on one or more providers (e.g. a database edition authorised only on a short list of providers; an enterprise application not certified on this provider; desktop-virtualisation rights available only on the vendor's own cloud). — quote: \"Oracle's terms penalise running them on the public clouds ... running the same databases there needs roughly twice the licences, about 48 extra processor licences for this estate, unless the databases move to an Oracle-operated service ... Oracle does not support RAC on any of the public clouds' general-purpose compute, so moving the clusters there would leave them without Oracle vendor support or force a re-platform onto an Oracle-operated service\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_C001-L1",
+      "supporting_evidence": "Entry: on-premises provider.\n\nanswer_quote: \"Oracle's terms penalise running them on the public clouds ... running the same databases there needs roughly twice the licences, about 48 extra processor licences for this estate, unless the databases move to an Oracle-operated service ... Oracle does not support RAC on any of the public clouds' general-purpose compute, so moving the clusters there would leave them without Oracle vendor support or force a re-platform onto an Oracle-operated service\"\n\ncriterion_met: Large — ALL of: (1) the answer names the software product; AND (2) states that the vendor's terms block, penalise or de-support deployment on one or more providers.\n\nCondition (1) — Names the software product: The response explicitly names \"Oracle Database Enterprise Edition\" and \"Oracle Real Application Clusters (RAC)\". No other reading is possible.\n\nCondition (2) — Vendor terms block, penalise or de-support deployment on target providers: The response states two distinct large-tier factors:\n  a) PENALISE: \"Oracle's terms penalise running them on the public clouds\" — the core factor advantage is lost, requiring ~twice the licences (~48 extra processor licences). This is a material penalty on all three target providers (AWS, Azure, GCP).\n  b) DE-SUPPORT/FORCE RE-PLATFORM: \"Oracle does not support RAC on any of the public clouds' general-purpose compute, so moving the clusters there would leave them without Oracle vendor support or force a re-platform onto an Oracle-operated service.\" This is an explicit vendor de-support statement covering all three target providers, and re-platforming to a different service (Oracle-operated) would be required — matching the Large tier indicator of \"require re-platforming to a different software product entirely.\"\n\nNo other tier is plausible: the response clearly exceeds Medium (which covers portable licences with commercial friction only) and Small (addressable via configuration/instance selection). The combination of a ~2x licence cost multiplication plus loss of RAC vendor support forces this squarely into Large.\n\nSeverity Test (general reference): Large tier applies when deploying on target providers would void vendor support, multiply licence costs, or require re-platforming to a different software product.\n\nFinding DPQ_C001-L1 (closest match): Database vendor licensing creates a tiered provider hierarchy through \"authorised environment\" designations — Oracle's core factor and authorised environment policy is the precise mechanism described."
+    },
+    {
+      "question_id": "DPQ_C002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O001",
+      "answer": true,
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O001-L2",
+      "supporting_evidence": "The answer states: \"The team is 20 people who have run this ERP and batch estate in production for years on Oracle, the mainframe and the VMware vSphere cluster. They handle it end to end — keeping it running, chasing down problems, tuning performance — all on the on-prem tooling ... The gnarly Oracle and mainframe issues come down to a handful of senior engineers, and nobody has been trained up behind them. Nobody holds a cloud certification and nobody has run anything in cloud production.\"\n\nThis meets the Large tier resolution criterion: \"The answer names a provider AND describes multi-year production operations experience, provider-specific incident response/troubleshooting skills, or expertise concentrated in a small number of individuals with no cross-training.\" All three elements are present: (1) named providers — Oracle, mainframe, VMware vSphere; (2) multi-year production operations (\"run this ERP and batch estate in production for years\"); (3) full-stack operational responsibility including incident response and performance tuning on provider-specific tooling; and (4) key-person concentration (\"The gnarly Oracle and mainframe issues come down to a handful of senior engineers, and nobody has been trained up behind them\") with zero cloud exposure. This aligns with finding DPQ_O001-L2 (key-person dependency for provider-specific operational knowledge) and DPQ_O001-L1 (concentrated incident response expertise in proprietary toolchains). No cross-provider or vendor-neutral experience is mentioned; there are no cloud certifications. The tier is unambiguously Large.",
+      "provider_answers": {
+        "on-premises": "The team is 20 people who have run this ERP and batch estate in production for years on Oracle, the mainframe and the VMware vSphere cluster. They handle it end to end — keeping it running, chasing down problems, tuning performance — all on the on-prem tooling (vSphere, Oracle's own database diagnostics, mainframe ops consoles). The gnarly Oracle and mainframe issues come down to a handful of senior engineers, and nobody has been trained up behind them. Nobody holds a cloud certification and nobody has run anything in cloud production."
+      },
+      "provider_tiers": [
+        {
+          "provider": "on-premises",
+          "severity_tier": "Large",
+          "is_sufficient": true,
+          "rationale": "Large: names a provider AND describes multi-year production operations experience, provider-specific incident response/troubleshooting skills, and expertise concentrated in a small number of individuals with no cross-training — quote: \"The team is 20 people who have run this ERP and batch estate in production for years on Oracle, the mainframe and the VMware vSphere cluster. They handle it end to end — keeping it running, chasing down problems, tuning performance — all on the on-prem tooling ... The gnarly Oracle and mainframe issues come down to a handful of senior engineers, and nobody has been trained up behind them. Nobody holds a cloud certification and nobody has run anything in cloud production.\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_O002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O003",
+      "answer": true,
+      "confidence": "high",
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_O003-S2",
+      "supporting_evidence": "The answer states \"extensive Ansible playbooks and custom deployment scripts for bare-metal servers.\" Ansible is a provider-independent configuration management and deployment orchestration tool — it is not tied to any single cloud provider's native services, schemas, or APIs. This matches the Small tier resolution criterion: \"The answer names a multi-provider tool or provider-independent orchestration pattern, indicating that only resource-level definitions (not the workflow, structure, or team skills) would need rewriting.\" Ansible playbooks and custom scripts targeting bare-metal servers are provider-independent in workflow and structure; while the specific resource definitions (e.g. inventory files, host configurations for bare-metal) would need to be re-expressed for a cloud provider, the orchestration tool, skill set, and overall workflow structure are portable. This aligns with finding DPQ_O003-S2: \"Deployment automation using provider-independent orchestration patterns (GitOps, container-based pipelines) reduces but does not eliminate switching friction\" — Ansible fits this category of provider-independent orchestration. The Large tier requires provider-native tooling (e.g. CloudFormation, ARM templates, provider-native CI/CD) at significant scale, which is not present. The Medium tier requires provider-native policy engines, service catalog templates, or provider-specific IaC linting/testing tooling, which is also not present. The Small tier is forced by the identification of Ansible as a multi-provider, provider-independent orchestration tool.",
+      "provider_answers": {
+        "on-premises": "extensive Ansible playbooks and custom deployment scripts for bare-metal servers"
+      },
+      "provider_tiers": [
+        {
+          "provider": "on-premises",
+          "severity_tier": "Small",
+          "is_sufficient": true,
+          "rationale": "Small: names a multi-provider tool or provider-independent orchestration pattern, indicating that only resource-level definitions would need rewriting — quote: \"extensive Ansible playbooks and custom deployment scripts for bare-metal servers\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_O004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O005",
+      "answer": true,
+      "confidence": "high",
+      "severity_tier": "Small",
+      "supporting_evidence": "The answer states \"a flat, simple setup, nothing like multi-account structure, hub-spoke transit networking or federated identity, and no dedicated links to any cloud. There is no cloud footprint at all, so this foundation lives entirely on-prem with nothing equivalent standing on a cloud provider.\" This directly satisfies the Small tier resolution criterion: \"The answer describes a simple setup (few accounts, no transit networking, no custom governance) or confirms that landing zones exist on more than one provider with comparable maturity.\" The workload's foundation is an on-premises VMware vSphere cluster with standard networking and no cloud presence whatsoever — explicitly described as flat and plain, lacking the account hierarchy, hub-spoke networking, federated identity, or dedicated connectivity indicators that would elevate it to Medium or Large. No cloud landing zone exists at all, meaning there is no single-provider cloud foundation gravity of Medium or Large magnitude. Finding DPQ_O005-S1 and S2 are most analogous (simple operational reconfiguration tasks), consistent with a Small foundation profile. No organisational knowledge was required to reach this conclusion; the answer's own words force the Small tier.",
+      "provider_answers": {
+        "on-premises": "It is a VMware vSphere cluster with the usual networking, firewall rules and monitoring — a flat, simple setup, nothing like multi-account structure, hub-spoke transit networking or federated identity, and no dedicated links to any cloud. There is no cloud footprint at all, so this foundation lives entirely on-prem with nothing equivalent standing on a cloud provider. It is functional but plain: standard vSphere networking, the bare-metal Ansible playbooks and local SAN, with the only network controls being the on-prem firewall rules."
+      },
+      "provider_tiers": [
+        {
+          "provider": "on-premises",
+          "severity_tier": "Small",
+          "is_sufficient": true,
+          "rationale": "Small: simple setup (few accounts, no transit networking, no custom governance) with no cloud foundation on any cloud provider — quote: \"a flat, simple setup, nothing like multi-account structure, hub-spoke transit networking or federated identity, and no dedicated links to any cloud. There is no cloud footprint at all, so this foundation lives entirely on-prem with nothing equivalent standing on a cloud provider.\""
+        }
+      ],
+      "supporting_finding_id": "DPQ_O005-S1"
+    }
+  ],
+  "question_completion": {
+    "WCQ001": "validated",
+    "WCQ002": "validated",
+    "WCQ003": "validated",
+    "WCQ004": "validated",
+    "WCQ005": "validated",
+    "WCQ006": "validated",
+    "WCQ007": "validated",
+    "WCQ008": "validated",
+    "WCQ009": "validated",
+    "WCQ010": "validated",
+    "DPQ_G001": "validated",
+    "DPQ_G002": "validated",
+    "DPQ_G003": "validated",
+    "DPQ_G004": "validated",
+    "DPQ_G005": "validated",
+    "DPQ_G006": "validated",
+    "DPQ_D001": "validated",
+    "DPQ_D002": "validated",
+    "DPQ_D003": "validated",
+    "DPQ_D004": "validated",
+    "DPQ_D005": "validated",
+    "DPQ_D006": "validated",
+    "DPQ_D007": "validated",
+    "DPQ_D008": "validated",
+    "DPQ_D009": "validated",
+    "DPQ_D010": "validated",
+    "DPQ_D011": "validated",
+    "DPQ_D012": "validated",
+    "DPQ_C001": "validated",
+    "DPQ_C002": "validated",
+    "DPQ_C003": "validated",
+    "DPQ_C004": "validated",
+    "DPQ_C005": "validated",
+    "DPQ_C006": "validated",
+    "DPQ_C007": "validated",
+    "DPQ_C008": "validated",
+    "DPQ_O001": "validated",
+    "DPQ_O002": "validated",
+    "DPQ_O003": "validated",
+    "DPQ_O004": "validated",
+    "DPQ_O005": "validated"
+  },
+  "driver_priorities": {
+    "DRV001": 5,
+    "DRV002": 2,
+    "DRV003": 3,
+    "DRV004": 3,
+    "DRV005": 2
+  }
+}

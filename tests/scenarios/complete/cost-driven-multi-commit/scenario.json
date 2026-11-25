@@ -1,0 +1,331 @@
+{
+  "workload_context": {
+    "name": "Cost-Optimized Multi-Provider Platform",
+    "description": "E-commerce platform distributed across providers to maximize spend commitment utilization and minimize costs through arbitrage.",
+    "current_provider": "aws",
+    "target_platforms": [
+      "aws",
+      "azure",
+      "gcp"
+    ],
+    "provider_labels": {
+      "aws": "AWS",
+      "azure": "Azure",
+      "gcp": "GCP"
+    },
+    "operating_model": "distributed"
+  },
+  "question_responses": [
+    {
+      "question_id": "WCQ001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ009",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ010",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G001",
+      "answer": true,
+      "confidence": "high",
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_G001-S1",
+      "supporting_evidence": "AWS: The answer states \"5TB in RDS\". The Small tier resolution criterion requires the answer to name the provider AND describe data volumes under roughly 10 TB. AWS is named and 5 TB is explicitly under 10 TB. This meets the Small criterion. No detail forces a higher tier (no mention of replication, tiering policies, analytics platforms, or petabyte-scale). Finding DPQ_G001-S1 confirms that datasets under ~10 TB face minor egress costs and are manageable.\n\nAZURE: The answer states \"3TB in Azure SQL\". Azure is named and 3 TB is well under 10 TB, meeting the Small criterion. No detail forces a higher tier.\n\nGCP: The answer states \"2TB in Cloud SQL\". GCP is named and 2 TB is well under 10 TB, meeting the Small criterion. No detail forces a higher tier.\n\nAll three providers are independently sufficient at Small. The highest tier across all providers is Small. PRODUCT RULE: the named services (RDS, Azure SQL, Cloud SQL) are relational database services; the data volumes are explicitly stated and all under 10 TB, so no unestablished product detail could move the tier. The tier is forced by the stated volumes alone.",
+      "provider_answers": {
+        "aws": "5TB in RDS",
+        "azure": "3TB in Azure SQL",
+        "gcp": "2TB in Cloud SQL"
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "severity_tier": "Small",
+          "is_sufficient": true,
+          "rationale": "Small: data volumes under roughly 10 TB — quote: \"5TB in RDS\""
+        },
+        {
+          "provider": "azure",
+          "severity_tier": "Small",
+          "is_sufficient": true,
+          "rationale": "Small: data volumes under roughly 10 TB — quote: \"3TB in Azure SQL\""
+        },
+        {
+          "provider": "gcp",
+          "severity_tier": "Small",
+          "is_sufficient": true,
+          "rationale": "Small: data volumes under roughly 10 TB — quote: \"2TB in Cloud SQL\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_G002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D009",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D010",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D011",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D012",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C007",
+      "answer": true,
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_C007-L1",
+      "supporting_evidence": "AWS entry: answer_quote = \"$800K/year savings plan with 18 months left, non-cancellable, no exchange or refund. It's locked in for the full remaining term with no early exit, and we deliberately place part of the workload here to draw it down and avoid shortfall penalties.\" — Provider identified via entry's provider field (AWS). Remaining obligation stated: $800K/year, 18 months remaining (12+ months). Commitment irrevocable: \"non-cancellable, no exchange or refund\", \"locked in for the full remaining term with no early exit\". An AWS Savings Plan is a spend-based commitment. Shortfall penalties implied by \"draw it down and avoid shortfall penalties.\" All three Large conditions met. Finding DPQ_C007-L1 applies: irrevocable spend-based commitment.\n\nAZURE entry: answer_quote = \"$500K/year EA with 14 months left, non-cancellable. It's locked in for the full remaining term with no early exit, and we deliberately place part of the workload here to draw it down and avoid shortfall penalties.\" — Provider identified via entry's provider field (AZURE). Remaining obligation: $500K/year, 14 months (12+). Commitment irrevocable: \"non-cancellable\", \"locked in for the full remaining term with no early exit\". Azure EA (Enterprise Agreement) is an enterprise minimum-spend commitment. Shortfall risk stated. All three Large conditions met. Finding DPQ_C007-L2 also relevant: enterprise minimum spend.\n\nGCP entry: answer_quote = \"$400K/year CUD with 16 months left, non-cancellable. It's locked in for the full remaining term with no early exit, and we deliberately place part of the workload here to draw it down and avoid shortfall penalties.\" — Provider identified via entry's provider field (GCP). Remaining obligation: $400K/year, 16 months (12+). Commitment irrevocable: \"non-cancellable\", \"locked in for the full remaining term with no early exit\". GCP CUD (Committed Use Discount) is a resource-based or spend-based commitment. Shortfall risk stated. All three Large conditions met.\n\nAll three providers independently satisfy the Large resolution criterion. No required_facts beyond those encoded in the resolution criterion. The Severity Test lists no additional \"AND states:\" facts for the Large tier. Answer is sufficient at Large.",
+      "provider_answers": {
+        "aws": "$800K/year savings plan with 18 months left, non-cancellable, no exchange or refund. It's locked in for the full remaining term with no early exit, and we deliberately place part of the workload here to draw it down and avoid shortfall penalties.",
+        "azure": "$500K/year EA with 14 months left, non-cancellable. It's locked in for the full remaining term with no early exit, and we deliberately place part of the workload here to draw it down and avoid shortfall penalties.",
+        "gcp": "$400K/year CUD with 16 months left, non-cancellable. It's locked in for the full remaining term with no early exit, and we deliberately place part of the workload here to draw it down and avoid shortfall penalties."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names the provider; AND (2) states the remaining obligation (its value and remaining term); AND (3) indicates the commitment is irrevocable (e.g. a spend-based savings commitment, non-convertible reserved capacity, an enterprise minimum spend with shortfall penalties). — quote: \"$800K/year savings plan with 18 months left, non-cancellable, no exchange or refund. It's locked in for the full remaining term with no early exit, and we deliberately place part of the workload here to draw it down and avoid shortfall penalties.\""
+        },
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names the provider; AND (2) states the remaining obligation (its value and remaining term); AND (3) indicates the commitment is irrevocable (e.g. a spend-based savings commitment, non-convertible reserved capacity, an enterprise minimum spend with shortfall penalties). — quote: \"$500K/year EA with 14 months left, non-cancellable. It's locked in for the full remaining term with no early exit, and we deliberately place part of the workload here to draw it down and avoid shortfall penalties.\""
+        },
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names the provider; AND (2) states the remaining obligation (its value and remaining term); AND (3) indicates the commitment is irrevocable (e.g. a spend-based savings commitment, non-convertible reserved capacity, an enterprise minimum spend with shortfall penalties). — quote: \"$400K/year CUD with 16 months left, non-cancellable. It's locked in for the full remaining term with no early exit, and we deliberately place part of the workload here to draw it down and avoid shortfall penalties.\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_C008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O005",
+      "answer": false,
+      "confidence": "high"
+    }
+  ],
+  "question_completion": {
+    "WCQ001": "validated",
+    "WCQ002": "validated",
+    "WCQ003": "validated",
+    "WCQ004": "validated",
+    "WCQ005": "validated",
+    "WCQ006": "validated",
+    "WCQ007": "validated",
+    "WCQ008": "validated",
+    "WCQ009": "validated",
+    "WCQ010": "validated",
+    "DPQ_G001": "validated",
+    "DPQ_G002": "validated",
+    "DPQ_G003": "validated",
+    "DPQ_G004": "validated",
+    "DPQ_G005": "validated",
+    "DPQ_G006": "validated",
+    "DPQ_D001": "validated",
+    "DPQ_D002": "validated",
+    "DPQ_D003": "validated",
+    "DPQ_D004": "validated",
+    "DPQ_D005": "validated",
+    "DPQ_D006": "validated",
+    "DPQ_D007": "validated",
+    "DPQ_D008": "validated",
+    "DPQ_D009": "validated",
+    "DPQ_D010": "validated",
+    "DPQ_D011": "validated",
+    "DPQ_D012": "validated",
+    "DPQ_C001": "validated",
+    "DPQ_C002": "validated",
+    "DPQ_C003": "validated",
+    "DPQ_C004": "validated",
+    "DPQ_C005": "validated",
+    "DPQ_C006": "validated",
+    "DPQ_C007": "validated",
+    "DPQ_C008": "validated",
+    "DPQ_O001": "validated",
+    "DPQ_O002": "validated",
+    "DPQ_O003": "validated",
+    "DPQ_O004": "validated",
+    "DPQ_O005": "validated"
+  },
+  "driver_priorities": {
+    "DRV001": 2,
+    "DRV002": 5,
+    "DRV003": 2,
+    "DRV004": 1,
+    "DRV005": 3
+  }
+}

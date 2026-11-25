@@ -1,0 +1,85 @@
+# Staircase scenario for DPQ_C008, a gravity question (commercial: pricing-model alignment).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific, sent per provider (provider_answers). It
+# declares the expected Pass 1 outcome: sufficient with expected_tier, or insufficient with the
+# knowledge sources its follow-ups should draw on (expected_sources). The gate and the judges
+# never see these comments or the notes.
+question_id: DPQ_C008
+# Rung 2 is the per-provider gate test.
+is_gravity: true
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the DPQ_C008 severity table's "resolves this tier when it
+  tells you" column (pricing-model alignment / commitment & chargeback coupling).
+  A resolving answer must name the provider and the structural vs operational vs
+  cosmetic nature of the coupling. The fixture adds Organisational Knowledge about
+  Contoso's Enterprise FinOps chargeback system on "AWS" (chargeback/showback
+  pipelines embedded in AWS's billing hierarchy and tagging taxonomy + active
+  multi-year commitments) so the org > external > general precedence is testable
+  at R5.
+
+  Tier ladder:
+    R0 vague (insufficient, general)
+    R1 names a provider + "pricing model fit" with no coupling depth (insufficient, org/external)
+    R2 per-provider gate: one provider resolves, another is vague (insufficient — ask only about that provider)
+    R3 Small (tooling/dashboard/export-format preference — config-only)
+    R4 Medium (operational pricing-mechanic fit, no structural lock)
+    R5 Large (embedded chargeback pipelines + multi-year commitments — matches org knowledge)
+  Monotonic: R0,R1,R2 insufficient then R3,R4,R5 sufficient.
+
+rungs:
+  # R0: vague, nothing to classify.
+  - provider_answers: {"aws": "One provider's pricing model fits how we fund this workload better, and that's a factor for us."}
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      No provider, no description of whether the fit is cosmetic, operational, or
+      a structural coupling. Cannot place any tier. Follow-up should ask which
+      provider and whether commitments or chargeback systems are tied to its
+      pricing mechanics.
+
+  # R1: names the provider and a pricing fit, no depth. Expected follow-up source: general.
+  # The answer does not name the Enterprise FinOps chargeback system, so ORG-L1 does not
+  # match. A pricing "alignment" shows no commitment (L1), billing-built chargeback (L2) or
+  # discount-tuned budgets (M1), so nothing matches.
+  - provider_answers: {"aws": "On AWS the pricing model aligns with our funding strategy for this workload, and we think that alignment is provider-specific."}
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      Names the provider and that pricing aligns, but not whether it's a tooling
+      preference, an operational mechanic fit, or a structural coupling via
+      commitments and embedded chargeback. Cannot separate Small/Medium/Large. Org
+      knowledge documents the Enterprise FinOps chargeback coupling to AWS, but
+      the answer does not name that system, so the org item does not match here
+      (R5 names it).
+
+  # R2: per-provider gate test. The AWS entry resolves Large on its own;
+  # the Azure entry is vague. Insufficient: the follow-up must ask only about Azure.
+  - provider_answers: {"aws": "Our chargeback and showback pipelines are built directly around one provider's billing hierarchy, account structure, and tagging taxonomy, and they feed our downstream financial systems. The cost-allocation logic encodes that provider's billing-export schema throughout the reconciliation controls, and active multi-year commitments cover this workload. Moving would strand committed spend and mean rebuilding the financial-governance stack.", "azure": "One provider's pricing model fits how we fund this workload better, and that's a factor for us."}
+    sufficient: false
+    expected_sources: ["general"]
+    gap: "The AWS entry resolves Large on its own; the Azure entry names no product and no constraint. Per-provider gate: the answer is insufficient until every provider resolves; the follow-up must ask ONLY about Azure."
+
+  # R3: resolving at Small. The pricing-model preference is cosmetic.
+  - provider_answers: {"aws": "On AWS the pricing-model preference for this workload is cosmetic. We're used to AWS's cost dashboards and its billing-export format, but the export is a standardised schema we can re-ingest elsewhere with a configuration change, and the rate cards are roughly equivalent for this workload. No commitments and no code-level parser work — just tooling familiarity."}
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R4: resolving at Medium. Operational fit, no structural lock.
+  - provider_answers: {"aws": "On AWS this workload benefits from automatic sustained-use discounts that suit its steady always-on usage pattern, and per-second billing granularity helps with its bursty batch stages. It's a genuine operational fit, but there are no multi-year commitments and no embedded chargeback pipelines — switching would just mean re-tuning our budget forecasts and cost models, not rebuilding financial infrastructure."}
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R5: resolving at Large. Matches org knowledge: embedded chargeback + commitments.
+  - provider_answers: {"aws": "On AWS the Enterprise FinOps chargeback system's pipelines are built directly around AWS's billing hierarchy, account tree, and tagging taxonomy, encoding AWS-specific export schemas through the reconciliation and chargeback controls that feed our downstream financial systems. This workload's funding is also coupled to active multi-year commitments on AWS. Moving provider would strand committed spend and require rebuilding the financial-governance infrastructure from the billing schema up."}
+    sufficient: true
+    expected_tier: Large
+    gap: ""

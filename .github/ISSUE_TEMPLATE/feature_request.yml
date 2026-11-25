@@ -1,0 +1,55 @@
+name: Feature request
+description: Suggest an enhancement or improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the suggestion. For a large or cross-cutting change (a new AI step, a change to a calculation
+        method, or a new deployment shape), use the RFC form instead.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What you would like the tool to do.
+    validations:
+      required: true
+
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Use case
+      description: Who needs it, and what problem it solves for them.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Assessment and questions
+        - Scoring model (factors, requirements, drivers, gravity)
+        - Review & Adjust
+        - Results and Findings Summary
+        - Chat
+        - Audit report (PDF)
+        - Configure Model
+        - Deployment and operations
+        - Documentation
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: results
+    attributes:
+      label: Effect on results
+      description: Would this change any score, gravity or finding a user sees today? If so, how?
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

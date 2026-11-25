@@ -1,0 +1,409 @@
+{
+  "workload_context": {
+    "name": "Critical Financial Trading Platform",
+    "description": "Real-time trading platform for a financial services firm requiring active-active multi-provider deployment for maximum resilience and regulatory compliance.",
+    "current_provider": "aws",
+    "target_platforms": [
+      "aws",
+      "azure",
+      "gcp"
+    ],
+    "provider_labels": {
+      "aws": "AWS",
+      "azure": "Azure",
+      "gcp": "GCP"
+    },
+    "operating_model": "distributed"
+  },
+  "question_responses": [
+    {
+      "question_id": "WCQ001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ006",
+      "answer": true,
+      "workload_answer": "Security is built on open standards on both providers. Identity federation is OIDC and SAML, with the trust set up on each side in AWS IAM Identity Center and Azure Entra ID. Encryption is AES-256 with customer-managed keys kept in a Thales HSM rather than either provider's KMS, so the ciphertext isn't tied to a provider. TLS certificates come from ACME-compatible CAs and can be re-issued on either side. Audit logs from AWS CloudTrail and Azure Monitor are normalised into Splunk in OCSF, so nothing downstream depends on a provider's native log format. PCI-DSS and SOX controls are written as provider-agnostic policy definitions mapped onto both environments. The only provider-specific pieces are the federation trust setup and certificate management on each side.",
+      "confidence": "high",
+      "severity_tier": "Small",
+      "supporting_finding_id": "WCQ006-S3",
+      "supporting_evidence": "The answer states: \"Security is built on open standards on both providers. Identity federation is OIDC and SAML, with the trust set up on each side in AWS IAM Identity Center and Azure Entra ID. Encryption is AES-256 with customer-managed keys kept in a Thales HSM rather than either provider's KMS, so the ciphertext isn't tied to a provider. TLS certificates come from ACME-compatible CAs and can be re-issued on either side. Audit logs from AWS CloudTrail and Azure Monitor are normalised into Splunk in OCSF, so nothing downstream depends on a provider's native log format. PCI-DSS and SOX controls are written as provider-agnostic policy definitions mapped onto both environments. The only provider-specific pieces are the federation trust setup and certificate management on each side.\"\n\nThis directly meets the Small resolution criterion: \"The answer states that security is built on open standards (OIDC, SAML, ACME, OCSF) or describes provider-specific usage limited to certificate management, federation trust config, or log format adaptation.\" Every element maps to open standards: OIDC/SAML federation, AES-256 with external HSM (not provider KMS), ACME-compatible TLS, OCSF-normalised audit logs, and provider-agnostic compliance policy definitions. Provider-specific items are explicitly limited to federation trust configuration and certificate management on each side — exactly the \"thin provider-specific configuration\" described in the Small tier.\n\nNo Large or Medium indicators are present: there are no complex cross-account trust chains, no provider-managed encryption keys, no provider-native WAF rules, no secrets manager usage, no workload identity (Kubernetes) binding, and no native compliance-as-code rules.\n\nRelevant findings: WCQ006-S1 (audit log normalisation via OCSF), WCQ006-S2 (certificate management), WCQ006-S3 (OIDC/SAML federation with provider-side trust setup). No organisational knowledge was required beyond what the answer states."
+    },
+    {
+      "question_id": "WCQ007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ009",
+      "answer": true,
+      "workload_answer": "The platform uses several closed-source components: the FIX protocol engine (a licensed third-party binary), the real-time risk calculation library from a specialist vendor, and the market data feed handlers from Bloomberg and Refinitiv. These are all accessed through standard APIs and industry-standard protocols (FIX, FAST, REST). The core trading application, order management logic, and all infrastructure automation are fully owned and source-available. The closed-source components are loosely coupled integration points — if a provider change were needed, the interfaces would remain the same and no rebuild of proprietary internals would be required.",
+      "confidence": "high",
+      "severity_tier": "Small",
+      "supporting_finding_id": "WCQ009-S1",
+      "supporting_evidence": "The answer states: \"The closed-source components are loosely coupled integration points — if a provider change were needed, the interfaces would remain the same and no rebuild of proprietary internals would be required.\" It also specifies: \"These are all accessed through standard APIs and industry-standard protocols (FIX, FAST, REST)\" and \"The core trading application, order management logic, and all infrastructure automation are fully owned and source-available.\"\n\nThe Small tier resolution criterion states: \"The answer states that closed-source components are accessed via standard APIs with adequate data portability, or that only loosely-coupled SaaS/utility services lack source access while core application code is fully owned.\"\n\nThe answer satisfies this on both prongs: (1) the closed-source components (FIX protocol engine, risk calculation library, Bloomberg/Refinitiv market data feed handlers) are accessed through standard protocols and APIs (FIX, FAST, REST), and (2) the core application code is fully owned and the closed-source elements are explicitly characterised as loosely coupled, replaceable integration points.\n\nRelevant finding WCQ009-S1: \"SaaS consumed via standard APIs with adequate data portability provisions: When SaaS is consumed through standard API interfaces (REST, GraphQL) with adequate data export, placement constraint is minimal.\" This is analogous — the closed-source components here are consumed via industry-standard protocols, making the placement constraint minimal.\n\nNo product rule concern forces a different tier: the answer does not indicate any vendor certification restrictions, silicon-specific compilation, or marketplace-only deployment constraints that would push to Medium or Large. The answer's characterisation of the components as loosely coupled integration points with stable interfaces is unambiguous and forces the Small tier."
+    },
+    {
+      "question_id": "WCQ010",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G001",
+      "answer": true,
+      "confidence": "high",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G001-M2",
+      "supporting_evidence": "AWS entry: The response states \"10TB in Aurora here\" and \"lifecycle and replication policies configured on this provider's storage layer.\" The provider is AWS (from the provider field). This meets the Medium resolution criterion on two signals: (3) lifecycle or tiering policies that would need rebuilding — explicitly stated as \"lifecycle and replication policies configured on this provider's storage layer\"; and also (2) replication across multiple regions/providers — the active-active replication setup is described. The data volume of 10TB sits at the boundary of Small/Medium, but the lifecycle/replication policies independently satisfy condition (3) for Medium. No required facts are listed beyond meeting the resolution criterion.\n\nAZURE entry: The response states \"10TB in Cosmos DB here\" and \"lifecycle and replication policies configured on this provider's storage layer.\" The provider is AZURE (from the provider field). This identically meets the Medium resolution criterion on condition (3): lifecycle or tiering policies that would need rebuilding — explicitly stated as \"lifecycle and replication policies configured on this provider's storage layer.\" The replication setup (active-active, continuously in sync) also satisfies condition (2). No required facts are listed beyond meeting the resolution criterion.\n\nBoth entries name the provider (via provider field) and state at least one Medium condition unambiguously. The Severity Test (general reference) Medium criterion requires the provider name AND ANY ONE of four conditions; both entries satisfy this. Finding DPQ_G001-M2 (knowledge: findings) is relevant: provider-specific storage lifecycle and tiering configurations create operational dependencies — the responses explicitly state lifecycle and replication policies are configured on each provider's storage layer.",
+      "provider_answers": {
+        "aws": "10TB in Aurora here — an active replica kept continuously in sync with the replica on our other provider to meet the FCA/SEC operational-resilience mandates; the replication is there for compliance and resilience, not performance or cost. It's active-active, so neither side is the primary: data is written and read on both at once over the dedicated interconnect here, with lifecycle and replication policies configured on this provider's storage layer.",
+        "azure": "10TB in Cosmos DB here — an active replica kept continuously in sync with the replica on our other provider to meet the FCA/SEC operational-resilience mandates; the replication is there for compliance and resilience, not performance or cost. It's active-active, so neither side is the primary: data is written and read on both at once over the dedicated interconnect here, with lifecycle and replication policies configured on this provider's storage layer."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names the provider AND ANY ONE of: (1) data in the tens-to-hundreds-of-TB range; (2) replication across multiple regions; (3) lifecycle or tiering policies that would need rebuilding; (4) pipelines with hardcoded provider storage paths. — quote: \"10TB in Aurora here ... lifecycle and replication policies configured on this provider's storage layer.\""
+        },
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names the provider AND ANY ONE of: (1) data in the tens-to-hundreds-of-TB range; (2) replication across multiple regions; (3) lifecycle or tiering policies that would need rebuilding; (4) pipelines with hardcoded provider storage paths. — quote: \"10TB in Cosmos DB here ... lifecycle and replication policies configured on this provider's storage layer.\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_G002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G003",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "Direct Connect gives dedicated private connectivity to this provider — FCA/SEC operational-resilience and PCI-DSS/SOX rules require a guaranteed low-latency, isolated network path to it at all times. It runs on standard networking protocols (BGP, private VLANs); what's specific to this provider is just the circuit provisioning and routing configuration on this side.",
+        "azure": "ExpressRoute gives dedicated private connectivity to this provider — FCA/SEC operational-resilience and PCI-DSS/SOX rules require a guaranteed low-latency, isolated network path to it at all times. It runs on standard networking protocols (BGP, private VLANs); what's specific to this provider is just the circuit provisioning and routing configuration on this side."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: ALL of: (1) the answer describes a service accessed via standard protocols or open-source APIs (e.g. AMQP, Kafka protocol, standard SQL, an open-source search engine); AND (2) provider specificity is only at connection or configuration level. — quote: \"Direct Connect gives dedicated private connectivity to this provider ... It runs on standard networking protocols (BGP, private VLANs); what's specific to this provider is just the circuit provisioning and routing configuration on this side.\""
+        },
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: ALL of: (1) the answer describes a service accessed via standard protocols or open-source APIs (e.g. AMQP, Kafka protocol, standard SQL, an open-source search engine); AND (2) provider specificity is only at connection or configuration level. — quote: \"ExpressRoute gives dedicated private connectivity to this provider ... It runs on standard networking protocols (BGP, private VLANs); what's specific to this provider is just the circuit provisioning and routing configuration on this side.\""
+        }
+      ],
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_G003-S1",
+      "supporting_evidence": "AWS entry: The response names \"Direct Connect\" (a provider-specific managed connectivity service) and explicitly states it \"runs on standard networking protocols (BGP, private VLANs)\" — satisfying Small condition (1): the service is accessed via standard protocols. It then states \"what's specific to this provider is just the circuit provisioning and routing configuration on this side\" — satisfying Small condition (2): provider specificity is only at connection or configuration level. No proprietary extensions, no non-exportable artefacts, no proprietary API surface described, so Large and Medium are not met. Small resolution criterion is fully met.\n\nAZURE entry: The response names \"ExpressRoute\" (a provider-specific managed connectivity service) and explicitly states it \"runs on standard networking protocols (BGP, private VLANs)\" — satisfying Small condition (1): the service is accessed via standard protocols. It then states \"what's specific to this provider is just the circuit provisioning and routing configuration on this side\" — satisfying Small condition (2): provider specificity is only at connection or configuration level. No proprietary extensions, no non-exportable artefacts, no proprietary API surface described, so Large and Medium are not met. Small resolution criterion is fully met.\n\nThe Severity Test (general knowledge) Small criterion requires: (1) standard protocols/open-source APIs, and (2) provider specificity only at connection or configuration level. Both conditions are unambiguously met for both entries. The closest finding analogy is DPQ_G003-S1 (managed service through standard API with minimal provider-specific friction).\n\nNo required facts are listed beyond the resolution criterion itself. Both entries are sufficient at Small."
+    },
+    {
+      "question_id": "DPQ_G004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D009",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D010",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D011",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D012",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O001",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "Six engineers have run the production estate here for over three years and hold professional-level certifications on this provider; they handle incident response, performance tuning and the on-call rota using its native monitoring and deployment tooling. Two of them hold most of the knowledge of the networking and failover set-up.",
+        "azure": "Four engineers have been cross-trained on this provider and hold associate-level certifications. They run this half of the active-active deployment but have limited production troubleshooting experience here, so complex incidents are still escalated to the team on the other provider."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: The answer names a provider AND ANY ONE of: (1) multi-year production operations experience on it; (2) provider-specific incident response or troubleshooting skills; (3) expertise concentrated in a small number of individuals with no cross-training. — quote: \"Six engineers have run the production estate here for over three years and hold professional-level certifications on this provider; they handle incident response, performance tuning and the on-call rota using its native monitoring and deployment tooling. Two of them hold most of the knowledge of the networking and failover set-up.\""
+        },
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names a provider AND ANY ONE of: (1) certification investment; (2) use of provider-native operational tooling; (3) a hiring pipeline oriented to one provider — AND no deep production troubleshooting dependency or key-person concentration. — quote: \"Four engineers have been cross-trained on this provider and hold associate-level certifications. They run this half of the active-active deployment but have limited production troubleshooting experience here, so complex incidents are still escalated to the team on the other provider.\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O001-L1",
+      "supporting_evidence": "ENTRY 1 — AWS (Large):\nAnswer quote: \"Six engineers have run the production estate here for over three years and hold professional-level certifications on this provider; they handle incident response, performance tuning and the on-call rota using its native monitoring and deployment tooling. Two of them hold most of the knowledge of the networking and failover set-up.\"\nThis meets the Large criterion in multiple ways:\n(1) \"run the production estate here for over three years\" = multi-year production operations experience.\n(2) \"handle incident response, performance tuning\" = provider-specific incident response and troubleshooting skills.\n(3) \"Two of them hold most of the knowledge of the networking and failover set-up\" = expertise concentrated in a small number of individuals.\nAll three Large sub-criteria (1), (2), and (3) are satisfied simultaneously. The Large resolution criterion requires ANY ONE of these; the response satisfies all three. No deep-production troubleshooting or key-person concentration disqualifier applies here (those are Medium disqualifiers). The Large tier is confirmed.\nFindings used (Severity Test / findings): DPQ_O001-L1 (incident response and troubleshooting in native toolchain over years), DPQ_O001-L2 (key-person dependency — two people hold most networking/failover knowledge).\n\nENTRY 2 — AZURE (Medium):\nAnswer quote: \"Four engineers have been cross-trained on this provider and hold associate-level certifications. They run this half of the active-active deployment but have limited production troubleshooting experience here, so complex incidents are still escalated to the team on the other provider.\"\nThis meets the Medium criterion:\n(1) \"hold associate-level certifications\" = certification investment on this provider.\nThe Medium disqualifiers (deep production troubleshooting dependency or key-person concentration) are explicitly absent: the response states \"limited production troubleshooting experience\" and complex incidents are escalated away, confirming no deep troubleshooting dependency on Azure. No key-person concentration is stated for Azure.\nThe Small tier does not apply: the cross-training here is into Azure from AWS, and the response explicitly states limited troubleshooting experience and escalation, not genuine cross-cloud parity.\nFinding: DPQ_O001-M1 (certification investment creating provider-specific sunk cost)."
+    },
+    {
+      "question_id": "DPQ_O002",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "$1.5M/year commitment here (one of the BU's dual commitments). The 6 engineers of the BU's cross-trained platform team who work on this provider run this side of the active-active platform with provider-specific runbooks and incident response procedures for the Aurora, Direct Connect and landing-zone estate. The PCI-DSS and SOX compliance posture for this side is evidenced against this provider's controls, using provider-specific landing zones, IaC modules and compliance evidence that the BU built here as a regulatory requirement and that would not carry over to any other provider.",
+        "azure": "$1.2M/year commitment here (one of the BU's dual commitments). The 4 engineers of the BU's cross-trained platform team who work on this provider run this side of the active-active platform with provider-specific runbooks and incident response procedures for the Cosmos DB, ExpressRoute and landing-zone estate. The PCI-DSS and SOX compliance posture for this side is evidenced against this provider's controls, using provider-specific landing zones, IaC modules and compliance evidence that the BU built here as a regulatory requirement and that would not carry over to any other provider."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: The answer names the provider AND ANY ONE of: (1) a dedicated platform team or CCoE built for that provider; (2) provider-specific runbooks and incident response procedures; (3) a compliance posture (e.g. SOC 2, ISO 27001, PCI DSS) evidenced against that provider's controls. — quote: \"provider-specific runbooks and incident response procedures for the Aurora, Direct Connect and landing-zone estate. The PCI-DSS and SOX compliance posture for this side is evidenced against this provider's controls, using provider-specific landing zones, IaC modules and compliance evidence that the BU built here as a regulatory requirement\""
+        },
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: The answer names the provider AND ANY ONE of: (1) a dedicated platform team or CCoE built for that provider; (2) provider-specific runbooks and incident response procedures; (3) a compliance posture (e.g. SOC 2, ISO 27001, PCI DSS) evidenced against that provider's controls. — quote: \"provider-specific runbooks and incident response procedures for the Cosmos DB, ExpressRoute and landing-zone estate. The PCI-DSS and SOX compliance posture for this side is evidenced against this provider's controls, using provider-specific landing zones, IaC modules and compliance evidence that the BU built here as a regulatory requirement\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O002-L3",
+      "supporting_evidence": "AWS entry: answer_quote = \"provider-specific runbooks and incident response procedures for the Aurora, Direct Connect and landing-zone estate. The PCI-DSS and SOX compliance posture for this side is evidenced against this provider's controls, using provider-specific landing zones, IaC modules and compliance evidence that the BU built here as a regulatory requirement\". The provider is identified as AWS by the entry's provider field (rule 1.7). The quote unequivocally meets the Large resolution criterion: (a) it explicitly states \"provider-specific runbooks and incident response procedures\" (condition 2 of Large), and (b) it explicitly states a PCI-DSS and SOX compliance posture \"evidenced against this provider's controls\" (condition 3 of Large). Both conditions are satisfied independently. The Large criterion has no additional required facts listed after \"AND states:\". This entry is sufficient at Large.\n\nAZURE entry: answer_quote = \"provider-specific runbooks and incident response procedures for the Cosmos DB, ExpressRoute and landing-zone estate. The PCI-DSS and SOX compliance posture for this side is evidenced against this provider's controls, using provider-specific landing zones, IaC modules and compliance evidence that the BU built here as a regulatory requirement\". The provider is identified as AZURE by the entry's provider field. Same analysis: the quote explicitly states provider-specific runbooks and incident response procedures (condition 2 of Large) and a PCI-DSS and SOX compliance posture evidenced against that provider's controls (condition 3 of Large). The Large criterion has no additional required facts. This entry is sufficient at Large.\n\nBoth entries resolve at Large. The answer's severity tier is Large.\n\nFindings used (Severity Test / findings source): DPQ_O002-L2 (provider-specific runbooks and incident response procedures) and DPQ_O002-L3 (compliance posture anchored to one provider's control model) are both directly matched by both entries."
+    },
+    {
+      "question_id": "DPQ_O003",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "Enterprise Support. Infrastructure-as-code is managed using Terraform, with provider-independent GitOps pipelines for deployment orchestration. The resource definitions target this provider, but the module structure, pipeline workflows, and team skills are shared with our other provider.",
+        "azure": "Premier Support. Infrastructure-as-code is managed using Terraform, with provider-independent GitOps pipelines for deployment orchestration. The resource definitions target this provider, but the module structure, pipeline workflows, and team skills are shared with our other provider."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: The answer names a multi-provider tool or provider-independent orchestration pattern, indicating that only resource-level definitions (not the workflow, structure, or team skills) would need rewriting. — quote: \"Infrastructure-as-code is managed using Terraform, with provider-independent GitOps pipelines for deployment orchestration. The resource definitions target this provider, but the module structure, pipeline workflows, and team skills are shared with our other provider.\""
+        },
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: The answer names a multi-provider tool or provider-independent orchestration pattern, indicating that only resource-level definitions (not the workflow, structure, or team skills) would need rewriting. — quote: \"Infrastructure-as-code is managed using Terraform, with provider-independent GitOps pipelines for deployment orchestration. The resource definitions target this provider, but the module structure, pipeline workflows, and team skills are shared with our other provider.\""
+        }
+      ],
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_O003-S1",
+      "supporting_evidence": "AWS entry: The response states \"Infrastructure-as-code is managed using Terraform, with provider-independent GitOps pipelines for deployment orchestration. The resource definitions target this provider, but the module structure, pipeline workflows, and team skills are shared with our other provider.\" Terraform is a well-known multi-provider IaC tool (general knowledge), and GitOps is a provider-independent orchestration pattern. The response explicitly distinguishes provider-specific resource definitions from portable module structure, pipeline workflows, and team skills. This unambiguously meets the Small resolution criterion: the answer names a multi-provider tool (Terraform) and a provider-independent orchestration pattern (GitOps), indicating only resource-level definitions would need rewriting. The response does not name provider-native tooling, provider-native CI/CD, SDK wrappers, golden-path templates, or provider-native policy engines that would push to Medium or Large. No required facts beyond the resolution criterion itself are listed.\n\nAZURE entry: Identical IaC description — \"Infrastructure-as-code is managed using Terraform, with provider-independent GitOps pipelines for deployment orchestration. The resource definitions target this provider, but the module structure, pipeline workflows, and team skills are shared with our other provider.\" Same reasoning applies: Terraform (multi-provider tool, general knowledge) and GitOps (provider-independent orchestration) are explicitly named; only resource definitions are provider-specific. Meets Small resolution criterion. No indication of Medium or Large characteristics.\n\nClosest findings: DPQ_O003-S1 (multi-provider IaC tool with provider-specific resource definitions) and DPQ_O003-S2 (provider-independent orchestration with some provider-specific references) both align with the described setup."
+    },
+    {
+      "question_id": "DPQ_O004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O005",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "This provider hosts a fully operational landing zone with a multi-account structure, hub-spoke networking over Direct Connect, centralised logging, federated IAM, and PCI-DSS/SOX governance controls. It is no more mature than our other provider's foundation; both were built in parallel to satisfy the regulatory active-active mandate, and the DR runbooks mirror the two symmetric foundations.",
+        "azure": "This provider hosts a fully operational landing zone with a multi-subscription structure, hub-spoke networking over ExpressRoute, centralised logging, federated IAM, and PCI-DSS/SOX governance controls. It is no more mature than our other provider's foundation; both were built in parallel to satisfy the regulatory active-active mandate, and the DR runbooks mirror the two symmetric foundations."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: confirms that landing zones exist on more than one provider with comparable maturity — quote: \"fully operational landing zone with a multi-account structure, hub-spoke networking over Direct Connect, centralised logging, federated IAM, and PCI-DSS/SOX governance controls ... both were built in parallel to satisfy the regulatory active-active mandate, and the DR runbooks mirror the two symmetric foundations\""
+        },
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: confirms that landing zones exist on more than one provider with comparable maturity — quote: \"fully operational landing zone with a multi-subscription structure, hub-spoke networking over ExpressRoute, centralised logging, federated IAM, and PCI-DSS/SOX governance controls ... both were built in parallel to satisfy the regulatory active-active mandate, and the DR runbooks mirror the two symmetric foundations\""
+        }
+      ],
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_O005-L5",
+      "supporting_evidence": "AWS entry: The response states \"fully operational landing zone with a multi-account structure, hub-spoke networking over Direct Connect, centralised logging, federated IAM, and PCI-DSS/SOX governance controls\" and \"both were built in parallel to satisfy the regulatory active-active mandate, and the DR runbooks mirror the two symmetric foundations.\" This directly meets the Small tier resolution criterion (B): landing zones exist on more than one provider with comparable maturity. The parallel build statement and \"symmetric foundations\" language unambiguously confirm comparable maturity across providers. The AWS response also describes hub-spoke networking over Direct Connect and PCI-DSS/SOX controls — indicators of a mature foundation — but those would point toward Large only if no equivalent existed on another provider. Here, the user explicitly states both were built in parallel with equivalent depth, satisfying the Small criterion.\n\nAZURE entry: The response states \"fully operational landing zone with a multi-subscription structure, hub-spoke networking over ExpressRoute, centralised logging, federated IAM, and PCI-DSS/SOX governance controls\" and \"both were built in parallel to satisfy the regulatory active-active mandate, and the DR runbooks mirror the two symmetric foundations.\" This mirrors the AWS entry and likewise confirms Small tier criterion (B).\n\nLarge tier requires \"No equivalent foundation exists on any other provider\" — both entries explicitly contradict this condition by confirming symmetric parallel foundations. Medium tier (B) requires only a partial parallel foundation; here both are described as fully operational and symmetric, which exceeds Medium and satisfies Small (B).\n\nSeverity Test (general knowledge): Small tier (B) is met when \"landing zones exist on more than one provider with comparable maturity.\" Both entries confirm this.\n\nFinding DPQ_O005-L5 (hybrid physical connectivity) is noted as relevant context — Direct Connect and ExpressRoute are mentioned — but the comparable-maturity statement across both providers drives the Small outcome regardless."
+    }
+  ],
+  "question_completion": {
+    "WCQ001": "validated",
+    "WCQ002": "validated",
+    "WCQ003": "validated",
+    "WCQ004": "validated",
+    "WCQ005": "validated",
+    "WCQ006": "validated",
+    "WCQ007": "validated",
+    "WCQ008": "validated",
+    "WCQ009": "validated",
+    "WCQ010": "validated",
+    "DPQ_G001": "validated",
+    "DPQ_G002": "validated",
+    "DPQ_G003": "validated",
+    "DPQ_G004": "validated",
+    "DPQ_G005": "validated",
+    "DPQ_G006": "validated",
+    "DPQ_D001": "validated",
+    "DPQ_D002": "validated",
+    "DPQ_D003": "validated",
+    "DPQ_D004": "validated",
+    "DPQ_D005": "validated",
+    "DPQ_D006": "validated",
+    "DPQ_D007": "validated",
+    "DPQ_D008": "validated",
+    "DPQ_D009": "validated",
+    "DPQ_D010": "validated",
+    "DPQ_D011": "validated",
+    "DPQ_D012": "validated",
+    "DPQ_C001": "validated",
+    "DPQ_C002": "validated",
+    "DPQ_C003": "validated",
+    "DPQ_C004": "validated",
+    "DPQ_C005": "validated",
+    "DPQ_C006": "validated",
+    "DPQ_C007": "validated",
+    "DPQ_C008": "validated",
+    "DPQ_O001": "validated",
+    "DPQ_O002": "validated",
+    "DPQ_O003": "validated",
+    "DPQ_O004": "validated",
+    "DPQ_O005": "validated"
+  },
+  "driver_priorities": {
+    "DRV001": 4,
+    "DRV002": 1,
+    "DRV003": 5,
+    "DRV004": 5,
+    "DRV005": 4
+  }
+}

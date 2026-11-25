@@ -1,0 +1,388 @@
+{
+  "workload_context": {
+    "name": "Public-sector sovereign citizen case management migration",
+    "description": "A national government agency must move its citizen case management system off ageing on-premises hardware onto a cloud platform. The contracting authority mandates the country's highest national data-sovereignty label, which for the services this workload needs is held only by a partner-operated sovereign cloud built on GCP and run by a domestically controlled operator. The agency's Microsoft 365 estate and existing identity tenant create a pull toward Azure, whose in-country region stores data nationally but is not partner-operated and does not carry the sovereignty label.",
+    "current_provider": "on-premises",
+    "target_platforms": [
+      "azure",
+      "gcp"
+    ],
+    "provider_labels": {
+      "azure": "Azure",
+      "gcp": "GCP",
+      "on-premises": "On-Premises"
+    },
+    "operating_model": "primary_secondary"
+  },
+  "question_responses": [
+    {
+      "question_id": "WCQ001",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ002",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ003",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ004",
+      "answer": true,
+      "workload_answer": "The case management system integrates with several national government registries (the population register, the land registry, and the benefits registry) through direct point-to-point connections rather than through an abstraction or integration layer. Each link is a bespoke synchronous connection using registry-specific protocols, hard-coded endpoint addresses, and dedicated credentials embedded in the application tier, with no API gateway, message broker, or adapter in front of them. Because the connection logic, retry handling, and payload transformation for each registry live inside the application code, the integration layer assumes the current network topology and host addressing, so any move to a cloud platform means re-establishing each registry link, re-pointing hard-coded endpoints, and re-validating every synchronous call path. Removing this blocker needs roughly 6-9 months of work to introduce an adapter layer per registry and re-certify the connections before the workload could move cleanly.",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "WCQ004-M2",
+      "supporting_evidence": "The answer states: \"the connection logic, retry handling, and payload transformation for each registry live inside the application code, the integration layer assumes the current network topology and host addressing, so any move to a cloud platform means re-establishing each registry link, re-pointing hard-coded endpoints, and re-validating every synchronous call path.\" This describes bespoke synchronous point-to-point connections with registry-specific protocols, hard-coded endpoint addresses, and embedded credentials — with all connection logic, retry handling, and transformation living inside application code, with no API gateway, message broker, or adapter in front of them. This matches the Medium tier resolution criterion: \"The answer identifies provider-specific messaging, discovery, or SDK integration patterns BUT the underlying capability exists on target providers — services call provider SDKs directly without an adapter layer.\" The business logic (payload transformation, retry handling, connection logic) lives in application code, not in integration infrastructure, which distinguishes this from Large. The coupling is deeper than mere endpoint/config references (Small), because transformation and retry logic are embedded in application code at every call site, matching WCQ004-M2: \"When services make direct synchronous calls to provider-specific APIs without an abstraction layer, every call site becomes a coupling point.\" The workload is on-premises targeting Azure/GCP; the described point-to-point synchronous integration pattern without an abstraction layer is a provider-agnostic coupling pattern that has functional equivalents on both target platforms but would require significant rework to establish on either."
+    },
+    {
+      "question_id": "WCQ005",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ006",
+      "answer": true,
+      "workload_answer": "Authentication and authorisation are tied to the agency's on-premises directory service: the case management application integrates directly against that directory's proprietary LDAP schema, Kerberos realm, and group-based entitlements rather than against a standards-based federation layer. The coupling is contained rather than pervasive: all directory calls go through a single authentication and authorisation module in the application, the entitlement model is a bounded set of about thirty directory groups mapped to a handful of case-worker roles, the custom security extensions are two schema attributes used for case-access scoping, and the audit identity is taken from that same module. Service accounts use a dozen directory-issued credentials hard-wired into the application configuration. Because the identity plane is bound to the local directory instead of OIDC or SAML federation, moving to a cloud provider requires re-implementing that one module against a cloud identity provider, re-mapping the entitlements, and re-issuing all service credentials, following documented procedures and without re-architecting the application itself. This is a moderate effort of several months, including a security re-accreditation of the new identity flows before go-live.",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "WCQ006-M2",
+      "supporting_evidence": "\nANSWER QUOTE & WHY IT MEETS THE CRITERION:\nThe answer states that authentication and authorisation are tied to the on-premises directory's proprietary LDAP schema, Kerberos realm, and group-based entitlements, but explicitly describes the coupling as \"contained rather than pervasive\": all directory calls go through \"a single authentication and authorisation module,\" the entitlement model is \"a bounded set of about thirty directory groups mapped to a handful of case-worker roles,\" the custom security extensions are \"two schema attributes used for case-access scoping,\" and there are \"a dozen directory-issued credentials hard-wired into the application configuration.\" It further states that migration requires \"re-implementing that one module against a cloud identity provider, re-mapping the entitlements, and re-issuing all service credentials, following documented procedures and without re-architecting the application itself\" — a \"moderate effort of several months.\"\n\nRESOLUTION CRITERION APPLIED (Medium):\n\"The answer identifies provider-native security services in use but describes usage that is contained (e.g., secrets referenced via environment variables, WAF with moderate custom rules, Kubernetes workload identity) rather than architecturally pervasive.\"\n\nThe on-premises proprietary directory (LDAP schema + Kerberos + custom attributes) is the provider-specific (on-prem) security service. The answer explicitly bounds the coupling to one module, ~30 groups, 2 schema attributes, and ~12 service credentials — consistent with the Medium \"bounded, adaptable\" description. Re-implementation is via documented procedures without re-architecting, which aligns with Medium, not Large (which requires re-authoring at scale/complexity) and not Small (which requires open standards like OIDC/SAML already in use).\n\nFINDING MATCH:\nWCQ006-M2 (Secrets Management Services Embed Provider-Specific References) is analogous — the dozen hard-wired service credentials spread across application configuration mirror the Medium pattern of provider-specific references contained in configuration. No Large finding applies because there are no complex cross-service trust chains, provider-managed KMS, or compliance-as-code rules. No Small finding applies because the workload is NOT already using OIDC/SAML; it uses proprietary Kerberos/LDAP.\n\nORGANISATIONAL KNOWLEDGE: None used.\n\nPRODUCT RULE CHECK: The product is the on-premises directory service (proprietary LDAP schema + Kerberos realm). No unestablished product detail could move the tier: the answer forces the Medium characterisation (bounded, single module, documented re-implementation path, no re-architecture needed).\n"
+    },
+    {
+      "question_id": "WCQ007",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ008",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ009",
+      "answer": false
+    },
+    {
+      "question_id": "WCQ010",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G001",
+      "answer": true,
+      "provider_answers": {
+        "on-premises": "About 40 TB of citizen case files, scanned documents and case history sits on-premises on the agency's own storage arrays and relational case database, read and written by case workers through the working day. It's the live system of record, so the whole 40 TB moves to whichever cloud is chosen, and the retention and lifecycle tiering on it would be set up again on the target."
+      },
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G001-M2",
+      "supporting_evidence": "The answer states \"About 40 TB of citizen case files, scanned documents and case history sits on-premises on the agency's own storage arrays and relational case database\" and that \"the retention and lifecycle tiering on it would be set up again on the target.\" These two facts together satisfy the Medium resolution criterion: the answer describes data in the tens-to-hundreds-of-TB range (40 TB) AND lifecycle/tiering policies that would need rebuilding on the target provider. The Medium criterion reads: \"The answer names the provider AND describes data in the tens-to-hundreds-of-TB range, or replication across multiple regions, or lifecycle/tiering policies that would need rebuilding, or pipelines with hardcoded provider storage paths.\" The provider is ON-PREMISES (explicit in the answer tag and the narrative). 40 TB clearly falls within the tens-to-hundreds-of-TB range, and the lifecycle tiering rebuild requirement is explicitly stated. This matches finding DPQ_G001-M2: \"Proprietary storage tiers and lifecycle policies require rehydration of archived data and rule rebuilding during migration.\" The data is not petabyte-scale (ruling out Large), and 40 TB is well above the ~10 TB threshold for Small. No unestablished product detail is required to confirm this tier; the volume and tiering rebuild need are both forced by the answer's own words. PRODUCT RULE: no specific provider-proprietary product name is needed here — the tier turns on data volume and lifecycle policy rebuild, both of which are clearly stated.",
+      "provider_tiers": [
+        {
+          "provider": "on-premises",
+          "severity_tier": "Medium",
+          "is_sufficient": true,
+          "rationale": "Medium: data in the tens-to-hundreds-of-TB range, or lifecycle/tiering policies that would need rebuilding — quote: \"About 40 TB of citizen case files, scanned documents and case history sits on-premises ... the retention and lifecycle tiering on it would be set up again on the target.\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_G002",
+      "answer": true,
+      "provider_answers": {
+        "gcp": "The national procurement framework, a law that applies to this agency's case data from the next contract award, requires the data to be stored and processed under the country's highest data-sovereignty label. For the services this workload needs, this provider's partner-operated sovereign cloud, run by an in-country operator, holds that label, and moving the data off it would breach the framework.",
+        "azure": "An in-country region here can store and process the case data within national borders, satisfying data residency through standard region configuration and the usual compliance programmes (ISO 27001, SOC 2, and the national baseline cloud certification). Pinning the region handles residency on its own, and no law or internal mandate forces the location."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer identifies the jurisdiction or regulatory regime (a named country, region or regime; a national law's own country counts); AND (2) identifies the law, regulator, or binding contract that requires the data to reside there, by name or by what it is; AND (3) states that THIS provider's region or sovereign offering is what satisfies it. — quote: \"national procurement framework, a law that applies to this agency's case data from the next contract award, requires the data to be stored and processed under the country's highest data-sovereignty label ... this provider's partner-operated sovereign cloud, run by an in-country operator, holds that label, and moving the data off it would breach the framework\""
+        },
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: ALL of: (1) the answer describes a region preference or a standard compliance programme (e.g., SOC 2, ISO 27001 region scoping) satisfiable by region configuration; AND (2) no law, regulator, binding contract or internal mandate forces the location. — quote: \"An in-country region here can store and process the case data within national borders, satisfying data residency through standard region configuration and the usual compliance programmes (ISO 27001, SOC 2, and the national baseline cloud certification). Pinning the region handles residency on its own, and no law or internal mandate forces the location.\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_G002-L1",
+      "supporting_evidence": "GCP entry: The response states \"national procurement framework, a law that applies to this agency's case data from the next contract award, requires the data to be stored and processed under the country's highest data-sovereignty label ... this provider's partner-operated sovereign cloud, run by an in-country operator, holds that label, and moving the data off it would breach the framework.\" This meets the Large resolution criterion: (1) jurisdiction is identified — the country whose national procurement framework applies (\"national\" law, \"in-country operator\"); (2) the binding external obligation is identified — \"national procurement framework, a law ... from the next contract award\" (a binding public-sector contract/law); (3) GCP's specific sovereign offering satisfies it — \"this provider's partner-operated sovereign cloud, run by an in-country operator, holds that label.\" The required sufficiency fact (source of requirement) is explicitly stated: a law / binding public-sector contract (national procurement framework). This aligns closely with finding DPQ_G002-L1 (local-operator sovereign cloud mandated by law).\n\nAZURE entry: The response states \"An in-country region here can store and process the case data within national borders, satisfying data residency through standard region configuration and the usual compliance programmes (ISO 27001, SOC 2, and the national baseline cloud certification). Pinning the region handles residency on its own, and no law or internal mandate forces the location.\" This meets the Small resolution criterion: (1) residency is satisfied by region configuration and standard compliance programmes (ISO 27001, SOC 2); (2) the response explicitly states \"no law or internal mandate forces the location.\" The required sufficiency fact (source of requirement) is explicitly stated: best-practice/preference — no law, regulator, binding contract, or internal mandate. This aligns with finding DPQ_G002-S2 (standard compliance programme region scoping)."
+    },
+    {
+      "question_id": "DPQ_G003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G004",
+      "answer": true,
+      "provider_answers": {
+        "azure": "Case workers author and store case documents in Microsoft 365, which runs on this provider, and the case management system reads and attaches them through the Microsoft Graph REST API over HTTPS with token-based auth. If the case management system moved to another platform, that integration just needs its endpoint and credentials re-pointed — the interface itself doesn't change. Being co-located with the productivity suite is handy for the document workflow but isn't required for it to work."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: The answer identifies the provider AND describes inter-workload communication over standard protocols (HTTP, gRPC, AMQP) or portable queue/discovery mechanisms, where switching requires endpoint and credential reconfiguration, not architectural change. — quote: \"case management system reads and attaches them through the Microsoft Graph REST API over HTTPS with token-based auth. If the case management system moved to another platform, that integration just needs its endpoint and credentials re-pointed — the interface itself doesn't change.\""
+        }
+      ],
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_G004-S1",
+      "supporting_evidence": "AZURE entry — answer_quote: \"case management system reads and attaches them through the Microsoft Graph REST API over HTTPS with token-based auth. If the case management system moved to another platform, that integration just needs its endpoint and credentials re-pointed — the interface itself doesn't change.\"\n\nProvider identification: The entry's provider field is \"azure\"; organisational knowledge confirms Microsoft 365 / Microsoft Graph runs on Azure. Per task 1.7–1.8, the provider is established through the provider field.\n\nStandard protocol: Microsoft Graph REST API over HTTPS is an HTTP-based REST API — HTTPS is a standard protocol, satisfying the Small criterion condition of communication \"over standard protocols (HTTP, gRPC, AMQP) or portable queue/discovery mechanisms.\"\n\nReconfiguration, not architectural change: The response explicitly states \"that integration just needs its endpoint and credentials re-pointed — the interface itself doesn't change,\" directly matching the Small criterion condition \"switching requires endpoint and credential reconfiguration, not architectural change.\"\n\nThe response also notes \"Being co-located with the productivity suite is handy for the document workflow but isn't required for it to work,\" reinforcing that co-location is convenient but not structurally required — consistent with the Small tier description.\n\nNo Large or Medium indicators: There is no shared managed database, no provider-native identity trust chain (token-based auth over HTTPS is standard OAuth/OIDC-style, not managed identity for inter-workload auth), and no provider-managed event bus or service mesh.\n\nFinding (Severity Test): DPQ_G004-S1 and DPQ_G004-S2 are analogous Small findings. The closest is a portable HTTP API interface where reconfiguration suffices — most closely aligned with DPQ_G004-S1's portable semantics concept.\n\nAll required facts for Small are met. Tier confirmed: Small."
+    },
+    {
+      "question_id": "DPQ_G005",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_G006",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D001",
+      "answer": true,
+      "provider_answers": {
+        "gcp": "The contracting authority's procurement framework — mandatory for this agency's case data from the next contract award in 14 months — requires the highest level of the national sovereign cloud qualification, which assesses the operator's legal jurisdiction and ownership as well as technical controls. For the services this workload needs (container hosting, managed PostgreSQL, object storage and customer-held key management), this provider's partner-operated sovereign cloud, run by a domestically controlled operator, holds that qualification, and the workload must run there once the framework applies."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names the specific mandate (e.g., SecNumCloud, GovCloud citizenship requirement, FedRAMP High for a service authorised on THIS provider); AND (2) names the law, regulator, government authorisation, or binding contract that requires it; AND (3) states that THIS provider's authorisation is what the workload depends on. — quote: \"contracting authority's procurement framework — mandatory for this agency's case data from the next contract award in 14 months — requires the highest level of the national sovereign cloud qualification ... this provider's partner-operated sovereign cloud, run by a domestically controlled operator, holds that qualification, and the workload must run there once the framework applies\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_D001-L1",
+      "supporting_evidence": "GCP entry — answer_quote: \"contracting authority's procurement framework — mandatory for this agency's case data from the next contract award in 14 months — requires the highest level of the national sovereign cloud qualification ... this provider's partner-operated sovereign cloud, run by a domestically controlled operator, holds that qualification, and the workload must run there once the framework applies.\"\n\nCriterion_met assessment (Large, all three conditions):\n(1) Specific mandate named: \"highest level of the national sovereign cloud qualification\" — the response names a specific qualification tier within a national sovereign cloud scheme. This is a named mandate, not a generic description.\n(2) Binding contract identified: \"contracting authority's procurement framework — mandatory for this agency's case data from the next contract award in 14 months\" — this is a public-sector procurement framework that is explicitly described as mandatory for this agency and its case data, constituting a binding public-sector contract/tender obligation. The external forcing instrument is unambiguously stated.\n(3) THIS provider's authorisation is what the workload depends on: \"this provider's partner-operated sovereign cloud, run by a domestically controlled operator, holds that qualification, and the workload must run there\" — the response states that GCP's sovereign cloud (partner-operated) holds the required qualification, and the workload must run there.\n\nRequired fact — Source of requirement: The response states the source is a mandatory contracting authority procurement framework, i.e., a binding public-sector contract/tender. This is raised and stated. ✓\n\nThe qualification assesses \"the operator's legal jurisdiction and ownership as well as technical controls\" — consistent with Finding DPQ_D001-L1 (sovereign security qualification mandates that exclude foreign-headquartered providers by ownership or jurisdiction). The mandate is external and cannot be revisited by the agency.\n\nNo ambiguity exists: only one tier (Large) is supportable. The answer does not leave open the possibility of a lesser tier — the mandate is binding, external, and GCP-specific through its partner-operated sovereign cloud holding the required qualification. Moving providers would lose the authorisation required under the mandatory procurement framework.\n\nSource labels: Severity Test (Large resolution criterion); Finding DPQ_D001-L1 (by analogy — sovereign qualification mandate based on ownership/jurisdiction)."
+    },
+    {
+      "question_id": "DPQ_D002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D004",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D005",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D006",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D007",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D008",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D009",
+      "answer": true,
+      "provider_answers": {
+        "gcp": "The controls and audit evidence the case data needs — sovereign operator attestation, in-country key custody, and the accredited evidence chain tied to the national sovereignty label — can only be produced by the partner-operated sovereign stack on this provider for the services in use. A non-accredited platform can't produce that evidence chain; standing it up elsewhere means going through the full accreditation again, which takes months.",
+        "azure": "This provider holds the mainstream certifications the workload touches — ISO 27001, SOC 2 and the national baseline cloud certification — the same ones the other major providers carry, evidenced through their standard report portals. Those cover the ordinary controls requirements but not the top sovereign label; where it differs from the other mainstream platforms it's operational, things like how you get at the reports and how often scans run."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names THIS provider; AND (2) identifies a compliance control, certification scope or evidence chain the workload relies on that is native to this provider (e.g. classified cloud accreditation, provider-native compliance automation with extensive custom rules, audit evidence tied to this provider's tools, or a provider-exclusive key-access control a contract mandates); AND (3) indicates moving would require full re-certification. — quote: \"sovereign operator attestation, in-country key custody, and the accredited evidence chain tied to the national sovereignty label — can only be produced by the partner-operated sovereign stack on this provider for the services in use. A non-accredited platform can't produce that evidence chain; standing it up elsewhere means going through the full accreditation again, which takes months.\""
+        },
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: (1) the answer references compliance frameworks common across providers (e.g. PCI-DSS, SOC 2, ISO 27001, HIPAA BAA) without identifying anything native to THIS provider; (2) describes differences limited to how compliance is monitored, reported or accessed. — quote: \"This provider holds the mainstream certifications the workload touches — ISO 27001, SOC 2 and the national baseline cloud certification — the same ones the other major providers carry ... Those cover the ordinary controls requirements ... where it differs from the other mainstream platforms it's operational, things like how you get at the reports and how often scans run.\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_D009-L1",
+      "supporting_evidence": "GCP entry: The response states \"sovereign operator attestation, in-country key custody, and the accredited evidence chain tied to the national sovereignty label — can only be produced by the partner-operated sovereign stack on this provider for the services in use. A non-accredited platform can't produce that evidence chain; standing it up elsewhere means going through the full accreditation again, which takes months.\" This meets the Large resolution criterion on all three limbs: (1) provider is identified via the provider field (GCP); (2) it identifies a compliance evidence chain native to this provider — sovereign operator attestation, in-country key custody, and the national sovereignty label accreditation tied to the partner-operated sovereign stack; (3) moving requires full re-accreditation taking months. No other tier is plausible: the response explicitly says the evidence chain \"can only be produced\" by this provider's stack and re-accreditation is required. Required fact (what anchors it): the response explicitly names the sovereign accreditation evidence chain native to GCP's partner-operated stack, which cannot be reproduced elsewhere without full re-accreditation — stated. Finding: DPQ_D009-L1 (classified/sovereign environment limits provider choice; accreditation native to this provider) is closely analogous.\n\nAZURE entry: The response states \"This provider holds the mainstream certifications the workload touches — ISO 27001, SOC 2 and the national baseline cloud certification — the same ones the other major providers carry … Those cover the ordinary controls requirements … where it differs from the other mainstream platforms it's operational, things like how you get at the reports and how often scans run.\" This meets Small resolution criterion: (1) references broadly-held frameworks (ISO 27001, SOC 2, national baseline) explicitly noted as carried by other major providers — nothing native to Azure; (2) differences described are purely operational — report access and scan cadence. Required fact (what anchors it): explicitly stated as broadly-held certifications with only operational differences — stated. Finding: DPQ_D009-S2 and DPQ_D009-S3 match (report portals differ, scan cadence differs, functionally equivalent)."
+    },
+    {
+      "question_id": "DPQ_D010",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_D011",
+      "answer": true,
+      "provider_answers": {
+        "gcp": "For the workload's critical components the sovereign stack here runs on open building blocks — containers on Kubernetes, PostgreSQL-compatible databases, and OpenTelemetry for observability — so the case management app could be rehosted later without being rebuilt. On orchestration and the data layer that's a real step up from the proprietary managed services the workload would otherwise have to take; for some of the ancillary services the open and proprietary options come out about the same."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: EITHER (A) ALL of: (1) at least one critical area where the named provider's open standards support is superior; AND (2) at least one area where alternatives are comparable; OR (B) the answer describes a mixed landscape where portability advantages are partial. — quote: \"containers on Kubernetes, PostgreSQL-compatible databases, and OpenTelemetry for observability ... On orchestration and the data layer that's a real step up from the proprietary managed services the workload would otherwise have to take; for some of the ancillary services the open and proprietary options come out about the same.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_D011-M4",
+      "supporting_evidence": "Entry: GCP\n\nanswer_quote: \"containers on Kubernetes, PostgreSQL-compatible databases, and OpenTelemetry for observability ... On orchestration and the data layer that's a real step up from the proprietary managed services the workload would otherwise have to take; for some of the ancillary services the open and proprietary options come out about the same.\"\n\ncriterion_met analysis (Medium):\nThe Medium tier requires EITHER (A) at least one critical area where the named provider's open standards support is superior AND at least one area where alternatives are comparable, OR (B) a mixed landscape where portability advantages are partial.\n\nCondition (A)(1) — at least one critical area where GCP's open standards support is superior: The response explicitly states \"On orchestration and the data layer that's a real step up from the proprietary managed services the workload would otherwise have to take.\" Orchestration (Kubernetes) and the data layer (PostgreSQL-compatible databases) are named critical components where GCP is superior to the alternatives (proprietary managed services). This unequivocally satisfies (A)(1).\n\nCondition (A)(2) — at least one area where alternatives are comparable: The response states \"for some of the ancillary services the open and proprietary options come out about the same.\" This directly states that in some areas the alternatives are functionally comparable. This satisfies (A)(2).\n\nBoth sub-conditions of Medium (A) are met. The response also fits option (B) as a mixed landscape — portability advantages are partial (strong for critical components, neutral for ancillary ones).\n\nNo \"AND states:\" required facts are listed in the sufficiency criterion for this question, so no required_facts entries are needed.\n\nThe response does NOT state that alternatives are entirely proprietary with significant behavioural divergence across ALL critical components (which would be needed for Large), nor does it state that all providers meet requirements adequately or that differences are merely operational conveniences (which would be Small).\n\nSeverity Test source: Medium resolution criterion met.\nFinding DPQ_D011-M4 (messaging protocol divergence) and DPQ_D011-S1 (OpenTelemetry) are relevant by analogy, but the closest overall match is the mixed-landscape Medium scenario."
+    },
+    {
+      "question_id": "DPQ_D012",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C001",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C004",
+      "answer": true,
+      "provider_answers": {
+        "azure": "The agency qualifies for government volume-pricing discounts under a public-sector enterprise agreement that would apply automatically to consumption here for this workload. The discount is a negotiated percentage off list under a framework agreement rather than a non-cancellable multi-year resource commitment, so there's no stranded-cost penalty and coverage adjusts with actual usage. Our cost case depends on these usage-based discounts, and the other providers would give us comparable rates only through a new commitment, because the agreement here already covers our productivity and identity estate. That complicates the cost comparison modestly, but there is no locked-in spend floor with shortfall penalties."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: (2) the cost case depends on automatic usage-based discounts that another provider gives only through commitments — quote: \"our cost case depends on these usage-based discounts, and the other providers would give us comparable rates only through a new commitment\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_C004-M4",
+      "supporting_evidence": "AZURE entry: The response states \"our cost case depends on these usage-based discounts, and the other providers would give us comparable rates only through a new commitment.\" This directly meets the Medium resolution criterion (2): the cost case depends on automatic usage-based discounts that another provider gives only through commitments. The word \"depends\" establishes that the cost case relies on these discounts; \"usage-based discounts\" maps to automatic usage-based discounts; and \"the other providers would give us comparable rates only through a new commitment\" establishes the asymmetry condition. No Large tier is met: the response explicitly states \"no locked-in spend floor with shortfall penalties\" and \"no stranded-cost penalty,\" ruling out enterprise minimum-spend agreements with penalties or non-cancellable multi-year commitments. The Small tier is not met because the discount mechanism here is structurally asymmetric rather than obligation-free in the Small sense. The sufficiency criterion requires only that one tier's resolution criterion is met; no additional required facts are listed. Finding DPQ_C004-M4 (organisational knowledge not used; general knowledge only) matches: automatic usage-based discounts on one provider may distort cost comparisons with providers that require explicit commitments."
+    },
+    {
+      "question_id": "DPQ_C005",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C006",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C007",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_C008",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O001",
+      "answer": true,
+      "provider_answers": {
+        "azure": "The agency's IT team is small, about 8 people, with some admin background from running Microsoft 365 and the on-prem directory, but they haven't operated this cloud platform itself in production. What they have is general sysadmin and identity-admin skill, so moving here is mostly a training exercise rather than learning a whole new specialism, and there's no deep provider-specific operations knowledge that would be lost in a move.",
+        "gcp": "The same small team has essentially no hands-on experience on this provider either; what cloud exposure they have is general — basic Linux, containers and scripting. Moving onto the sovereign platform built on this provider would mean standard training plus leaning on the sovereign operator's managed support, rather than re-tooling a deep existing specialism."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: ANY ONE of: (1) cross-provider experience within the team; (2) use of vendor-neutral tooling and practices; (3) an established training programme that has successfully upskilled teams before. — quote: \"they haven't operated this cloud platform itself in production ... there's no deep provider-specific operations knowledge that would be lost in a move\""
+        },
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: ANY ONE of: (1) cross-provider experience within the team; (2) use of vendor-neutral tooling and practices; (3) an established training programme that has successfully upskilled teams before. — quote: \"The same small team has essentially no hands-on experience on this provider either; what cloud exposure they have is general — basic Linux, containers and scripting.\""
+        }
+      ],
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_O001-S2",
+      "supporting_evidence": "AZURE entry: answer_quote = \"they haven't operated this cloud platform itself in production ... there's no deep provider-specific operations knowledge that would be lost in a move\". The response makes clear the team has no deep Azure production operations experience. It also explicitly states their skills are general (sysadmin, identity-admin from M365 and on-prem directory), not provider-specific to Azure. This rules out Large (no multi-year production ops, no incident-response/troubleshooting skills, no key-person concentration named) and Medium (no certifications, no provider-native operational tooling, no Azure-oriented hiring pipeline). The characterisation \"moving here is mostly a training exercise rather than learning a whole new specialism\" and \"no deep provider-specific operations knowledge\" directly maps to Small criterion (2): vendor-neutral / general skills rather than provider-specific, meaning standard upskilling suffices. The Small tier is met. The sufficiency criterion requires only that one tier's resolution criterion is met; no additional required facts are listed. (Severity Test; Finding DPQ_O001-S2 by analogy — cross-platform/general skills carry over.)\n\nGCP entry: answer_quote = \"The same small team has essentially no hands-on experience on this provider either; what cloud exposure they have is general — basic Linux, containers and scripting.\" The response explicitly states the team has essentially no GCP hands-on experience, and what cloud exposure exists is general and vendor-neutral (Linux, containers, scripting). This again rules out Large and Medium for GCP, and meets Small criterion (2): use of vendor-neutral tooling and practices / general skills. The sovereign-platform framing (\"leaning on the sovereign operator's managed support, rather than re-tooling a deep existing specialism\") further confirms no deep GCP specialism exists. The Small tier is met. No additional required facts listed in the sufficiency criterion. (Severity Test; Finding DPQ_O001-S2 by analogy.)"
+    },
+    {
+      "question_id": "DPQ_O002",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O003",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O004",
+      "answer": false
+    },
+    {
+      "question_id": "DPQ_O005",
+      "answer": true,
+      "provider_answers": {
+        "azure": "The agency's Microsoft 365 estate comes with a Microsoft Entra tenant that handles identity and single sign-on, but Microsoft 365 on its own doesn't give you a subscription or any networking on this cloud platform. Separately, the agency has stood up a basic subscription here on the standard landing-zone pattern — ordinary subscription and resource-group layout, the native logging and secrets tooling, and standard virtual-network connectivity — set up for early work on this provider. There are no custom guardrails, no transit networking and no bespoke compliance frameworks on it; it's a plain reference setup, not something heavily built out."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: EITHER (A) ALL of: (1) the answer names the provider; AND (2) describes a foundation that uses the provider's reference landing zone or managed landing zone service with limited custom guardrails, standard networking, and no complex hybrid connectivity or bespoke compliance frameworks — quote: \"the agency has stood up a basic subscription here on the standard landing-zone pattern — ordinary subscription and resource-group layout, the native logging and secrets tooling, and standard virtual-network connectivity — set up for early work on this provider. There are no custom guardrails, no transit networking and no bespoke compliance frameworks on it; it's a plain reference setup, not something heavily built out.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_O005-M4",
+      "supporting_evidence": "AZURE entry:\nAnswer quote: \"the agency has stood up a basic subscription here on the standard landing-zone pattern — ordinary subscription and resource-group layout, the native logging and secrets tooling, and standard virtual-network connectivity — set up for early work on this provider. There are no custom guardrails, no transit networking and no bespoke compliance frameworks on it; it's a plain reference setup, not something heavily built out.\"\n\nThis meets the Medium resolution criterion (A):\n1. Provider named: The entry's provider field is \"azure\" (per Rule 1.7, the provider field names it; additionally the response references \"Microsoft 365\" and Microsoft Entra, confirming the Azure ecosystem).\n2. Reference landing zone with limited custom guardrails: \"standard landing-zone pattern\", \"plain reference setup, not something heavily built out\", \"no custom guardrails\" — explicitly describes a reference architecture landing zone without heavy customisation.\n3. Standard networking and no complex hybrid connectivity: \"standard virtual-network connectivity\", \"no transit networking\" — standard networking, no hub-spoke transit or hybrid physical links.\n4. No bespoke compliance frameworks: \"no bespoke compliance frameworks\" — explicitly stated.\n\nAll three conditions of Medium criterion (A) are met unambiguously. The description cannot resolve Large (no multiple mature foundation layers, no counts, no hybrid physical links, no custom guardrails). It could not resolve Small either, since a reference landing zone is provider-specific by design and does not on its own establish Small (per Severity Test note under Small tier).\n\nSufficiency criterion: \"The answer is sufficient when it meets one tier's resolution criterion.\" No additional AND-states facts are listed. All Medium (A) conditions are met.\n\nFinding (Severity Test general knowledge): Medium tier note states \"A reference-architecture landing zone is provider-specific by design — it does not on its own establish the Small tier.\" The description is a reference landing zone on Azure, confirming Medium."
+    }
+  ],
+  "question_completion": {
+    "WCQ001": "validated",
+    "WCQ002": "validated",
+    "WCQ003": "validated",
+    "WCQ004": "validated",
+    "WCQ005": "validated",
+    "WCQ006": "validated",
+    "WCQ007": "validated",
+    "WCQ008": "validated",
+    "WCQ009": "validated",
+    "WCQ010": "validated",
+    "DPQ_G001": "validated",
+    "DPQ_G002": "validated",
+    "DPQ_G003": "validated",
+    "DPQ_G004": "validated",
+    "DPQ_G005": "validated",
+    "DPQ_G006": "validated",
+    "DPQ_D001": "validated",
+    "DPQ_D002": "validated",
+    "DPQ_D003": "validated",
+    "DPQ_D004": "validated",
+    "DPQ_D005": "validated",
+    "DPQ_D006": "validated",
+    "DPQ_D007": "validated",
+    "DPQ_D008": "validated",
+    "DPQ_D009": "validated",
+    "DPQ_D010": "validated",
+    "DPQ_D011": "validated",
+    "DPQ_D012": "validated",
+    "DPQ_C001": "validated",
+    "DPQ_C002": "validated",
+    "DPQ_C003": "validated",
+    "DPQ_C004": "validated",
+    "DPQ_C005": "validated",
+    "DPQ_C006": "validated",
+    "DPQ_C007": "validated",
+    "DPQ_C008": "validated",
+    "DPQ_O001": "validated",
+    "DPQ_O002": "validated",
+    "DPQ_O003": "validated",
+    "DPQ_O004": "validated",
+    "DPQ_O005": "validated"
+  },
+  "driver_priorities": {
+    "DRV001": 2,
+    "DRV002": 2,
+    "DRV003": 3,
+    "DRV004": 5,
+    "DRV005": 3
+  }
+}

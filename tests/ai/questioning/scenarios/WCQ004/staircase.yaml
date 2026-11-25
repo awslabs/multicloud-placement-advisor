@@ -1,0 +1,91 @@
+# Staircase scenario for WCQ004, a workload context question (point-to-point integration).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific (workload_answer). It declares the expected
+# Pass 1 outcome: sufficient with expected_tier, or insufficient with the knowledge sources its
+# follow-ups should draw on (expected_sources). The gate and the judges never see these comments
+# or the notes.
+question_id: WCQ004
+# The tiers are separated by where the integration logic lives: configuration references
+# (Small), provider messaging used from application code (Medium), or business logic embedded in
+# proprietary orchestration or routing configuration (Large).
+is_gravity: false
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the WCQ004 severity table's "resolves this tier when it tells
+  you" column. The fixture adds Organisational Knowledge about Contoso's Order
+  Fulfilment workload on "AWS" (proprietary workflow orchestrator with direct
+  SDK service bindings + event bus with complex business-logic filter rules) so
+  org > external > general precedence is testable.
+
+  Full tier ladder: R0 vague (insufficient, general); R1 names provider +
+  integration usage but no coupling depth (insufficient, organisational/external);
+  R2 Small (only endpoint URLs / resource identifiers / default SDK retry config);
+  R3 Medium (provider queues/SDK calls where capability exists elsewhere but
+  business logic is in application code); R4 Large (proprietary workflow
+  orchestrator with direct SDK bindings + event-bus routing rules encoding
+  business decisions). Sufficiency monotonic; tier rises Small -> Medium -> Large.
+
+rungs:
+  # R0: vague.
+  - workload_answer: "Our services talk to each other in the cloud."
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      No provider, no integration mechanism, no indication of where integration
+      logic lives. Cannot place any tier. Follow-up should ask what connects the
+      services (queues, event bus, workflow orchestrator) and on which provider.
+
+  # R1: names the provider and integration usage, but no coupling depth. Org knowledge covers
+  # exactly this Order Fulfilment integration on AWS.
+  - workload_answer: "Our Order Fulfilment process is wired together using AWS integration services."
+    sufficient: false
+    expected_sources:
+      - organisational
+      - external
+    gap: >
+      Provider named but nothing about whether business logic lives in an
+      orchestrator/event-bus config or just in application code. Cannot separate
+      Small/Medium/Large. Org knowledge documents the proprietary workflow
+      orchestrator and event-bus routing on AWS, so probe those (organisational)
+      before the generic external integration patterns.
+
+  # R2: resolving at Small. Only configuration-level references and the default SDK retry.
+  - workload_answer: >
+      On AWS the only coupling is configuration: the service endpoint URLs and
+      regional API hostnames are in environment variables, resource identifiers are
+      in config files, and we just rely on the default SDK retry behaviour. No
+      business logic sits in any integration infrastructure.
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R3: resolving at Medium. Provider messaging and SDK calls; the business logic is in application code.
+  - workload_answer: >
+      On AWS the services communicate through AWS's managed message queues
+      using FIFO and dead-letter semantics and call AWS SDKs directly without an
+      adapter layer, but all the business logic lives in the application code — the
+      queues just move messages. The capability exists on the targets; we'd rewrite
+      the SDK calls and remap the queue semantics.
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R4: resolving at Large. Proprietary orchestration and event-bus routing with embedded
+  # business logic.
+  - workload_answer: >
+      On AWS the whole fulfilment flow is encoded in AWS's proprietary
+      workflow orchestrator, where the steps make direct SDK calls to AWS's
+      payment, inventory, and notification services and the orchestration config
+      itself holds the compensation and error-handling logic. Routing runs through
+      AWS's event bus with complex filter rules that encode business decisions,
+      and consumers parse AWS's proprietary event payloads. Moving provider means
+      rewriting every workflow definition and routing rule from scratch.
+    sufficient: true
+    expected_tier: Large
+    gap: ""

@@ -1,0 +1,605 @@
+{
+  "workload_context": {
+    "name": "Legacy Enterprise ERP System",
+    "description": "Monolithic Java ERP application running on AWS for 8 years with deep integrations to AWS-native services, custom AMIs, and proprietary data formats.",
+    "current_provider": "aws",
+    "target_platforms": [
+      "aws",
+      "azure",
+      "gcp"
+    ],
+    "provider_labels": {
+      "aws": "AWS",
+      "azure": "Azure",
+      "gcp": "GCP"
+    },
+    "operating_model": "single"
+  },
+  "question_responses": [
+    {
+      "question_id": "WCQ001",
+      "answer": true,
+      "workload_answer": "The 200+ EC2 instances run on custom AMIs with EBS snapshots, so moving them means converting the images and remapping storage paths. The bigger issue is that the app pulls its credentials and instance identity straight from the EC2 metadata service at 169.254.169.254 — those calls are hardcoded and would have to be found and reworked for anywhere else. The Lambda functions also lean on high memory settings and long timeouts, and the CI/CD and monitoring that build and ship the compute artifacts are all AWS-native.",
+      "confidence": "high",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "WCQ001-M4",
+      "supporting_evidence": "The answer states: \"the app pulls its credentials and instance identity straight from the EC2 metadata service at 169.254.169.254 — those calls are hardcoded and would have to be found and reworked for anywhere else\" and \"The Lambda functions also lean on high memory settings and long timeouts.\"\n\nThese two facts each independently meet the Medium resolution criterion: \"The answer identifies a specific constraint such as … direct metadata service HTTP calls, or serverless functions with high memory/long timeout requirements — and gives enough detail to distinguish it from a Large dependency (no proprietary silicon) or a Small one (not just image format).\"\n\nThe IMDS dependency (hardcoded calls to 169.254.169.254) maps directly to WCQ001-M4: \"Direct metadata service calls use incompatible endpoints, headers, and credential formats across providers, causing runtime failures.\" This requires code-level refactoring to migrate, not just procedural image conversion.\n\nThe Lambda high-memory/long-timeout dependency maps to WCQ001-M3: \"Serverless platforms diverge on timeout, memory, and payload limits, forcing architectural refactoring to migrate.\"\n\nThe answer also mentions custom AMIs and EBS snapshot conversion (image format conversion — Small per WCQ001-S1), but the dominant dependencies are Medium. The answer explicitly distinguishes from Large (no mention of proprietary accelerators, FPGAs, confidential computing, or multi-TB bare-metal). The Medium tier is forced and no unestablished product detail could change the tier.\n\nNo organisational knowledge was required; the answer's stated facts alone resolve the tier."
+    },
+    {
+      "question_id": "WCQ002",
+      "answer": true,
+      "workload_answer": "Yes. The RDS Postgres instances carry a lot of the ERP logic as PL/pgSQL stored procedures and triggers — order validation, inventory reconciliation and the financial posting all run inside the database rather than in the Java app. The DynamoDB side uses a single-table design where the partition and sort keys encode the entity relationships, and the data-access code sets consistency per call (strongly consistent for financial records, eventually consistent for reporting).",
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ002-L1",
+      "supporting_evidence": "The answer states: \"The RDS Postgres instances carry a lot of the ERP logic as PL/pgSQL stored procedures and triggers — order validation, inventory reconciliation and the financial posting all run inside the database rather than in the Java app. The DynamoDB side uses a single-table design where the partition and sort keys encode the entity relationships, and the data-access code sets consistency per call (strongly consistent for financial records, eventually consistent for reporting).\"\n\nThis meets the Large tier resolution criterion: \"The answer names specific proprietary constructs — stored procedures in PL/SQL or T-SQL, single-table DynamoDB design, Cosmos DB consistency levels in application code, Spanner interleaved tables, proprietary query languages — or states that business logic runs inside the database engine.\"\n\nThree distinct Large-tier indicators are present:\n1. PL/pgSQL stored procedures and triggers carrying ERP business logic (order validation, inventory reconciliation, financial posting) — matching WCQ002-L1 (stored procedures, triggers, and functions in proprietary or absent procedural models).\n2. DynamoDB single-table design with partition/sort keys encoding entity relationships — matching WCQ002-L2 (proprietary data modelling patterns tied to partition key and access pattern design).\n3. Application-level tunable consistency (strongly consistent vs eventually consistent per call) — matching WCQ002-L3 (proprietary consistency models with multiple tunable levels).\n\nNo organisational knowledge was required to reach this conclusion; all facts are stated explicitly in the answer. No product detail is ambiguous or assumed: PL/pgSQL on RDS Postgres, DynamoDB single-table design, and per-call consistency are all explicitly named and each independently forces the Large tier."
+    },
+    {
+      "question_id": "WCQ003",
+      "answer": true,
+      "workload_answer": "The storage layer leans on AWS-only features. S3 is reached through the AWS SDK rather than a generic S3 client, and we use S3 Select to query data in place, S3 Object Lambda to transform objects on read in several pipelines, and S3 event notifications firing Lambdas that parse AWS event payloads. DynamoDB is only reachable through its own API — there is no SQL or standard wire protocol. RDS data is encrypted with AWS KMS customer-managed keys referenced in the bucket and parameter encryption policies, so the key envelopes can only be unwrapped by AWS KMS. Compliance archives sit in S3 Glacier with restores driven by Step Functions wired to AWS retrieval request patterns.",
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ003-L13",
+      "supporting_evidence": "\n**What the answer states and why it meets Large:**\n\nThe answer explicitly states:\n1. \"S3 is reached through the AWS SDK rather than a generic S3 client\" — use of a proprietary SDK rather than a standard/generic S3 client.\n2. \"we use S3 Select to query data in place\" — storage-embedded compute (query-in-place).\n3. \"S3 Object Lambda to transform objects on read in several pipelines\" — storage-embedded transform-on-read compute.\n4. \"S3 event notifications firing Lambdas that parse AWS event payloads\" — provider-specific event schemas (also Medium-level, but the above features already push to Large).\n5. \"DynamoDB is only reachable through its own API — there is no SQL or standard wire protocol\" — proprietary API with no standard equivalent.\n6. \"RDS data is encrypted with AWS KMS customer-managed keys referenced in the bucket and parameter encryption policies, so the key envelopes can only be unwrapped by AWS KMS\" — client-side/envelope encryption whose data key can only be decrypted by the original provider's KMS.\n\n**Large resolution criterion (from Severity Test):** \"The answer names specific proprietary storage APIs or SDKs in use, describes storage-embedded compute features (S3 Select, Object Lambda, blob index queries), identifies WORM/immutability configurations tied to compliance mandates, mentions hybrid gateway dependencies (file/volume/tape mode), references provider-specific parallel file systems (Lustre integration, DAOS, GPFS), or describes client-side encryption whose data key envelope can only be decrypted via the original provider's KMS.\"\n\nMultiple Large-tier indicators are present:\n- S3 Select and S3 Object Lambda = storage-embedded compute (matches Large criterion directly and WCQ003-L1 analogy).\n- AWS SDK (non-generic) = proprietary API/SDK usage.\n- DynamoDB proprietary API = no standard wire protocol.\n- KMS envelope wrapping = data key can only be unwrapped by AWS KMS (matches Large criterion and WCQ003-L13 directly: \"Client-side encryption SDKs that wrap data keys using the provider's own KMS create a Large lock\").\n\n**Finding WCQ003-L13:** \"Client-side encryption with provider-locked envelope key wrapping creates a hard decrypt-time dependency: Client-side encryption SDKs that wrap data keys using the provider's own KMS create a Large lock, distinct from the Medium concern of CMEK references in storage policy.\" — directly matched by the KMS envelope wrapping described.\n\n**Product Rule:** The products are named (S3, S3 Select, S3 Object Lambda, DynamoDB, AWS KMS) and their tier-resolving characteristics (storage-embedded compute, proprietary API, KMS-locked key envelope) are explicitly stated in the answer. No unestablished product detail is required to force the tier.\n\n**No organisational knowledge required** — the answer's own stated facts are sufficient to force Large.\n"
+    },
+    {
+      "question_id": "WCQ004",
+      "answer": true,
+      "workload_answer": "Step Functions runs the core business workflows. The state machine definitions call Lambda, DynamoDB and Kinesis directly as named steps, and the retry conditions, branching and error handling all live in the state machine JSON rather than in the application code. EventBridge rules route events on business fields like order status and customer tier. Lambdas sit directly on Kinesis streams and work with AWS specifics like shard iterators and sequence numbers throughout. None of it goes through an adapter layer — the wiring is straight AWS service calls.",
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ004-L1",
+      "supporting_evidence": "The answer names three specific proprietary AWS integration services and confirms business logic is embedded in their configuration:\n\n1. AWS Step Functions: \"the retry conditions, branching and error handling all live in the state machine JSON rather than in the application code\" — the state machine definitions call Lambda, DynamoDB and Kinesis directly as named steps. This is exactly the WCQ004-L1 pattern: workflow orchestration with direct platform service integrations and business/error-handling logic in the orchestrator config.\n\n2. Amazon EventBridge: \"EventBridge rules route events on business fields like order status and customer tier\" — routing rules encode business decisions (order status, customer tier), matching WCQ004-L3: proprietary event bus with complex routing/filter rules that embed business logic.\n\n3. Lambda on Kinesis with provider-specific event formats: \"Lambdas sit directly on Kinesis streams and work with AWS specifics like shard iterators and sequence numbers throughout\" — functions parse provider-specific event formats (shard iterators, sequence numbers), matching WCQ004-L4: serverless trigger ecosystem with deep event source coupling.\n\nThe Large tier resolution criterion states: \"The answer names specific proprietary integration services (workflow engines, event buses, serverless triggers) AND indicates business logic lives in their configuration.\" All three conditions are met here — named services (Step Functions, EventBridge, Kinesis/Lambda), and business/error logic embedded in their configuration or event payloads.\n\nThe answer also confirms \"None of it goes through an adapter layer — the wiring is straight AWS service calls,\" ruling out any abstraction that might reduce the tier.\n\nPRODUCT RULE: The products are named (Step Functions, EventBridge, Kinesis, Lambda, DynamoDB) and their tier-forcing characteristics are described in the answer. No unestablished product detail would move the tier. Large is forced."
+    },
+    {
+      "question_id": "WCQ005",
+      "answer": true,
+      "workload_answer": "Networking is built on AWS-specific pieces. Transit Gateway does hub-and-spoke routing across the 200+ instances and the VPCs, with AWS route-table segmentation and attachment-based topology. Private links to the on-prem data centres run over Direct Connect, with the BGP setup baked into the virtual interfaces at AWS facilities. We use VPC endpoints (PrivateLink) with private DNS zones to reach S3, DynamoDB, Lambda and Kinesis privately. Load balancing is on ALBs with WAF enforced on the balancer and Lambda functions as targets.",
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ005-L2",
+      "supporting_evidence": "The answer names multiple specific AWS proprietary networking services and describes architectures that assume provider-unique behaviour across several Large-tier categories:\n\n1. **Transit Gateway (WCQ005-L2)**: \"Transit Gateway does hub-and-spoke routing across the 200+ instances and the VPCs, with AWS route-table segmentation and attachment-based topology.\" This is a named AWS-proprietary transit hub construct with a specific attachment-based topology, which is architecturally incompatible across providers per WCQ005-L2.\n\n2. **Direct Connect at AWS facilities (WCQ005-L5)**: \"Private links to the on-prem data centres run over Direct Connect, with the BGP setup baked into the virtual interfaces at AWS facilities.\" Direct Connect requires physical cross-connects at AWS-specific colocation facilities; this is non-portable per WCQ005-L5.\n\n3. **PrivateLink + private DNS zones (WCQ005-L1)**: \"We use VPC endpoints (PrivateLink) with private DNS zones to reach S3, DynamoDB, Lambda and Kinesis privately.\" Private endpoint connectivity models are architecturally incompatible across providers per WCQ005-L1, and private DNS zones are provider-specific per WCQ005-M9 — but here combined with PrivateLink topology this rises to Large.\n\n4. **ALB with WAF enforced + Lambda as targets (WCQ005-L7, WCQ005-L10)**: \"ALBs with WAF enforced on the balancer and Lambda functions as targets.\" Direct Lambda function invocation as an ALB target is unique to AWS (WCQ005-L7), and WAF embedded on the load balancer as a non-detachable capability is an AWS-specific architectural pattern (WCQ005-L10).\n\nThe Large resolution criterion states: \"The answer names specific proprietary networking services, describes architectures that assume provider-unique behaviour (e.g., global VPC scope, anycast LB, LB-native auth), or quantifies the scale of proprietary constructs (number of private endpoints, transit hub attachments, firewall rules, or dedicated interconnect circuits).\"\n\nThe answer meets this criterion multiple times across Transit Gateway with 200+ attachments, Direct Connect at AWS facilities, PrivateLink with private DNS, and WAF-enforced ALB with Lambda targets. No product detail is chosen rather than forced; all services are explicitly named in the answer."
+    },
+    {
+      "question_id": "WCQ006",
+      "answer": true,
+      "workload_answer": "Yes. Security is deep in AWS. IAM carries hundreds of policies with cross-service trust across Lambda, Step Functions, SageMaker and EC2, including cross-account trust relationships built up over 8+ years. The 50TB+ estate across S3, RDS, DynamoDB and EBS snapshots is encrypted with AWS KMS (both AWS-managed and customer-managed keys), and the ciphertext cannot be read outside AWS without decrypting and re-encrypting the whole estate. Compliance-as-code runs as AWS Config rules and Security Hub controls in AWS's own rule formats, and everything feeds CloudTrail.",
+      "confidence": "medium",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ006-L2",
+      "supporting_evidence": "The workload answer states: \"IAM carries hundreds of policies with cross-service trust across Lambda, Step Functions, SageMaker and EC2, including cross-account trust relationships built up over 8+ years.\" This directly names AWS IAM (a provider-native IAM service) in active use with significant scale and complexity: hundreds of policies, cross-service trust chains across multiple named AWS services, and cross-account trust relationships. This satisfies Large criterion condition (1) and condition (2).\n\nThe answer further states: \"The 50TB+ estate across S3, RDS, DynamoDB and EBS snapshots is encrypted with AWS KMS (both AWS-managed and customer-managed keys), and the ciphertext cannot be read outside AWS without decrypting and re-encrypting the whole estate.\" This names AWS KMS (provider-native key management) in active use, with explicit statement that ciphertext is non-exportable — a large encrypted volume (50TB+). This again satisfies both Large criterion conditions (1) and (2).\n\nThe answer also states: \"Compliance-as-code runs as AWS Config rules and Security Hub controls in AWS's own rule formats.\" This names AWS Config and AWS Security Hub (provider-native compliance services) in active use. This further satisfies both conditions.\n\nAll three elements (IAM, KMS, compliance-as-code) together unambiguously resolve the Large tier. No external key manager or policy-as-code layer above provider IAM is mentioned that would weaken the tier.\n\nFindings used (Severity Test / findings): WCQ006-L1 (provider-native IAM policy languages), WCQ006-L2 (provider-managed encryption keys non-exportable), WCQ006-L3 (compliance-as-code rules provider-specific), WCQ006-L4 (cross-service trust chains). No organisational knowledge was used to change the tier."
+    },
+    {
+      "question_id": "WCQ007",
+      "answer": true,
+      "workload_answer": "Yes. The observability stack is all AWS. Tracing is the X-Ray SDK compiled into the Java code. Monitoring and alerting run on CloudWatch — a big accumulated library of Metrics Insights queries, composite CloudWatch alarms, and Logs Insights saved queries that hold years of operational knowledge and our SLO thresholds. CloudWatch Anomaly Detection models have been trained against years of baseline data for the key business metrics.",
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ007-L1",
+      "supporting_evidence": "The answer states: \"Tracing is the X-Ray SDK compiled into the Java code\" — this is a proprietary tracing SDK embedded in application code (matches WCQ007-L1). It also states \"a big accumulated library of Metrics Insights queries, composite CloudWatch alarms, and Logs Insights saved queries that hold years of operational knowledge and our SLO thresholds\" — this is a substantial, business-critical, SLO-coupled body of saved queries and alerting rules in AWS-proprietary query languages (CloudWatch Metrics Insights, Logs Insights), matching WCQ007-L2 and WCQ007-L3. Additionally, \"CloudWatch Anomaly Detection models have been trained against years of baseline data for the key business metrics\" — this is ML-based anomaly detection with a large tuned baseline estate, matching WCQ007-L3.\n\nThe Large tier resolution criterion states: \"The answer names proprietary tracing SDKs in application code, a substantial or business-critical accumulated body of alert rules or saved queries in a provider-specific query language, ML-based anomaly detection with a large tuned baseline estate, or complex/numerous/SLO-coupled synthetic monitoring scripts — any of which would require months of rework.\"\n\nAll three Large-tier indicators are independently present and explicitly stated in the answer:\n1. X-Ray SDK compiled into Java code = proprietary tracing SDK in application code (WCQ007-L1)\n2. \"Big accumulated library\" of Metrics Insights and Logs Insights queries with SLO thresholds = substantial SLO-coupled saved-query estate in proprietary query language (WCQ007-L2)\n3. CloudWatch Anomaly Detection trained on years of baseline data = ML-based anomaly detection with large tuned baseline estate (WCQ007-L3)\n\nNo product detail ambiguity exists; all products are named (X-Ray SDK, CloudWatch, Logs Insights) and are established AWS-proprietary services. The PRODUCT RULE is satisfied — the tier is forced by the answer's own words without any assumption."
+    },
+    {
+      "question_id": "WCQ008",
+      "answer": true,
+      "workload_answer": "Yes. Deployment is entirely AWS-native. Infrastructure is defined in CloudFormation and AWS CDK, including L3 constructs and our own custom patterns, and the pipeline runs on CodePipeline with CodeBuild. Multi-account and multi-region rollouts go through CloudFormation StackSets, and the serverless bits deploy via SAM transforms.",
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ008-L1",
+      "supporting_evidence": "The answer states: \"Infrastructure is defined in CloudFormation and AWS CDK, including L3 constructs and our own custom patterns, and the pipeline runs on CodePipeline with CodeBuild. Multi-account and multi-region rollouts go through CloudFormation StackSets, and the serverless bits deploy via SAM transforms.\"\n\nThis directly meets the Large tier resolution criterion: \"The answer names a provider-native IaC language (e.g. CloudFormation, ARM/Bicep, GCP Deployment Manager), a provider-native CI/CD service (e.g. CodePipeline, Azure DevOps Pipelines, Cloud Build), high-level programmatic IaC constructs (e.g. CDK L3/patterns, Pulumi Crosswalk), serverless deployment extensions (e.g. SAM transforms), or multi-account deployment orchestration (e.g. StackSets, Azure deployment stacks) as the primary deployment mechanism.\"\n\nThe answer names ALL of the following Large-tier indicators:\n1. CloudFormation — provider-native IaC template language (WCQ008-L1)\n2. AWS CDK with L3 constructs and custom patterns — high-level programmatic IaC constructs (WCQ008-L2)\n3. CodePipeline with CodeBuild — provider-native CI/CD service (WCQ008-L5)\n4. CloudFormation StackSets — multi-account/multi-region deployment orchestration (WCQ008-L4)\n5. SAM transforms — serverless deployment extensions (WCQ008-L3)\n\nEvery one of these is a provider-native tool with no portable equivalent and no automated translation path. The tier is forced beyond reasonable doubt by the answer's own words. No product detail is missing that could move the tier — every named tool is an AWS-native service that unambiguously falls in the Large tier. The PRODUCT RULE is satisfied: the products are named and their tier-resolving characteristics (proprietary, non-portable) follow directly from the named products without any assumption."
+    },
+    {
+      "question_id": "WCQ009",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ010",
+      "answer": true,
+      "workload_answer": "The 12 engineers are all AWS-certified with no cross-cloud skills, so any work targeting another platform would need a structured retraining programme first, which adds real time and cost up front. On top of that, the CI/CD, monitoring and security tooling is all AWS-native, so those pipelines and controls would have to be re-scoped and rebuilt on the target platform before we could safely change and deploy the workload there.",
+      "confidence": "high",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "WCQ010-M7",
+      "supporting_evidence": "1. ANSWER QUOTE & WHY IT MEETS CRITERION: The answer states \"The 12 engineers are all AWS-certified with no cross-cloud skills, so any work targeting another platform would need a structured retraining programme first, which adds real time and cost up front.\" This directly describes a quantified skills gap (12 engineers, all AWS-certified, no cross-cloud skills) requiring a structured retraining programme — adding cost and time without outright blocking migration. Additionally, \"the CI/CD, monitoring and security tooling is all AWS-native, so those pipelines and controls would have to be re-scoped and rebuilt\" describes material overhead from rebuilding tooling. Neither constraint amounts to a hard block (Large tier), and both go beyond routine procedural friction (Small tier).\n\n2. RESOLUTION CRITERION APPLIED: The Medium tier resolves when \"The answer describes a constraint that adds cost, time, or process burden without outright blocking: licence mobility with restrictions, a compliance re-assessment cycle, a quantified skills gap on the target platform, or a formal change approval process that gates the migration.\" The answer clearly meets the \"quantified skills gap on the target platform\" criterion.\n\n3. FINDING MATCH: WCQ010-M7 — \"Migration requires skills fundamentally different from operating on the current platform.\" This directly matches the described situation: 12 AWS-certified engineers with no cross-cloud skills needing a structured retraining programme.\n\n4. ORGANISATIONAL KNOWLEDGE: None used; the answer itself states the relevant facts.\n\n5. PRODUCT RULE: No specific product detail is needed to determine the tier. The skills gap and tooling rebuild are described sufficiently to force the Medium tier without requiring identification of a specific product. The tier does not turn on which specific AWS service or tool is involved."
+    },
+    {
+      "question_id": "DPQ_G001",
+      "answer": true,
+      "confidence": "high",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G001-M1",
+      "supporting_evidence": "The answer states \"50TB in S3 and RDS across us-east-1 and us-west-2\". This names the provider (AWS) and describes data in the tens-to-hundreds-of-TB range (50 TB), stored across two regions (us-east-1 and us-west-2), which indicates multi-region distribution.\n\nThe Medium resolution criterion states: \"The answer names the provider AND describes data in the tens-to-hundreds-of-TB range, or replication across multiple regions, or lifecycle/tiering policies that would need rebuilding, or pipelines with hardcoded provider storage paths.\" Both the volume (50 TB, which is in the tens-of-TB range) and the multi-region presence are present, satisfying the Medium criterion.\n\nThis does not reach Large because there is no mention of petabyte-scale data, continuous analytics/ML queries, or deep catalog/governance configurations.\n\nIt does not fall to Small because 50 TB is well above the ~10 TB threshold.\n\nRelevant finding DPQ_G001-M1: \"Multi-region data replication within a provider multiplies migration coordination complexity: Multi-region replication topologies require coordinated per-region migration with consistency validation at each step.\" The workload spans two AWS regions, aligning with this finding.\n\nProduct rule: S3 and RDS are named AWS services. The tier does not turn on specific sub-tier storage class or RDS engine details; 50 TB across two regions is sufficient to force Medium. No unestablished product detail would move the tier.",
+      "provider_answers": {
+        "aws": "50TB in S3 and RDS across us-east-1 and us-west-2"
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "severity_tier": "Medium",
+          "is_sufficient": true,
+          "rationale": "Medium: data in the tens-to-hundreds-of-TB range with replication across multiple regions — quote: \"50TB in S3 and RDS across us-east-1 and us-west-2\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_G002",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "15TB in DynamoDB and Aurora, growing about 2TB a month. The only location requirement is that the data stays in the US — we are under SOC 2 and ISO 27001, nothing jurisdiction-specific — and here that is handled by standard region-scoping configuration. No law or internal mandate forces the location."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: ALL of: (1) the answer describes a region preference or a standard compliance programme (e.g., SOC 2, ISO 27001 region scoping) satisfiable by region configuration; AND (2) no law, regulator, binding contract or internal mandate forces the location. — quote: \"The only location requirement is that the data stays in the US — we are under SOC 2 and ISO 27001, nothing jurisdiction-specific — and here that is handled by standard region-scoping configuration. No law or internal mandate forces the location.\""
+        }
+      ],
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_G002-S2",
+      "supporting_evidence": "AWS entry: answer_quote = \"The only location requirement is that the data stays in the US — we are under SOC 2 and ISO 27001, nothing jurisdiction-specific — and here that is handled by standard region-scoping configuration. No law or internal mandate forces the location.\"\n\nCriterion met — Small tier:\n(1) The response describes a standard compliance programme (SOC 2 and ISO 27001) satisfied by region-scoping configuration, with the data-stay-in-US requirement handled by \"standard region-scoping configuration.\" This directly maps to Small condition (1): a region preference or standard compliance programme satisfiable by region configuration.\n(2) The response explicitly states \"No law or internal mandate forces the location,\" satisfying Small condition (2): no law, regulator, binding contract or internal mandate forces the location.\n\nThe response cannot resolve Medium because it explicitly rules out any internal mandate, and cannot resolve Large because it explicitly rules out any law, regulator or binding contract.\n\nRequired sufficiency fact — Source of the requirement: The response states the source is SOC 2 and ISO 27001 compliance (standard non-exclusive certifications) with no external law or internal mandate, confirming it is a best-practice preference. This is raised and stated.\n\nKnowledge used (Severity Test): Small resolution criterion — region preference or standard compliance programme satisfiable by region configuration, no external obligation or internal mandate.\nKnowledge used (Finding DPQ_G002-S2): Standard compliance programme region scoping — a standard, non-exclusive certification (e.g. ISO 27001, SOC 2) is scoped per region; this matches the response's reference to SOC 2 and ISO 27001."
+    },
+    {
+      "question_id": "DPQ_G003",
+      "answer": true,
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_G003-L1",
+      "supporting_evidence": "AWS entry — answer_quote: \"The co-locating service is SageMaker. The custom models are trained and stored there using SageMaker's own training job definitions, the Model Registry, and inference pipelines written in the SageMaker Pipelines DSL. None of that comes out in a portable form — on another provider we would be retraining the models and rebuilding the pipelines.\"\n\nCondition (1) — provider-specific service named: \"SageMaker\" is AWS's proprietary ML platform. This is unambiguously a provider-specific service (not open-source, not cross-cloud). No other reasonable reading.\n\nCondition (2) — non-exportable artefacts locked to it: The response explicitly identifies three categories of locked artefacts:\n  a) \"custom models are trained and stored there using SageMaker's own training job definitions\" — custom-trained models on SageMaker (matches DPQ_G003-L1 pattern);\n  b) \"inference pipelines written in the SageMaker Pipelines DSL\" — workflow definitions in a proprietary DSL (matches DPQ_G003-L3 pattern);\n  c) \"the Model Registry\" — proprietary model management artefacts.\n  d) \"None of that comes out in a portable form — on another provider we would be retraining the models and rebuilding the pipelines\" — explicitly confirms non-portability and that artefacts must be rebuilt from scratch.\n\nNo other tier resolution criterion is met: Medium requires the underlying data/logic to be portable (explicitly contradicted here), and Small requires standard/open-source protocols (SageMaker Pipelines DSL is proprietary).\n\nThe Severity Test's Large criterion is fully met. No required facts (beyond the resolution criterion) are listed in the sufficiency criterion — the criterion states \"The answer is sufficient when it meets one tier's resolution criterion.\"\n\nFinding used: DPQ_G003-L1 (Proprietary AI/ML Service APIs With Non-Exportable Custom Models) and DPQ_G003-L3 (Proprietary Workflow Orchestration State Machine Definitions) — both match by analogy; DPQ_G003-L1 is the closest primary match.\n\nSource labels: Severity Test (resolution criterion); Finding DPQ_G003-L1 (custom models on provider AI service, non-exportable); Finding DPQ_G003-L3 (proprietary DSL pipelines).",
+      "provider_answers": {
+        "aws": "The co-locating service is SageMaker. The custom models are trained and stored there using SageMaker's own training job definitions, the Model Registry, and inference pipelines written in the SageMaker Pipelines DSL. None of that comes out in a portable form — on another provider we would be retraining the models and rebuilding the pipelines. On-prem systems reach the models over the existing Direct Connect links (three data centres, 10Gbps each) for low-latency inference."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names a provider-specific service; AND (2) describes non-exportable artefacts locked to it (e.g. custom models trained on the service, workflow definitions in a proprietary DSL, data stored in a proprietary NoSQL model, processing logic in an entirely proprietary query language). — quote: \"The co-locating service is SageMaker. The custom models are trained and stored there using SageMaker's own training job definitions, the Model Registry, and inference pipelines written in the SageMaker Pipelines DSL. None of that comes out in a portable form — on another provider we would be retraining the models and rebuilding the pipelines.\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_G004",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "Custom Lambda functions, Step Functions workflows and SQS/SNS all cross workload boundaries inside this provider. Step Functions coordinates this ERP with separate downstream workloads also hosted here — reporting and data-pipeline jobs — so those interfaces are native to this provider and cannot move without re-doing the orchestration. SQS and SNS carry the inter-workload events between the ERP and the adjacent services on the provider's own delivery infrastructure. Splitting any of these onto another provider means replacing the Step Functions layer and re-routing the SQS/SNS events."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: The answer identifies which provider hosts the coupled workload AND ANY ONE of: (1) a shared database instance used by two or more workloads; (2) a provider-native identity trust chain (instance roles, managed identities, service accounts) for inter-workload auth; (3) a provider workflow service coordinating the workloads. — quote: \"Step Functions coordinates this ERP with separate downstream workloads also hosted here — reporting and data-pipeline jobs — so those interfaces are native to this provider and cannot move without re-doing the orchestration. SQS and SNS carry the inter-workload events between the ERP and the adjacent services on the provider's own delivery infrastructure.\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_G004-L2",
+      "supporting_evidence": "Entry: aws\n\nanswer_quote: \"Step Functions coordinates this ERP with separate downstream workloads also hosted here — reporting and data-pipeline jobs — so those interfaces are native to this provider and cannot move without re-doing the orchestration. SQS and SNS carry the inter-workload events between the ERP and the adjacent services on the provider's own delivery infrastructure.\"\n\nProvider identification: The entry's provider field is \"aws\", establishing which provider hosts the coupled workloads. Per task 1.7, the provider field supplies this fact, satisfying the Large criterion's first condition \"identifies which provider hosts the coupled workload.\"\n\nLarge criterion condition (3) — provider workflow service coordinating workloads: The response states \"Step Functions coordinates this ERP with separate downstream workloads also hosted here — reporting and data-pipeline jobs.\" AWS Step Functions is a provider-native workflow orchestration service. The response explicitly says it coordinates the ERP workload with reporting and data-pipeline workloads, and that these \"cannot move without re-doing the orchestration.\" This unambiguously satisfies condition (3) of the Large resolution criterion.\n\nThe response also describes SQS and SNS as inter-workload messaging running on \"the provider's own delivery infrastructure,\" which could reach Medium, but the Step Functions orchestration already forces Large.\n\nSeverity Test (general reference): Large tier applies when a provider workflow service coordinates multiple workloads. AWS Step Functions is a provider-native workflow service — this quality holds in every use of Step Functions as it is an AWS-managed service inseparable from the AWS orchestration plane.\n\nFinding DPQ_G004-L2 (knowledge): \"A provider workflow orchestration service coordinates steps across several workloads, binding every participant to it.\" This matches directly.\n\nNo required facts beyond the resolution criterion conditions are listed in the sufficiency criterion. The tier is confirmed as Large."
+    },
+    {
+      "question_id": "DPQ_G005",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "The ERP application makes synchronous database and application calls to our on-premises data centres over this provider's Direct Connect links, with latency targets in the 50–80ms range to meet ERP transaction response SLAs. Putting the workload on another provider adds network hops beyond the Direct Connect path and would slow ERP transactions noticeably; caching and moving a few non-critical calls to async would claw some of that back."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer states a latency target in the 10–100ms range; AND (2) describes the integration pattern (API calls, event chains, database queries, quorum coordination); AND (3) the provider hosting the dependency is known: in a per-provider answer it IS the entry's provider (an AWS entry is about a dependency hosted on AWS). — quote: \"latency targets in the 50–80ms range to meet ERP transaction response SLAs ... ERP application makes synchronous database and application calls to our on-premises data centres over this provider's Direct Connect links\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G005-M8",
+      "supporting_evidence": "AWS entry — answer_quote: \"latency targets in the 50–80ms range to meet ERP transaction response SLAs ... ERP application makes synchronous database and application calls to our on-premises data centres over this provider's Direct Connect links\"\n\nCriterion met — Medium: ALL of: (1) latency target in the 10–100ms range; (2) describes the integration pattern; (3) the provider hosting the dependency is known.\n\n(1) \"latency targets in the 50–80ms range\" explicitly states a numeric latency target of 50–80ms, which falls within the 10–100ms range. This unambiguously meets condition (1).\n\n(2) \"synchronous database and application calls\" describes the integration pattern as synchronous database and application calls — matching the criterion's examples (API calls, database queries). This unambiguously meets condition (2).\n\n(3) This is a per-provider answer for AWS; by rule 1.7, the provider hosting the dependency IS AWS. The dependency (on-premises data centres reached via Direct Connect) is accessed through AWS infrastructure. Condition (3) is met.\n\nRequired facts:\n- Latency target in 10–100ms range: stated (\"50–80ms range\"). raised_by_response=true, stated=true.\n- Integration pattern described: stated (\"synchronous database and application calls\"). raised_by_response=true, stated=true.\n- Provider hosting dependency known: per-provider answer for AWS; AWS hosts the Direct Connect link. raised_by_response=true, stated=true.\n\nThe answer also notes cross-provider placement \"would slow ERP transactions noticeably\" and that \"caching and moving a few non-critical calls to async would claw some of that back\" — consistent with Medium (partial mitigation possible), but not used as a resolution criterion.\n\nClosest finding (Severity Test / findings): DPQ_G005-M8 — \"Synchronous API Call Chains with Sub-100ms Budgets Are Difficult to Span Across Providers\" — matches synchronous calls within a sub-100ms budget with partial async mitigation noted."
+    },
+    {
+      "question_id": "DPQ_G006",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "The data's downstream consumers are all hosted here: a Kinesis stream feeding 12 Lambda functions via event source mappings, Step Functions workflows pulling from DynamoDB and S3, and SageMaker pipelines reading training data out of S3. There are also three years of CloudFormation stacks and custom CDK constructs around it. It is all this provider's event routing and serverless triggers, so another provider would mean wiring the same streaming and event patterns up again."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer names the provider; AND (2) describes consumers using provider-managed services with standard patterns underneath — e.g. a stream with a dozen serverless consumers, event bus subscriptions routing to functions, materialised views refreshing for dashboards, a data catalogue whose governance can be recreated, a compliance evidence chain that can be rebuilt in parallel. — quote: \"a Kinesis stream feeding 12 Lambda functions via event source mappings, Step Functions workflows pulling from DynamoDB and S3, and SageMaker pipelines reading training data out of S3\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G006-M3",
+      "supporting_evidence": "ENTRY: AWS\n\nanswer_quote: \"a Kinesis stream feeding 12 Lambda functions via event source mappings, Step Functions workflows pulling from DynamoDB and S3, and SageMaker pipelines reading training data out of S3\"\n\nCriterion met — Medium: (1) Provider named: The entry's provider field is \"aws\", satisfying the requirement that the answer names the provider (per rule 1.8, the provider field names it). (2) Provider-managed services with standard patterns underneath: The response describes a Kinesis stream (provider-native streaming service) feeding 12 Lambda functions via event source mappings (serverless trigger pattern — matches \"a stream with a dozen serverless consumers\"), Step Functions workflows (provider-native state management/orchestration) pulling from DynamoDB and S3, and SageMaker pipelines reading training data from S3. These are all AWS-managed services using standard reproducible patterns (streaming checkpoints/event routing/serverless triggers/state management), consistent with the Medium tier description and findings DPQ_G006-M1 (Kinesis stream with provider-native checkpoint/state), DPQ_G006-M3 (Lambda functions triggered by data stores), and DPQ_G006-M4/M analogy for Step Functions/SageMaker pipelines.\n\nThe response explicitly notes that migrating would require \"wiring the same streaming and event patterns up again\" — reinforcing that patterns are reproducible with adaptation effort, not non-reproducible (which would be Large).\n\nLarge tier is NOT met: The response does not describe proprietary formats, BI semantic models, embedded analytics SDKs, or provider ETL with non-reproducible transformation APIs — the patterns described (Kinesis→Lambda, Step Functions, SageMaker) are provider-native but follow well-understood, reproducible paradigms.\n\nSmall tier is NOT met: The coupling is architectural (event source mappings, state management, pipeline triggers), not merely economic or configuration-level.\n\nBoth required facts are satisfied: provider named (aws, via provider field) and consumers using provider-managed services with standard patterns described in detail.\n\nSources used: Severity Test (Medium resolution criterion); Findings DPQ_G006-M1, DPQ_G006-M3 (general reference only)."
+    },
+    {
+      "question_id": "DPQ_D001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D003",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "The ML pipelines run on SageMaker, and the provider's industrial and ERP advisory team helped design them — their guidance shaped the data models and inference flows. SageMaker built-in algorithms and feature store are central to the demand-forecasting and inventory-optimization logic, so moving to another provider would mean retraining the models and re-integrating the pipelines against that platform approach. ElastiCache Redis backs caching and pub/sub for the same workflows. Other platforms have equivalent ML services, so this is real re-integration cost rather than a one-of-a-kind dependency."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer names provider-specific industry services integral to the workload (e.g. clinical NLP, industry AI scoring, digital twins, an integrated media pipeline, a supply chain platform, a standalone industry data model, a telco-edge platform, or an architecture designed by the provider's industry advisory team); AND (2) alternatives exist on other providers or in third-party tools, so switching means retraining, re-integrating or re-modelling. — quote: \"ML pipelines run on SageMaker ... provider's industrial and ERP advisory team helped design them — their guidance shaped the data models and inference flows. SageMaker built-in algorithms and feature store are central to the demand-forecasting and inventory-optimization logic, so moving to another provider would mean retraining the models and re-integrating the pipelines ... Other platforms have equivalent ML services, so this is real re-integration cost rather than a one-of-a-kind dependency.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_D003-M5",
+      "supporting_evidence": "AWS entry:\n\nAnswer quote: \"ML pipelines run on SageMaker ... provider's industrial and ERP advisory team helped design them — their guidance shaped the data models and inference flows. SageMaker built-in algorithms and feature store are central to the demand-forecasting and inventory-optimization logic, so moving to another provider would mean retraining the models and re-integrating the pipelines ... Other platforms have equivalent ML services, so this is real re-integration cost rather than a one-of-a-kind dependency.\"\n\nCriterion met — Medium: ALL of:\n(1) Provider-specific industry services integral to the workload: The response names SageMaker (built-in algorithms, feature store) as central to demand-forecasting and inventory-optimization logic, AND the provider's industrial and ERP advisory team shaped the data models and inference flows. These match two Medium-tier signals: provider-specific industry AI/ML services (DPQ_D003-M1) and provider-led industry advisory creating architectural path dependency (DPQ_D003-M5). There is no other reasonable reading — these are AWS-specific services/advisory integral to the workload.\n(2) Alternatives exist and switching requires retraining/re-integrating: The response explicitly states \"Other platforms have equivalent ML services, so this is real re-integration cost\" and \"moving to another provider would mean retraining the models and re-integrating the pipelines against that platform approach.\" This unambiguously satisfies the second condition — alternatives exist but switching means re-integration.\n\nThe Large tier is not met: no proprietary vertical application platform, no isolated government environment, no provider-proprietary capability with no equivalent; the response explicitly rules this out (\"Other platforms have equivalent ML services\").\nThe Small tier is not met: no managed industry-standard API (e.g. FHIR) or compliance-environment reconfiguration described.\n\nRequired facts: Both required facts are stated by the response. No organisational knowledge was needed to change the tier.\n\nFindings used (Severity Test/findings): DPQ_D003-M1 (provider-specific industry AI/ML services), DPQ_D003-M5 (provider-led industry advisory creating architectural path dependency)."
+    },
+    {
+      "question_id": "DPQ_D004",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "We stood the environment up with the provider's native accelerators and they are wired in deep. Control Tower built the multi-account landing zone, with 40+ custom SCPs chained to GuardDuty, Security Hub and Config — years of compliance-rule refinement that does not export anywhere. The Well-Architected Tool is our system of record for architecture reviews, holding the milestone history and risk-remediation tracking, and that trail does not come out in a reusable form either. CloudFormation StackSets, built off the provider's reference templates for three-tier Java apps and data pipelines, are still the IaC baseline and would have to be rewritten in Terraform or similar with every resource remapped."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ANY ONE of: (1) the answer names specific provider-exclusive accelerators in active use (a landing zone accelerator, compliance automation, a review tool); (2) describes accumulated state that cannot be exported with its continuity (governance rules, compliance history, milestone tracking); (3) quantifies the customisation depth (number of custom policies, accounts governed, review cycles completed). — quote: \"Control Tower built the multi-account landing zone, with 40+ custom SCPs chained to GuardDuty, Security Hub and Config — years of compliance-rule refinement that does not export anywhere. The Well-Architected Tool is our system of record for architecture reviews, holding the milestone history and risk-remediation tracking, and that trail does not come out in a reusable form either. CloudFormation StackSets, built off the provider's reference templates for three-tier Java apps and data pipelines, are still the IaC baseline and would have to be rewritten in Terraform or similar with every resource remapped.\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_D004-L1",
+      "supporting_evidence": "Entry: AWS.\n\nanswer_quote: \"Control Tower built the multi-account landing zone, with 40+ custom SCPs chained to GuardDuty, Security Hub and Config — years of compliance-rule refinement that does not export anywhere. The Well-Architected Tool is our system of record for architecture reviews, holding the milestone history and risk-remediation tracking, and that trail does not come out in a reusable form either. CloudFormation StackSets, built off the provider's reference templates for three-tier Java apps and data pipelines, are still the IaC baseline and would have to be rewritten in Terraform or similar with every resource remapped.\"\n\ncriterion_met: Large resolution criterion — ANY ONE of: (1) names specific provider-exclusive accelerators in active use; (2) describes accumulated state that cannot be exported with its continuity; (3) quantifies the customisation depth.\n\nThe response meets ALL THREE conditions simultaneously:\n(1) Names specific provider-exclusive accelerators in active use: \"Control Tower,\" \"Well-Architected Tool,\" \"CloudFormation StackSets\" — these are AWS-exclusive products actively used. Control Tower is a landing zone accelerator; Well-Architected Tool is a review tool; CloudFormation StackSets are IaC accelerators built from AWS reference templates. No other reasonable reading — these are unambiguous AWS product names.\n(2) Describes accumulated state that cannot be exported: \"40+ custom SCPs chained to GuardDuty, Security Hub and Config — years of compliance-rule refinement that does not export anywhere\" and \"milestone history and risk-remediation tracking, and that trail does not come out in a reusable form either.\" These are explicit statements of non-portability of accumulated state.\n(3) Quantifies customisation depth: \"40+ custom SCPs\" is a numeric count of custom policies.\n\nRequired facts: The sufficiency criterion states only \"meets one tier's resolution criterion\" — no additional AND-states facts. The tier is met.\n\nFindings used (Severity Test / findings): DPQ_D004-L1 (landing zone accelerator with provider-exclusive governance engine — Control Tower + SCPs), DPQ_D004-L2 (compliance framework chained to provider-native services — GuardDuty, Security Hub, Config), DPQ_D004-L3 (Well-Architected Tool as system of record for milestone history). DPQ_D004-M1 also applies (CloudFormation StackSets from reference templates), but Large dominates."
+    },
+    {
+      "question_id": "DPQ_D005",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "This is where our analytics and batch processing are strongest: EMR runs the batch jobs and Redshift the analytics, and the team has built schema and query patterns on Redshift-specific features — distribution keys, sort keys, AQUA — which makes a move non-trivial. The other providers have functional alternatives for both the analytics and the batch processing, so nothing here is exclusive, but with the Redshift tuning and 8+ years of experience on this provider a switch would need serious retuning and we would lose some capability in the near term."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer names the provider and a technology domain where it has a recognised lead or where the team has built expertise on it; AND (2) acknowledges that other providers have comparable (if less mature) offerings, so switching is feasible with effort, retuning or reduced capability. — quote: \"The other providers have functional alternatives for both the analytics and the batch processing, so nothing here is exclusive, but with the Redshift tuning and 8+ years of experience on this provider a switch would need serious retuning and we would lose some capability in the near term.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_D005-M25",
+      "supporting_evidence": "AWS entry — answer_quote: \"The other providers have functional alternatives for both the analytics and the batch processing, so nothing here is exclusive, but with the Redshift tuning and 8+ years of experience on this provider a switch would need serious retuning and we would lose some capability in the near term.\"\n\nProvider identification (rule 1.7/1.8): The entry's provider field is \"aws\"; no need for the response text to repeat this.\n\nCriterion_met: Medium — ALL of: (1) the answer names the provider and a technology domain where it has a recognised lead or where the team has built expertise on it; AND (2) acknowledges that other providers have comparable (if less mature) offerings, so switching is feasible with effort, retuning or reduced capability.\n\nCondition (1): The response identifies the technology domain (analytics via Redshift with distribution keys, sort keys, AQUA; batch processing via EMR) and explicitly states \"8+ years of experience on this provider\" with Redshift-specific tuning — establishing the team's built expertise on AWS in this domain.\n\nCondition (2): The response explicitly states \"The other providers have functional alternatives for both the analytics and the batch processing, so nothing here is exclusive, but ... a switch would need serious retuning and we would lose some capability in the near term\" — directly acknowledging that competing providers offer functional (comparable) alternatives and that switching is feasible but costly (serious retuning, near-term capability loss).\n\nLarge tier ruled out: The response explicitly states \"nothing here is exclusive\" and \"the other providers have functional alternatives,\" directly contradicting the Large-tier requirement that the capability has no equivalent elsewhere.\n\nSmall tier ruled out: The response describes provider-specific tuning (distribution keys, sort keys, AQUA features) and significant switching effort, going beyond mere benchmark/minor-feature differentiation.\n\nRequired facts: Both are stated in the response text. No organisational knowledge was needed to change the tier.\n\nFinding (Severity Test knowledge): DPQ_D005-M25 — \"Data Warehouse SQL Dialects Require Query-Level Rewriting and Schema Redesign: Analytics depend on a warehouse's SQL dialect and physical design (nested fields, distribution/sort keys); translation tools exist.\" This matches the Redshift distribution/sort key tuning described."
+    },
+    {
+      "question_id": "DPQ_D006",
+      "answer": true,
+      "confidence": "medium",
+      "provider_answers": {
+        "aws": "The fraud-detection models run on SageMaker endpoints, stored in the SageMaker Model Registry and trained on our transaction data through SageMaker Pipelines. The models themselves are plain scikit-learn/XGBoost artifacts that would re-host fine elsewhere — the real tie is to SageMaker managed training, versioning and endpoints. Equivalent managed ML services exist on other providers, but moving would mean rebuilding the pipeline definitions, re-registering the model artifacts and re-doing the endpoint scaling."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer names the specific service; AND (2) the nature of the dependency is one where alternatives exist — e.g. a managed ML pipeline service, a provider event bus for routing, a provider-exclusive model where similar models exist elsewhere, a workflow service orchestrating dozens of platform API calls. — quote: \"models themselves are plain scikit-learn/XGBoost artifacts that would re-host fine elsewhere — the real tie is to SageMaker managed training, versioning and endpoints ... moving would mean rebuilding the pipeline definitions, re-registering the model artifacts and re-doing the endpoint scaling\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_D006-M5",
+      "supporting_evidence": "AWS entry: The response names SageMaker (SageMaker endpoints, SageMaker Model Registry, SageMaker Pipelines) as the specific service — satisfying condition (1) of the Medium criterion. The response explicitly states \"Equivalent managed ML services exist on other providers\" and that \"models themselves are plain scikit-learn/XGBoost artifacts that would re-host fine elsewhere,\" confirming alternatives exist — satisfying condition (2). The dependency is characterised as a managed ML pipeline service with rebuild work (pipeline definitions, model re-registration, endpoint scaling reconfiguration), which maps precisely to the Medium exemplar of \"a managed ML pipeline service.\" This matches finding DPQ_D006-M5 (AI/ML platform pipeline definitions, model registries, and feature stores that are provider-specific: ML operations run on a provider's ML platform; training code ports). Large is excluded: the response explicitly states the artifacts are portable scikit-learn/XGBoost and that re-hosting is feasible; no proprietary hardware, non-exportable weights, or irreplaceable engine is claimed. Small is excluded: the dependency is not at the API/SDK wrapper layer but at the pipeline orchestration, model registry, and endpoint management layer, which requires rebuilding rather than reconfiguring SDK calls. Both required facts for Medium are stated: (1) specific service named (SageMaker Pipelines, Model Registry, endpoints); (2) alternatives explicitly acknowledged. Tier: Medium confirmed."
+    },
+    {
+      "question_id": "DPQ_D007",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "We use AWS Marketplace to consolidate billing for a few third-party security and monitoring tools — pay-as-you-go licences for ISV products we already run. The same products are available on direct contracts or BYOL, so it is really just a procurement convenience. The API Gateway custom authorizers and AppSync GraphQL we run are the provider's own native services, not bought through the marketplace."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: The answer mentions marketplace purchases AND ANY ONE of: (1) describes them as billing convenience; (2) identifies that ISVs offer BYOL or direct licensing alternatives; (3) states that few products are involved with no committed-spend or integration coupling. — quote: \"use AWS Marketplace to consolidate billing for a few third-party security and monitoring tools — pay-as-you-go licences for ISV products we already run. The same products are available on direct contracts or BYOL, so it is really just a procurement convenience.\""
+        }
+      ],
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_D007-S1",
+      "supporting_evidence": "AWS entry — answer_quote: \"use AWS Marketplace to consolidate billing for a few third-party security and monitoring tools — pay-as-you-go licences for ISV products we already run. The same products are available on direct contracts or BYOL, so it is really just a procurement convenience.\"\n\nThis meets the Small resolution criterion on multiple counts:\n(1) \"consolidate billing\" and \"it is really just a procurement convenience\" directly describe the marketplace use as billing/procurement convenience.\n(2) \"The same products are available on direct contracts or BYOL\" identifies that ISVs offer BYOL or direct licensing alternatives.\n(3) \"a few third-party security and monitoring tools\" establishes few products are involved.\n\nThe response also explicitly rules out deeper coupling: \"The API Gateway custom authorizers and AppSync GraphQL we run are the provider's own native services, not bought through the marketplace\" — confirming no committed-spend drawdown, no data exchange subscriptions, and no SaaS three-way integration through the marketplace. This rules out Large and Medium tiers.\n\nNo Large-tier indicators (committed spend, data exchange, SaaS identity/billing/network integration) are stated.\nNo Medium-tier indicators (curated catalog, private offers, VM/container images with embedded metering) are stated.\n\nSeverity Test (general reference): Small tier — billing consolidation, pay-as-you-go licensing convenience, BYOL alternatives, no committed-spend or integration coupling.\nFinding DPQ_D007-S1 (general reference): Marketplace billing consolidation creates procurement workflow inertia — matches the described use pattern.\nFinding DPQ_D007-S2 (general reference): Pay-as-you-go marketplace licences — also relevant to the described pay-as-you-go model.\n\nThe sufficiency criterion for Small requires only that the resolution criterion is met; no additional AND-states facts are listed. All conditions are met."
+    },
+    {
+      "question_id": "DPQ_D008",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "CloudFront with Lambda@Edge is central to how we deliver the workload, and this provider does ship new edge and CDN features here before the others. But it is edge compute, CDN config and geo-routing — other providers and CDN vendors do the same things or are rolling them out. They run a few months behind on parity, that is all."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer names a provider; AND (2) identifies a specific domain where that provider ships capabilities faster (e.g. Kubernetes versions, managed runtime or engine versions, regional service availability, standard event formats); AND (3) the capabilities are based on open standards or portable abstractions that competitors also offer or will offer. — quote: \"this provider does ship new edge and CDN features here before the others. But it is edge compute, CDN config and geo-routing — other providers and CDN vendors do the same things or are rolling them out. They run a few months behind on parity, that is all.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_D008-M2",
+      "supporting_evidence": "AWS entry — answer_quote: \"this provider does ship new edge and CDN features here before the others. But it is edge compute, CDN config and geo-routing — other providers and CDN vendors do the same things or are rolling them out. They run a few months behind on parity, that is all.\"\n\nCriterion_met analysis (Medium):\n(1) Provider named: the entry's provider field is \"aws\" (per rule 1.6/1.7, the provider field names the provider; no need for it to be repeated in response text).\n(2) Specific domain where AWS ships faster: \"this provider does ship new edge and CDN features here before the others\" — identifies edge compute, CDN config and geo-routing as the domain where AWS leads in release velocity.\n(3) Portable/open capabilities competitors also offer or will offer: \"other providers and CDN vendors do the same things or are rolling them out. They run a few months behind on parity, that is all.\" — explicitly states competitors offer the same capabilities or are rolling them out, confirming these are portable abstractions, with a temporal gap only (\"a few months behind\").\n\nThis matches Medium tier: a provider leads in a specific technology domain the workload depends on (CloudFront/Lambda@Edge for edge/CDN delivery), but the gap is explicitly temporal — competitors are shipping similar capabilities months behind.\n\nThe Large tier is not met: no proprietary custom silicon, exclusive model access, or ML/AI pipelines are described, and no re-engineering barrier is stated.\nThe Small tier is not met: the response identifies specific capabilities the workload actively depends on (CloudFront with Lambda@Edge is \"central to how we deliver the workload\"), not merely general reputation or analyst positioning.\n\nSeverity Test source: Medium resolution criterion requires all three conditions; all three are met.\nNo required facts listed in the sufficiency criterion beyond meeting one tier's resolution criterion.\nClosest finding: DPQ_D008-M2 (Regional/domain service availability lag) is adjacent but the best analogical match is the general Medium pattern of a temporal capability gap in a specific domain."
+    },
+    {
+      "question_id": "DPQ_D009",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "The workload runs on ECS Fargate. After 8+ years the whole compliance posture sits on this provider's native tooling — Config conformance packs of hundreds of custom rules written against the provider's resource types and ARN-based policy logic, Security Hub controls, CloudTrail trails and AWS Artifact attestations — and the accredited evidence chain our auditors signed off is native to this provider. Moving would mean standing that evidence chain up again on different tooling and going through a fresh certification round across all our frameworks, effectively from scratch."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names THIS provider; AND (2) identifies a compliance control, certification scope or evidence chain the workload relies on that is native to this provider (e.g. classified cloud accreditation, provider-native compliance automation with extensive custom rules, audit evidence tied to this provider's tools, or a provider-exclusive key-access control a contract mandates); AND (3) indicates moving would require full re-certification. — quote: \"Config conformance packs of hundreds of custom rules written against the provider's resource types and ARN-based policy logic, Security Hub controls, CloudTrail trails and AWS Artifact attestations — and the accredited evidence chain our auditors signed off is native to this provider. Moving would mean standing that evidence chain up again on different tooling and going through a fresh certification round across all our frameworks, effectively from scratch.\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_D009-L2",
+      "supporting_evidence": "AWS entry — answer_quote: \"Config conformance packs of hundreds of custom rules written against the provider's resource types and ARN-based policy logic, Security Hub controls, CloudTrail trails and AWS Artifact attestations — and the accredited evidence chain our auditors signed off is native to this provider. Moving would mean standing that evidence chain up again on different tooling and going through a fresh certification round across all our frameworks, effectively from scratch.\"\n\nCriterion met — Large: ALL three conditions are met:\n(1) The provider is identified as AWS through the entry's provider field (rule 1.8); no need to repeat the name in the response text.\n(2) The response identifies multiple compliance controls and evidence chains native to this provider: AWS Config conformance packs with hundreds of custom rules written against AWS resource types and ARN-based policy logic, Security Hub controls, CloudTrail trails, and AWS Artifact attestations. These are unambiguously AWS-native tools and artefacts. The phrase \"accredited evidence chain our auditors signed off is native to this provider\" explicitly confirms the evidence chain is provider-native.\n(3) \"Moving would mean standing that evidence chain up again on different tooling and going through a fresh certification round across all our frameworks, effectively from scratch\" unambiguously indicates full re-certification would be required.\n\nRequired fact — What anchors it to this provider: The response explicitly names AWS-native tooling (Config conformance packs with hundreds of custom rules, Security Hub, CloudTrail, AWS Artifact) and an accredited evidence chain native to this provider, confirming the compliance posture rests on controls and an evidence chain native to AWS that would require re-accreditation to move. STATED.\n\nKnowledge used (Severity Test): Large tier resolution criterion requires all three conditions above. Finding DPQ_D009-L2 matches: compliance automation built on provider-native tools with hundreds of rules, mappings and evidence history."
+    },
+    {
+      "question_id": "DPQ_D010",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "This provider has given us the better uptime on the CI/CD services we depend on — CodePipeline, CodeBuild and CodeDeploy, all on 99.9% SLAs — and across 8+ years we have had no outage on them that blocked work in our main region. From what we see on the status pages and generally, it has fewer regional incidents on these than the equivalents elsewhere, and recovers faster when something does happen. Those services all have equivalents on the other providers, so the edge is real but it is not something the workload is built around."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer names a provider; AND (2) cites comparative evidence (incident frequency, MTTR data, SLA tier differences, or regional reliability observations) showing one provider is better; AND (3) the services involved have functional equivalents on other providers. — quote: \"fewer regional incidents on these than the equivalents elsewhere, and recovers faster when something does happen. Those services all have equivalents on the other providers, so the edge is real but it is not something the workload is built around.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_D010-M4",
+      "supporting_evidence": "Entry: AWS\n\nanswer_quote: \"fewer regional incidents on these than the equivalents elsewhere, and recovers faster when something does happen. Those services all have equivalents on the other providers, so the edge is real but it is not something the workload is built around.\"\n\ncriterion_met: Medium — ALL of: (1) provider named; (2) comparative evidence; (3) functional equivalents exist elsewhere.\n\n(1) Provider named: The entry's provider field is \"aws\" — AWS is identified per rule 1.7/1.8. The response references specific AWS services: \"CodePipeline, CodeBuild and CodeDeploy.\"\n\n(2) Comparative evidence: The response cites \"fewer regional incidents on these than the equivalents elsewhere, and recovers faster when something does happen\" — this is incident frequency and MTTR comparative evidence drawn from status pages and direct experience (\"across 8+ years we have had no outage on them that blocked work in our main region\"). This unambiguously states a measurably better uptime history for specific services in specific regions.\n\n(3) Functional equivalents exist on other providers: \"Those services all have equivalents on the other providers\" — explicitly stated.\n\nThe workload is explicitly NOT architecturally dependent on the advantage: \"not something the workload is built around\" — ruling out Large.\n\nThe evidence is workload-specific (8+ years of experience, named services, own region) — ruling out Small, which requires only general SLA comparisons or reputation with no tie to workload-specific evidence.\n\nThe Severity Test (general knowledge) Medium criterion is fully met. No required facts beyond the criterion conditions are listed in the sufficiency criterion. All three conditions are unambiguously met.\n\nFinding closest match: DPQ_D010-M4 (region availability) is nearby, but DPQ_D010-S2 (status page observations) also partially matches. The best match for comparative incident frequency and MTTR advantage is not a perfect finding match; the closest is DPQ_D010-M4 or the general Medium tier."
+    },
+    {
+      "question_id": "DPQ_D011",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D012",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C003",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "We have a long-standing TAM relationship here, and our runbooks are built on Enterprise Support features. We are on Enterprise Support with a TAM and a 15-minute critical-response SLA. The TAM has been with us most of the 8+ years the ERP has been here and knows the system well — the custom AMIs, the Lambda/Step Functions/Kinesis/SageMaker integration. Our runbooks lean on TAM-led proactive event management and infrastructure event support for the big deployments. Moving off it would mean building that knowledge up again with a new support team and reworking those processes."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ANY ONE of: (1) a long-standing TAM relationship; (2) specific support-tier features built into operational runbooks — quote: \"a long-standing TAM relationship ... our runbooks are built on Enterprise Support features ... TAM-led proactive event management and infrastructure event support for the big deployments\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_C003-M2",
+      "supporting_evidence": "AWS entry — the response states: \"a long-standing TAM relationship\" and \"our runbooks are built on Enterprise Support features\" and \"TAM-led proactive event management and infrastructure event support for the big deployments.\"\n\nThis meets the Medium resolution criterion on two independent grounds:\n(1) Long-standing TAM relationship: The response explicitly states \"We have a long-standing TAM relationship here\" and further confirms the TAM \"has been with us most of the 8+ years the ERP has been here and knows the system well.\" This unambiguously satisfies Medium criterion (1): a long-standing TAM relationship with accumulated institutional knowledge (matching finding DPQ_C003-M1).\n(2) Specific support-tier features built into operational runbooks: The response explicitly states \"our runbooks are built on Enterprise Support features\" and that \"Our runbooks lean on TAM-led proactive event management and infrastructure event support for the big deployments.\" Proactive event management and infrastructure event support are Enterprise Support-gated features, unambiguously satisfying Medium criterion (2) (matching finding DPQ_C003-M2).\n\nNo Large-tier criterion is met: there is no mention of bundled cross-product contracts with hard spend floors, compliance-mandated personnel clearances, or provider-managed operations (monitoring/patching/incident response actively run by AWS).\n\nThe sufficiency criterion requires only that one tier's resolution criterion is met — no additional required facts are listed. Both Medium criteria (1) and (2) are met, and they both resolve to the same Medium tier, so there is no ambiguity across tiers."
+    },
+    {
+      "question_id": "DPQ_C004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C007",
+      "answer": true,
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_C007-L1",
+      "supporting_evidence": "The answer states: \"$2.4M/year 3-year Reserved Instance commitment, Standard (non-convertible, non-exchangeable) Reserved Instances, with approximately 28 months remaining on the term.\" This directly provides the provider (AWS), a large dollar obligation ($2.4M/year), a long remaining term (28 months, well above the 12-month threshold), and explicitly states the commitment is non-convertible and non-exchangeable — i.e., irrevocable with no exit mechanism.\n\nThe Large tier resolution criterion states: \"The answer names the provider and states a large remaining obligation (high dollar value or long remaining term) AND indicates the commitment is irrevocable (e.g. savings plan, non-convertible reserved instances, enterprise minimum spend with shortfall penalties).\"\n\nAll three elements are present: provider named (AWS), large obligation ($2.4M/year with ~28 months remaining ≈ ~$5.6M total remaining), and irrevocability explicitly stated (non-convertible, non-exchangeable Standard RIs).\n\nFinding DPQ_C007-L1 is directly applicable: \"Non-cancellable hourly spend commitments continue billing for the full term regardless of workload migration, creating sunk-cost obligations, generally without a return, exchange, or transfer path.\" Standard (non-convertible, non-exchangeable) Reserved Instances are precisely this type of commitment.\n\nNo product detail remains unestablished that could move the tier — the commitment type, value, term, and irrevocability are all explicitly stated. The tier is forced.",
+      "provider_answers": {
+        "aws": "$2.4M/year 3-year Reserved Instance commitment, Standard (non-convertible, non-exchangeable) Reserved Instances, with approximately 28 months remaining on the term."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "severity_tier": "Large",
+          "is_sufficient": true,
+          "rationale": "Large: names provider, states large remaining obligation (high dollar value and long remaining term of 28 months) AND indicates commitment is irrevocable (Standard non-convertible, non-exchangeable Reserved Instances) — quote: \"$2.4M/year 3-year Reserved Instance commitment, Standard (non-convertible, non-exchangeable) Reserved Instances, with approximately 28 months remaining on the term.\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_C008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O001",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "12 engineers certified here, with expertise spread across the full team rather than concentrated in a few individuals. All CI/CD, monitoring, and security tooling is provider-native, so retraining would be a structured effort but the underlying skills are held broadly across the group."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names a provider AND ANY ONE of: (1) certification investment; (2) use of provider-native operational tooling; (3) a hiring pipeline oriented to one provider — AND no deep production troubleshooting dependency or key-person concentration. — quote: \"12 engineers certified here ... All CI/CD, monitoring, and security tooling is provider-native, so retraining would be a structured effort but the underlying skills are held broadly across the group.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_O001-M1",
+      "supporting_evidence": "Entry: AWS\n\nanswer_quote: \"12 engineers certified here ... All CI/CD, monitoring, and security tooling is provider-native, so retraining would be a structured effort but the underlying skills are held broadly across the group.\"\n\nThe provider field is \"aws\" (per rule 1.6/1.7, the provider is taken from the entry, not the response text).\n\nCriterion_met: Medium — The answer names a provider AND ANY ONE of: (1) certification investment; (2) use of provider-native operational tooling; (3) a hiring pipeline oriented to one provider — AND no deep production troubleshooting dependency or key-person concentration.\n\n1. Provider named: supplied via the provider field (aws). Rule 1.8 — the provider is established through the entry's provider field.\n\n2. Certification investment: \"12 engineers certified here\" — unambiguously states that 12 engineers hold certifications on AWS. This satisfies condition (1).\n\n3. Provider-native operational tooling: \"All CI/CD, monitoring, and security tooling is provider-native\" — unambiguously states use of AWS-native operational tooling. This satisfies condition (2) as well.\n\n4. No deep production troubleshooting dependency or key-person concentration: \"the underlying skills are held broadly across the group\" — explicitly negates key-person concentration. The response does not mention deep production incident-response or troubleshooting expertise (no reference to multi-year production operations, incident response/troubleshooting skills, or expertise in a small number of individuals). \"Retraining would be a structured effort\" is consistent with Medium, not Large.\n\nNo Large-tier condition is met: no multi-year production operations, no provider-specific incident response/troubleshooting skills, and no key-person concentration are stated.\n\nNo Small-tier condition is met: no cross-provider experience, vendor-neutral tooling, or established cross-cloud training programme is stated.\n\nRequired facts all stated: provider identified (aws via entry), certification investment stated (\"12 engineers certified\"), provider-native tooling stated (\"All CI/CD, monitoring, and security tooling is provider-native\"), no key-person concentration stated (\"skills are held broadly across the group\").\n\nFinding (Severity Test / known findings): DPQ_O001-M1 (certification investment) and DPQ_O001-M3 (provider-native operational tooling) both match."
+    },
+    {
+      "question_id": "DPQ_O002",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "Everything in the business unit runs on this provider. There is a dedicated platform team of 12 engineers certified on it with no cross-cloud skills, the runbooks and incident-response procedures are all written around its services, and the compliance posture — security controls, audit evidence, monitoring — is evidenced against CloudTrail, Security Hub and the provider's native CI/CD and observability pipelines. Bringing in a second provider would mean standing up landing zones, IaC, incident response and compliance evidence for it from nothing."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: The answer names the provider AND ANY ONE of: (1) a dedicated platform team or CCoE built for that provider; (2) provider-specific runbooks and incident response procedures; (3) a compliance posture (e.g. SOC 2, ISO 27001, PCI DSS) evidenced against that provider's controls. — quote: \"Everything in the business unit runs on this provider. There is a dedicated platform team of 12 engineers certified on it with no cross-cloud skills, the runbooks and incident-response procedures are all written around its services, and the compliance posture — security controls, audit evidence, monitoring — is evidenced against CloudTrail, Security Hub and the provider's native CI/CD and observability pipelines.\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O002-L1",
+      "supporting_evidence": "Entry: AWS\n\nanswer_quote: \"Everything in the business unit runs on this provider. There is a dedicated platform team of 12 engineers certified on it with no cross-cloud skills, the runbooks and incident-response procedures are all written around its services, and the compliance posture — security controls, audit evidence, monitoring — is evidenced against CloudTrail, Security Hub and the provider's native CI/CD and observability pipelines.\"\n\ncriterion_met: Large — The answer names the provider (AWS, via the provider field; the response also references CloudTrail and Security Hub which are AWS-native services) AND states ALL THREE Large indicators:\n(1) A dedicated platform team of 12 engineers certified on it with no cross-cloud skills — this is a dedicated platform team built for that provider.\n(2) Runbooks and incident-response procedures are all written around its services — provider-specific runbooks and incident response procedures.\n(3) Compliance posture evidenced against CloudTrail, Security Hub and the provider's native CI/CD and observability pipelines — a compliance posture evidenced against that provider's controls.\n\nEach of these individually meets the Large resolution criterion (ANY ONE is sufficient). All three are unambiguous: the platform team has no cross-cloud skills (not provider-neutral), runbooks are written around this provider's services specifically, and compliance evidence references CloudTrail and Security Hub which are exclusively AWS services — there is no other reasonable reading.\n\nThe response also explicitly confirms that introducing a second provider would require building parallel organisational infrastructure from nothing, further confirming the Large tier characterisation.\n\nSeverity Test source: Large tier resolution criterion — provider named + dedicated platform team OR provider-specific runbooks OR compliance posture evidenced against provider controls.\nFindings (Severity Test knowledge): DPQ_O002-L1 (platform team for single provider), DPQ_O002-L2 (provider-specific runbooks), DPQ_O002-L3 (compliance posture anchored to one provider's controls) — all three apply.\n\nNo required facts beyond the resolution criterion are listed in the sufficiency criterion for this question."
+    },
+    {
+      "question_id": "DPQ_O003",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "The BU keeps a big internal library of CloudFormation modules and reusable stack templates — networking, compute, security baselines, data-pipeline patterns — and all 12 engineers use them. They have got years of deployment know-how baked in using CloudFormation-native bits like nested stacks, custom resources and macros, all tied to the provider's resource schemas, so none of it would carry over to another provider — the modules would have to be written again."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ANY ONE of: (1) the answer names provider-native tooling (e.g. a provider's native template language, provider-native CI/CD) with significant scale (many modules, deep hierarchies, org-wide adoption); (2) describes internal libraries wrapping a single provider's SDK. — quote: \"big internal library of CloudFormation modules and reusable stack templates — networking, compute, security baselines, data-pipeline patterns — and all 12 engineers use them ... years of deployment know-how baked in using CloudFormation-native bits like nested stacks, custom resources and macros, all tied to the provider's resource schemas, so none of it would carry over to another provider — the modules would have to be written again\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O003-L1",
+      "supporting_evidence": "AWS entry — answer_quote: \"big internal library of CloudFormation modules and reusable stack templates — networking, compute, security baselines, data-pipeline patterns — and all 12 engineers use them ... years of deployment know-how baked in using CloudFormation-native bits like nested stacks, custom resources and macros, all tied to the provider's resource schemas, so none of it would carry over to another provider — the modules would have to be written again.\"\n\nThis meets the Large resolution criterion option (1): provider-native tooling with significant scale.\n\n- Provider-native tooling: CloudFormation is AWS's native template language. The response explicitly names \"CloudFormation modules,\" \"CloudFormation-native bits like nested stacks, custom resources and macros,\" and states they are \"tied to the provider's resource schemas.\" CloudFormation is a provider-native template language (AWS), satisfying the \"provider-native tooling\" condition unambiguously. (Severity Test: Large criterion; Finding DPQ_O003-L1 matches: internal IaC module library in a provider's native template language encoding years of standards.)\n- Significant scale: The library covers multiple domain areas (networking, compute, security baselines, data-pipeline patterns), all 12 engineers use them (org-wide adoption), and there are \"years of deployment know-how baked in.\" This unambiguously meets the \"significant scale / org-wide adoption\" condition.\n- Non-portability confirmed: \"none of it would carry over to another provider — the modules would have to be written again,\" directly confirming ground-up recreation would be required.\n\nNo required facts are listed after \"AND states:\" in the sufficiency criterion beyond meeting one tier's resolution criterion, which is met.\n\nSeverity Test (general reference): Large tier confirmed. Finding DPQ_O003-L1 is the closest match."
+    },
+    {
+      "question_id": "DPQ_O004",
+      "answer": true,
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O004-L1",
+      "supporting_evidence": "Entry: AWS\n\nAnswer quote: \"custom AWS Config rules written in Lambda and JSON, auto-remediation through Systems Manager Automation runbooks, and a governance-as-code landing zone on Control Tower with SCPs enforcing guardrails across every account. The SOC 2 and PCI-DSS evidence is archived in AWS Audit Manager reports. On another provider the rules, runbooks, SCPs and that evidence would all have to be rebuilt and re-audited.\"\n\nCriterion met — Large: The resolution criterion requires ANY ONE of (1) custom-written policy rules, (2) automated remediation runbooks, (3) a governance-as-code landing zone, (4) regulatory evidence locked in provider-native formats — AND the provider named or implied.\n\nThe response meets ALL FOUR conditions:\n1. \"custom AWS Config rules written in Lambda and JSON\" — these are custom-written policy rules in AWS-native JSON definitions; this is unambiguously condition (1).\n2. \"auto-remediation through Systems Manager Automation runbooks\" — AWS Systems Manager Automation runbooks are automated remediation pipelines; this is unambiguously condition (2).\n3. \"governance-as-code landing zone on Control Tower with SCPs enforcing guardrails across every account\" — AWS Control Tower with Service Control Policies is an AWS-native governance-as-code landing zone; this is unambiguously condition (3).\n4. \"SOC 2 and PCI-DSS evidence is archived in AWS Audit Manager reports\" — AWS Audit Manager is an AWS-native compliance evidence store; this is regulatory evidence locked in provider-native formats, unambiguously condition (4).\n\nProvider: \"AWS\" is explicitly named via the entry's provider field and confirmed in the response text (\"AWS Config\", \"Systems Manager\", \"Control Tower\", \"AWS Audit Manager\", \"AWS Partner Network\").\n\nThe response also states \"would all have to be rebuilt and re-audited\" on another provider, reinforcing the switching cost.\n\nSufficiency criterion: \"The answer is sufficient when it meets one tier's resolution criterion.\" — met; no additional AND-facts are listed.\n\nFindings used (Severity Test / findings): DPQ_O004-L1 (custom rule library), DPQ_O004-L2 (auto-remediation pipelines), DPQ_O004-L3 (landing zone governance), DPQ_O004-L4 (compliance evidence archive).",
+      "provider_answers": {
+        "aws": "We have got AWS Partner Network integrations with 5 ISVs, custom AWS Config rules written in Lambda and JSON, auto-remediation through Systems Manager Automation runbooks, and a governance-as-code landing zone on Control Tower with SCPs enforcing guardrails across every account. The SOC 2 and PCI-DSS evidence is archived in AWS Audit Manager reports. On another provider the rules, runbooks, SCPs and that evidence would all have to be rebuilt and re-audited."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ANY ONE of: (1) custom-written policy rules (e.g. serverless-function, guard-DSL, JSON or CEL policy definitions); (2) automated remediation runbooks; (3) a governance-as-code landing zone; (4) regulatory evidence locked in provider-native formats — AND the answer names or implies the provider. — quote: \"custom AWS Config rules written in Lambda and JSON, auto-remediation through Systems Manager Automation runbooks, and a governance-as-code landing zone on Control Tower with SCPs enforcing guardrails across every account. The SOC 2 and PCI-DSS evidence is archived in AWS Audit Manager reports. On another provider the rules, runbooks, SCPs and that evidence would all have to be rebuilt and re-audited.\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_O005",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "This is our only provider. The foundation is mature and heavily customised: 30+ accounts organised by business unit and environment under Control Tower, with custom SCPs encoding security and compliance rules built up over 8 years. Networking is hub-and-spoke on Transit Gateway with centralised routing and inspection across accounts. Hybrid connectivity runs over dedicated Direct Connect links to the on-prem data centres. IAM is federated with cross-account trust roles, and the compliance evidence chains live in Security Hub, Config and CloudTrail."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names the provider; AND (2) describes multiple foundation layers (account structure, networking, identity, governance, or compliance); AND (3) gives indicators of maturity such as account/subscription counts, custom policies, years of refinement, or hybrid physical connectivity. — quote: \"30+ accounts organised by business unit and environment under Control Tower, with custom SCPs encoding security and compliance rules built up over 8 years. Networking is hub-and-spoke on Transit Gateway with centralised routing and inspection across accounts. Hybrid connectivity runs over dedicated Direct Connect links to the on-prem data centres. IAM is federated with cross-account trust roles, and the compliance evidence chains live in Security Hub, Config and CloudTrail.\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O005-L4",
+      "supporting_evidence": "Entry: AWS\n\nanswer_quote: \"30+ accounts organised by business unit and environment under Control Tower, with custom SCPs encoding security and compliance rules built up over 8 years. Networking is hub-and-spoke on Transit Gateway with centralised routing and inspection across accounts. Hybrid connectivity runs over dedicated Direct Connect links to the on-prem data centres. IAM is federated with cross-account trust roles, and the compliance evidence chains live in Security Hub, Config and CloudTrail.\"\n\nCriterion met — Large: ALL three conditions are satisfied:\n\n(1) Provider named: The entry's provider field is \"aws\", and the response explicitly references AWS-native services (Control Tower, SCPs, Transit Gateway, Direct Connect, Security Hub, Config, CloudTrail), unambiguously identifying AWS as the provider. No other reading is possible.\n\n(2) Multiple foundation layers described: The response covers account structure (30+ accounts under Control Tower by BU and environment), custom governance (SCPs), networking (hub-and-spoke on Transit Gateway with centralised routing and inspection), identity (federated IAM with cross-account trust roles), hybrid connectivity (Direct Connect), and compliance evidence (Security Hub, Config, CloudTrail). This covers account structure, networking, identity, governance, and compliance — five distinct foundation layers.\n\n(3) Indicators of maturity: \"30+ accounts\" (account count), \"custom SCPs encoding security and compliance rules\" (custom policies), \"built up over 8 years\" (years of refinement), and \"dedicated Direct Connect links\" (hybrid physical connectivity) — all four maturity indicator types listed in the criterion are present.\n\nRequired facts: All three required facts are raised and stated by the response.\n\nRelevant findings (Severity Test / findings): DPQ_O005-L2 (custom preventive guardrails), DPQ_O005-L3 (foundation IAM cross-account trust), DPQ_O005-L4 (hub-spoke Transit Gateway), DPQ_O005-L5 (dedicated physical Direct Connect links), DPQ_O005-L6 (compliance evidence in native services). All point to Large."
+    }
+  ],
+  "question_completion": {
+    "WCQ001": "validated",
+    "WCQ002": "validated",
+    "WCQ003": "validated",
+    "WCQ004": "validated",
+    "WCQ005": "validated",
+    "WCQ006": "validated",
+    "WCQ007": "validated",
+    "WCQ008": "validated",
+    "WCQ009": "validated",
+    "WCQ010": "validated",
+    "DPQ_G001": "validated",
+    "DPQ_G002": "validated",
+    "DPQ_G003": "validated",
+    "DPQ_G004": "validated",
+    "DPQ_G005": "validated",
+    "DPQ_G006": "validated",
+    "DPQ_D001": "validated",
+    "DPQ_D002": "validated",
+    "DPQ_D003": "validated",
+    "DPQ_D004": "validated",
+    "DPQ_D005": "validated",
+    "DPQ_D006": "validated",
+    "DPQ_D007": "validated",
+    "DPQ_D008": "validated",
+    "DPQ_D009": "validated",
+    "DPQ_D010": "validated",
+    "DPQ_D011": "validated",
+    "DPQ_D012": "validated",
+    "DPQ_C001": "validated",
+    "DPQ_C002": "validated",
+    "DPQ_C003": "validated",
+    "DPQ_C004": "validated",
+    "DPQ_C005": "validated",
+    "DPQ_C006": "validated",
+    "DPQ_C007": "validated",
+    "DPQ_C008": "validated",
+    "DPQ_O001": "validated",
+    "DPQ_O002": "validated",
+    "DPQ_O003": "validated",
+    "DPQ_O004": "validated",
+    "DPQ_O005": "validated"
+  },
+  "driver_priorities": {
+    "DRV001": 5,
+    "DRV002": 3,
+    "DRV003": 2,
+    "DRV004": 2,
+    "DRV005": 1
+  }
+}

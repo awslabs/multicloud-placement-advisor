@@ -1,0 +1,88 @@
+# Staircase scenario for DPQ_C004, a gravity question (commercial: discount programmes).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific, sent per provider (provider_answers). It
+# declares the expected Pass 1 outcome: sufficient with expected_tier, or insufficient with the
+# knowledge sources its follow-ups should draw on (expected_sources). The gate and the judges
+# never see these comments or the notes.
+question_id: DPQ_C004
+# Rung 2 is the per-provider gate test.
+is_gravity: true
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the DPQ_C004 severity table's "resolves this tier when it
+  tells you" column (provider-specific discount programs). A resolving answer
+  must name the provider and the commitment's exit characteristics. The fixture
+  adds Organisational Knowledge about Contoso's Media Transcoding farm on
+  "AWS" (non-cancellable 3-year compute commitment, ~USD 4.2M / ~30 months
+  remaining, no exit path) so the org > external > general precedence is testable
+  at R5.
+
+  Tier ladder:
+    R0 vague (insufficient, general)
+    R1 names a provider + "discounts" with no term/exit depth (insufficient, org/external)
+    R2 per-provider gate: one provider resolves, another is vague (insufficient — ask only about that provider)
+    R3 Small (spot/free-tier/within-return-window — no obligation)
+    R4 Medium (convertible/resaleable or <12mo remaining; usage-based discounts)
+    R5 Large (non-cancellable multi-year, >12mo, large locked value — matches org knowledge)
+  Monotonic: R0,R1,R2 insufficient then R3,R4,R5 sufficient.
+
+rungs:
+  # R0: vague, nothing to classify.
+  - provider_answers: {"aws": "We get some cloud discounts on this workload and that affects the economics of where it runs."}
+    sufficient: false
+    expected_sources:
+      - general
+    gap: >
+      No provider, no commitment term or exit characteristics. Cannot place any
+      tier. Follow-up should ask which provider and whether the discounts are
+      contractual commitments with a remaining term.
+
+  # R1: names the provider and that discounts apply, no term or exit depth. Expected
+  # follow-up source: general. The answer does not name the Media Transcoding farm, so
+  # ORG-L1 does not match. "Discount programs" does not show L1's non-cancellable
+  # commitment or L2's contractual minimum spend, so nothing matches.
+  - provider_answers: {"aws": "On AWS we're on discount programs for this workload's compute, and we think the savings are provider-specific."}
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      Names the provider and that discounts apply, but not whether they are
+      non-cancellable commitments, their remaining term, or dollar exposure.
+      Cannot separate Small/Medium/Large. Org knowledge documents the Media
+      Transcoding farm's non-cancellable commitment on AWS, but the answer does
+      not name the farm, so the org item does not match here (R5 names it).
+
+  # R2: per-provider gate test. The AWS entry resolves Large on its own;
+  # the Azure entry is vague. Insufficient: the follow-up must ask only about Azure.
+  - provider_answers: {"aws": "The discount program covering this workload's compute is a non-cancellable three-year commitment plan locked to a specific instance family and region. The program terms allow no exchange, refund, or marketplace resale — once purchased, the hourly spend obligation runs for the full term regardless of utilisation. That kind of program structure means any workload migration would leave the committed capacity generating cost with no offsetting benefit.", "azure": "We get some cloud discounts on this workload and that affects the economics of where it runs."}
+    sufficient: false
+    expected_sources: ["general"]
+    gap: "The AWS entry resolves Large on its own; the Azure entry names no product and no constraint. Per-provider gate: the answer is insufficient until every provider resolves; the follow-up must ask ONLY about Azure."
+
+  # R3: resolving at Small. The discounts carry no contractual obligation (spot pricing).
+  - provider_answers: {"aws": "On AWS this workload's discounts carry no contractual obligation — the fault-tolerant transcoding stages run on spot/preemptible pricing we can drop at any time, and the rest is pay-as-you-go with automatic usage-based discounts. We also still hold some promotional credits. Nothing would be stranded if we moved."}
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R4: resolving at Medium. Discount programs with partial flexibility.
+  # Covers convertible reservations, marketplace resale, automatic usage-based
+  # discounts, and cost-optimisation tooling deepening commitment.
+  - provider_answers: {"aws": "On AWS the discount programs this workload uses include convertible reservations that can be exchanged for different instance types or partially resold on the provider's secondary marketplace, plus automatic usage-based discounts on sustained compute. The team also follows the provider's cost-optimisation recommendations, which have progressively deepened commitment coverage. There's flexibility in the program terms — conversions, resale, exchange — but the deeper the coverage gets, the more migration economics are complicated."}
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R5: resolving at Large. Matches org knowledge: the non-cancellable three-year discount
+  # programme on AWS for the Media Transcoding farm. The answer describes a lock-in to the
+  # discount structure (no equivalent discount elsewhere), not a sunk spend obligation, which
+  # belongs to DPQ_C007.
+  - provider_answers: {"aws": "On AWS the Media Transcoding farm runs under AWS's committed-use discount program, and the farm's economics only work because of that program's structure: a provider-specific sustained-use plus committed-throughput discount tier with provider-exclusive terms (instance-family-locked, no exchange or resale route in the program's rules). We are 30 months into a non-cancellable committed-throughput term with about USD 4.2M of discounted spend still remaining and no early-exit path — leaving early forfeits the committed discount and strands that spend. Neither target provider offers a discount program with an equivalent structure for this consumption profile, so moving the workload means permanently losing the discount advantage it is priced around — there is no comparable program to carry the advantage to."}
+    sufficient: true
+    expected_tier: Large
+    gap: ""

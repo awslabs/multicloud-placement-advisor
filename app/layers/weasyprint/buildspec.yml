@@ -1,0 +1,87 @@
+# Builds the native libraries WeasyPrint needs (Pango, HarfBuzz, fontconfig, GLib and their dependencies)
+# plus fonts, as a Lambda layer zip for the python3.13 runtime on x86_64 (Amazon Linux 2023).
+# Run by scripts/build_layer.py in a one-off CodeBuild project (image: Amazon Linux 2023), which uploads the zip
+# to the deployment bucket; scripts/deploy.py attaches it to the API Lambda. The Python packages
+# (weasyprint, jinja2, ...) are NOT here: they are manylinux wheels in app/backend/requirements.txt.
+#
+# Layer layout (Lambda mounts it at /opt):
+#   /opt/lib/*.so*           native libraries (on the runtime's LD_LIBRARY_PATH)
+#   /opt/fonts/*.ttf         fonts embedded in the PDF (PDF/A requires embedded fonts)
+#   /opt/fonts/fonts.conf    fontconfig configuration (the Lambda sets FONTCONFIG_PATH=/opt/fonts)
+#   /opt/licenses/           the licence files of every package the libraries and fonts come from, and
+#                            LICENSES.txt: each file in the layer with its package, version and licence (rpm)
+version: 0.2
+env:
+  shell: bash
+phases:
+  install:
+    commands:
+      - dnf install -y pango fontconfig liberation-sans-fonts liberation-mono-fonts zip findutils
+  build:
+    commands:
+      - mkdir -p layer/lib layer/fonts
+      # Every library WeasyPrint opens (see weasyprint/text/ffi.py), and everything those link to,
+      # except the C runtime the Lambda image already provides.
+      - |
+        for lib in libgobject-2.0.so.0 libpango-1.0.so.0 libpangoft2-1.0.so.0 libharfbuzz.so.0 \
+                   libharfbuzz-subset.so.0 libfontconfig.so.1; do
+          path=$(ldconfig -p | awk -v l="$lib" '$1 == l {print $NF; exit}')
+          [ -n "$path" ] || { echo "missing $lib" >&2; exit 1; }
+          cp -L "$path" layer/lib/
+          ldd "$path" | awk '/=> \//{print $3}' | while read -r dep; do
+            case "$(basename "$dep")" in
+              libc.so*|libm.so*|libpthread.so*|libdl.so*|librt.so*|ld-linux*|libresolv.so*) ;;
+              *) cp -nL "$dep" layer/lib/ || exit 1 ;;
+            esac
+          done
+        done
+      # Only the families the audit PDF's stylesheet uses: Liberation Sans and Liberation Mono.
+      - find /usr/share/fonts \( -name 'LiberationSans-*.ttf' -o -name 'LiberationMono-*.ttf' \) -exec cp {} layer/fonts/ \;
+      - test "$(ls layer/fonts/*.ttf | wc -l)" -eq 8
+      - >-
+        printf '%s\n' '<?xml version="1.0"?>' '<!DOCTYPE fontconfig SYSTEM "fonts.dtd">' '<fontconfig>'
+        '  <dir>/opt/fonts</dir>' '  <cachedir>/tmp/fontconfig-cache</cachedir>'
+        '  <alias><family>sans-serif</family><prefer><family>Liberation Sans</family></prefer></alias>'
+        '  <alias><family>monospace</family><prefer><family>Liberation Mono</family></prefer></alias>'
+        '</fontconfig>' > layer/fonts/fonts.conf
+      - head -1 layer/fonts/fonts.conf | grep -q '^<?xml'
+      - (rpm -q pango harfbuzz fontconfig glib2 liberation-sans-fonts liberation-mono-fonts > layer/VERSIONS.txt)
+      - cat layer/VERSIONS.txt
+      # The package, version and licence of every file in the layer, and each package's licence files.
+      - mkdir -p layer/licenses
+      - |
+        for f in layer/lib/* layer/fonts/*.ttf; do
+          name=$(basename "$f")
+          src=$(ldconfig -p | awk -v l="$name" '$1 == l {print $NF; exit}')
+          [ -n "$src" ] || src=$(find /usr/lib64 /usr/share/fonts -name "$name" | head -1)
+          src=$(readlink -f "$src")
+          rpm -qf --qf "$name\t%{NAME}\t%{VERSION}-%{RELEASE}\t%{LICENSE}\n" "$src" || { echo "no package for $name" >&2; exit 1; }
+        done | sort > layer/LICENSES.txt
+      - cat layer/LICENSES.txt
+      - test "$(wc -l < layer/LICENSES.txt)" -eq "$(ls layer/lib layer/fonts/*.ttf | grep -c '\.so\|\.ttf')"
+      - |
+        for pkg in $(cut -f2 layer/LICENSES.txt | sort -u); do
+          mkdir -p "layer/licenses/$pkg"
+          for lic in $(rpm -qL "$pkg" 2>/dev/null); do
+            if [ -f "$lic" ]; then cp "$lic" "layer/licenses/$pkg/"; fi
+          done
+          # Some packages keep their licence in a sibling package of the same source (e.g. the
+          # Liberation fonts in liberation-fonts-common, libblkid in util-linux): look by source name.
+          if [ -z "$(ls -A "layer/licenses/$pkg")" ]; then
+            src=$(rpm -q --qf '%{SOURCERPM}' "$pkg" | sed -E 's/-[^-]+-[^-]+\.src\.rpm$//')
+            for dir in /usr/share/licenses/"$src"* /usr/share/doc/"$src"* /usr/share/doc/"$pkg"*; do
+              [ -d "$dir" ] || continue
+              find "$dir" -maxdepth 1 -type f \( -iname '*licen*' -o -iname 'copying*' -o -iname 'notice*' \) \
+                -exec cp {} "layer/licenses/$pkg/" \;
+            done
+          fi
+          [ -n "$(ls -A "layer/licenses/$pkg")" ] || { echo "no licence file found for $pkg" >&2; exit 1; }
+        done
+      - ls -R layer/licenses | head -80
+      - ls -la layer/lib layer/fonts
+      - cd layer && zip -qr9 ../weasyprint-layer.zip . && cd ..
+      - ls -la weasyprint-layer.zip
+  post_build:
+    commands:
+      # LAYER_S3_URI is set by scripts/build_layer.py (the deployment bucket's layers/ prefix).
+      - test -f weasyprint-layer.zip && aws s3 cp weasyprint-layer.zip "$LAYER_S3_URI" --only-show-errors

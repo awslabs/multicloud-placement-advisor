@@ -1,0 +1,157 @@
+{#- Audit report template (WeasyPrint, PDF/A-3b), rendered by services/audit_pdf.py. Values come pre-formatted
+    from services/audit_report.py (``v``); this file only lays them out. ``cover_only`` renders just the cover.
+    Autoescape is on, because values include user and AI text. -#}
+{%- macro table(headers, rows, num_cols=(), cls="") -%}
+<table class="{{ cls }}"><thead><tr>{% for h in headers %}<th class="{{ 'num' if loop.index0 in num_cols }}">{{ h }}</th>{% endfor %}</tr></thead>
+<tbody>{% for r in rows %}<tr>{% for c in r %}<td class="{{ 'num' if loop.index0 in num_cols }}">{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+{%- endmacro -%}
+{%- macro bars(items, unit=" pts") -%}
+{%- set top = (items | map(attribute=1) | max) if items else 0 -%}
+<svg class="chart" width="540" height="{{ items | length * 20 + 4 }}" role="img" aria-label="Bar chart of the values in the table above">
+{%- for label, value in items %}{% set w = 0 if top <= 0 else [1, value / top * 330] | max %}
+<text x="0" y="{{ loop.index0 * 20 + 16 }}" font-size="9">{{ label }}</text>
+<rect x="150" y="{{ loop.index0 * 20 + 5 }}" width="{{ '%.1f' | format(w) }}" height="13" fill="#5b7083"/>
+<text x="{{ '%.1f' | format(154 + w) }}" y="{{ loop.index0 * 20 + 16 }}" font-size="9">{{ '{:,.1f}'.format(value) }}{{ unit }}</text>
+{%- endfor %}</svg>
+{%- endmacro -%}
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>Analysis Audit Report — {{ v.cover.workload_name }}</title>
+<meta name="author" content="Multicloud Placement Advisor">
+<meta name="description" content="Analysis audit report. Attached data SHA-256 {{ v.fingerprint }}">
+<style>{{ css }}</style></head>
+<body>
+<section class="cover" id="cover">
+  <div class="kicker">Multicloud Placement Advisor</div>
+  <h1>Analysis Audit Report</h1>
+  <div class="subtitle">{{ v.cover.workload_name }}</div>
+  {{ table(["Item", "Value"], v.cover.rows, cls="kv") }}
+  <h3 class="contents">Contents</h3>
+  {{ table(["Part", "Section", "Pages"], contents, num_cols=(2,), cls="small") }}
+  <p class="method">Every section starts on a new page. To print the report without its appendices, print pages {{ report_pages }}.</p>
+  <p class="notice"><strong>Important Notice.</strong> These findings are generated from the information you provided and should be validated by your technical and business teams. It is your responsibility to verify all details, assess risks, and make the final decision.</p>
+</section>
+{%- if not cover_only %}
+
+{%- set x = v.executive %}
+<section class="page-break" id="executive"><h2>1. Executive summary</h2>
+  <h3>1.1 What was assessed</h3>
+  <p class="lead-in"><strong>{{ x.workload_name }}</strong>{% if x.workload_description %} — {{ x.workload_description }}{% endif %}</p>
+  {{ table(["Item", "Value"], [["Current provider", x.current], ["Target providers compared", x.targets], ["Operating model", x.operating_model]], cls="kv") }}
+  <p>Driver priorities (1 = low, 5 = high) set for this assessment:</p>
+  {{ table(x.priorities | map(attribute=0) | list, [x.priorities | map(attribute=1) | list], num_cols=range(x.priorities | length) | list) }}
+  <h3>1.2 Findings</h3>
+  {{ table(["Finding", "Result", "Basis"], x.findings, cls="findings") }}
+  <h3>1.3 Answers the provider finding depends on</h3>
+  {% if x.deciding %}<p>One answer at a time was left out and the gravity recalculated (one-at-a-time sensitivity). These answers change which provider has the most gravity:</p>
+  <ul>{% for line in x.deciding %}<li>{{ line }}</li>{% endfor %}</ul>
+  {% else %}<p>One answer at a time was left out and the gravity recalculated (one-at-a-time sensitivity). No single answer changes which provider has the most gravity.</p>{% endif %}
+  <p>{% if x.changes %}{{ x.changes }} values were changed in Review &amp; Adjust (Appendix B.5).{% else %}No values were changed in Review &amp; Adjust: every score in this report is the AI's or the method's own.{% endif %}</p>
+  <h3>1.4 How to read this report</h3>
+  <p>Section 2 sets out the readiness considerations: where readiness is lost, and the answers and requirements behind each loss. Section 3 explains provider gravity: the answers that create it for each provider, how solid the result is, and the cost of leaving the current provider. Appendix A lists every answer given; Appendix B the methods, the scoring configuration and the record of the run; Appendix C the attached data file and how to verify it.</p>
+</section>
+
+{%- set r = v.readiness %}
+<section class="page-break" id="readiness"><h2>2. Readiness considerations</h2>
+  <p class="lead-in">Readiness is <strong>{{ r.score }} out of 100</strong> ({{ r.band }}). Every point short of 100 is a <strong>readiness consideration</strong>: a characteristic of this workload, its requirements or its organisation that reduces how readily it can run on, or move between, providers. Each consideration is something to address to improve readiness, or to plan for before a migration. The score shows where readiness is lost and by how much; it does not measure the effort needed to address a consideration.</p>
+  <p>Readiness is the priority-weighted mean of the driver scores, so the {{ r.total_lost }} points short of 100 split exactly across the drivers. Each driver's loss has two sources: its <em>factors</em> (characteristics of the workload drawn from the answers) and the <em>difficulty</em> of the requirements that apply to it.</p>
+  <h3>2.1 Considerations by driver</h3>
+  <p>The drivers in order of readiness lost. For each, the considerations are the factor and requirement named, and the answers behind them (Sections 2.4–2.5 and Appendix A).</p>
+  <ul class="considerations">{% for c in r.considerations %}<li><strong>{{ c.driver }}</strong> (priority {{ c.priority }}/{{ r.priority_max }}) loses <strong>{{ c.lost }}</strong> points: {{ c.sources | join("; ") }}.</li>{% endfor %}</ul>
+  <h3>2.2 Readiness lost by driver</h3>
+  {{ table(["Driver", "Priority", "Weight share", "Score", "Points lost", "From factors", "From req. difficulty", "Biggest cause"], r.lost_rows, num_cols=(1, 2, 3, 4, 5, 6)) }}
+  {{ bars(r.lost_chart) }}
+  <p class="method">Method: multi-attribute utility (MAUT). Weight = (priority ÷ {{ r.priority_max }}) ^ exponent; weight share = weight ÷ Σ weight; points lost = weight share × (100 − driver score); split into factors (100 − factor-only score) and requirement difficulty (factor-only score − driver score). Values shown to one decimal; sums use unrounded values.</p>
+  <h3>2.3 Driver scores</h3>
+  {{ table(["Driver", "Factor adjustment", "Synergy bonus", "Factor-only score", "Difficulty", "Difficulty impact", "Driver score"], r.drivers, num_cols=(1, 2, 3, 4, 5, 6)) }}
+  {% if r.worked %}<p class="method">Worked example — {{ r.worked }} Priority sets the driver's weight in readiness, not its own score.</p>{% endif %}
+  <h3>2.4 Factor scores</h3>
+  {{ table(["Factor", "Name", "Score", "Contributing answers", "Effect"], r.factors, num_cols=(2, 3)) }}
+  <h3>2.5 Requirements to consider</h3>
+  <p>Requirements are what the answers say this workload needs from any provider it runs on. Their difficulty reduces the readiness of the drivers they affect; each is a consideration to plan for before a migration.</p>
+  <table class="small"><thead><tr><th>ID</th><th>Requirement</th><th>Tier</th><th class="num">Difficulty</th><th>Drivers</th><th>Informing answers</th><th>AI assessment</th></tr></thead><tbody>
+  {%- for q in r.requirements %}<tr><td>{{ q.requirement_id }}</td><td>{{ q.requirement_text }}</td><td>{{ q.difficulty_tier or "" }}</td><td class="num">{{ q.difficulty_level }}</td><td>{{ q.activated_driver_names | join(", ") }}</td><td>{{ q.informing_questions | join(", ") }}</td><td>{{ q.notes }}</td></tr>{% endfor %}
+  </tbody></table>
+  <p>{{ r.requirements_not_applicable }} other requirements were assessed and do not apply to this workload.</p>
+  <h3>2.6 Workload constraints (readiness questions)</h3>
+  {{ table(["Question", "Constraint", "Answer"], r.constraints, cls="small") }}
+</section>
+
+{%- set g = v.gravity %}
+<section class="page-break" id="gravity"><h2>3. Provider gravity</h2>
+  <p class="lead-in">Gravity is the pull the answers create towards a provider: each answer that ties the workload to a provider adds AI score × (driver priority ÷ total priority) × scale {{ g.scale }}. Highest possible total for this priority set: {{ g.max_possible }}.</p>
+  <h3>3.1 Totals and spread</h3>
+  {{ table(["Provider", "Gravity", "Share of all gravity", "vs equal share (pts)", "First in draws"], g.totals, num_cols=(1, 2, 3, 4)) }}
+  {{ bars(g.chart) }}
+  <p class="method">Equal share = {{ g.equal_share }}% (100 ÷ {{ g.provider_count }} providers). Total gravity {{ g.total }}.</p>
+  <h3>3.2 How solid is the result?</h3>
+  <p>Rank acceptability (SMAA): {{ g.draws }} draws (seed {{ g.seed }}), each AI score drawn uniformly inside its tier band; scores set in Review &amp; Adjust and fixed scores held. Firm-lead threshold {{ g.threshold }}.{% if g.tie %} Tie reading: <strong>{{ g.tie.reason }}</strong> (equal share {{ g.tie.equal }}, margin ±{{ g.tie.margin }}; expected shift {{ g.tie.shift }}).{% endif %}</p>
+  <p>Leave one answer out (one-at-a-time sensitivity):</p>
+  {{ table(["Question", "Answer topic", "Totals without it", "Most gravity without it", "Changes the result"], g.leave_one_out, cls="small") }}
+  {%- for p in g.providers %}
+  <h3>3.{{ loop.index + 2 }} {{ p.name }}{% if p.is_current %} — current provider{% endif %}</h3>
+  <p>Gravity total <strong>{{ p.total }}</strong> points ({{ p.share }}% of all gravity); first in {{ p.first }} of draws.</p>
+  {% if p.rows %}<table class="small"><thead><tr><th>Question</th><th>Answer topic</th><th>Tier</th><th class="num">AI score</th><th>Driver (priority/total): gravity</th><th class="num">Gravity</th><th>Why this AI score</th></tr></thead><tbody>
+  {%- for row in p.rows %}<tr><td>{{ row[0] }}</td><td>{{ row[1] }}</td><td>{{ row[2] }}</td><td class="num">{{ row[3] }}</td><td>{% for part in row[4] %}{{ part }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td><td class="num"><strong>{{ row[5] }}</strong></td><td>{{ row[6] }}</td></tr>{% endfor %}
+  </tbody></table>
+  <p class="method">Per driver: AI score × (priority ÷ total priority) × {{ g.scale }}.</p>{% else %}<p>No answer creates gravity for this provider.</p>{% endif %}
+  <div class="two-col"><div><h4>Benefits</h4><ul>{% for b in p.benefits %}<li>{{ b }}</li>{% else %}<li>None stated</li>{% endfor %}</ul></div>
+  <div><h4>Risks</h4><ul>{% for b in p.risks %}<li>{{ b }}</li>{% else %}<li>None stated</li>{% endfor %}</ul></div></div>
+  {%- endfor %}
+  <h3>3.{{ g.providers | length + 3 }} Cost of leaving {{ g.current }} and migration complexity</h3>
+  {% if g.leaving.sources %}{{ table(["Question", "Answer topic", "Driver", "Tier", "AI score", "Gravity"], g.leaving.sources, num_cols=(4, 5), cls="small") }}{% else %}<p>No answer ties the workload to its current provider.</p>{% endif %}
+  <table class="kv"><tbody>{% for label, value in g.leaving.lines %}<tr><td>{{ label }}</td><td class="num">{{ value }}</td></tr>{% endfor %}
+  <tr><td><strong>Migration complexity</strong></td><td class="num"><strong>{{ g.leaving.score }} ({{ g.leaving.band }})</strong></td></tr></tbody></table>
+</section>
+
+{%- set a = v.answers %}
+<section class="page-break" id="appendix-a"><h2>Appendix A. Answers given</h2>
+  <h3>A.1 Answered Yes ({{ a.yes | length }})</h3>
+  <p>The full answer text given per provider, with the tier the answer validation assigned.</p>
+  <table class="small"><thead><tr><th>ID</th><th>Question</th><th>Answer per provider (validated tier): text</th></tr></thead><tbody>
+  {%- for q in a.yes %}<tr><td>{{ q.id }}</td><td>{{ q.text }}</td><td>{% for who, tier, text in q.answers %}<strong>{{ who }}</strong>{% if tier %} ({{ tier }}){% endif %}: {{ text }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td></tr>{% endfor %}
+  </tbody></table>
+  <h3>A.2 Answered No ({{ a.no_count }})</h3>
+  <p>A No answer states the condition is absent; it carries no provider text.</p>
+  {{ table(["ID", "Topic", "ID", "Topic"], a.no_pairs, cls="small") }}
+</section>
+
+{%- set c = v.configuration %}{% set rec = v.record %}
+<section class="page-break" id="appendix-b"><h2>Appendix B. Methods, configuration and record</h2>
+  <h3>B.1 Methods</h3>
+  {{ table(["Calculation", "Method"], methods) }}
+  <h3>B.2 Scoring configuration on the day</h3>
+  {% if c.recorded %}
+  <p>The configuration this analysis was scored with, taken from the snapshot carried in the result. Changing any item here changes the scores of a new analysis. All of them are changed on the Configure Model page, except the gravity scale and the gravity tier bands, which are set in the model configuration file in the repository.</p>
+  <h4>B.2.1 Parameters</h4>
+  {{ table(["Area", "Parameter", "Value", "What it does"], c.parameters, cls="small") }}
+  <h4>B.2.2 Factor weight on each driver</h4>
+  {{ table(["Factor"] + c.driver_names, c.weights, num_cols=range(1, c.driver_names | length + 1) | list, cls="small") }}
+  <h4>B.2.3 Factor tier bands</h4>
+  {{ table(["Factor", "Small", "Medium", "Large", "Assessment"], c.factors, num_cols=(1, 2, 3), cls="small") }}
+  <h4>B.2.4 Requirements: base difficulty and tier bands</h4>
+  {{ table(["ID", "Requirement", "Base difficulty", "Tier bands", "Drivers"], c.requirements, num_cols=(2,), cls="small") }}
+  <h4>B.2.5 Synergies</h4>
+  {{ table(["ID", "Synergy", "Conditions", "Bonus", "Drivers"], c.synergies, num_cols=(3,), cls="small") }}
+  <h4>B.2.6 Question-to-factor mapping</h4>
+  <p>{{ c.question_factor_links }} question–factor links, each with its direction for Yes and No. The full mapping is in the attached data (Appendix C).</p>
+  <h4>B.2.7 Configuration files</h4>
+  {{ table(["File", "SHA-256 of the snapshot (canonical JSON)"], c.files, cls="small mono") }}
+  {% else %}
+  <p>This report carries no configuration snapshot, so the configuration it was scored with is not listed here. B.3 gives the hash of that configuration.</p>
+  {% endif %}
+  <h3>B.3 Model configuration provenance</h3>
+  {{ table(["Item", "Value"], rec.provenance, cls="kv") }}
+  <h3>B.4 AI stages</h3>
+  {{ table(["Stage", "Outcome", "Degraded", "Results", "Attempts"], rec.stages, num_cols=(3, 4)) }}
+  <h3>B.5 Review &amp; Adjust changes</h3>
+  {% if rec.changes %}{{ table(["Kind", "Item", "Value"], rec.changes) }}{% else %}<p>No values were changed in Review &amp; Adjust.</p>{% endif %}
+</section>
+
+<section class="page-break" id="appendix-c"><h2>Appendix C. Embedded data and verification</h2>
+  <p>This PDF carries the full machine-readable report as an attached file (<span class="mono">report.json</span>, the same content as <em>Download Full Report</em>). To verify that the attachment is the data this report was produced from, compute its SHA-256 and compare:</p>
+  <p class="mono hash">{{ v.fingerprint }}</p>
+  <p class="method">macOS / Linux: <span class="mono">shasum -a 256 report.json</span> · Windows: <span class="mono">Get-FileHash report.json</span>. To view this analysis in the app again, save the attachment and open it with <em>Upload Analysis Report</em> on the home page.</p>
+</section>
+{%- endif %}
+</body></html>

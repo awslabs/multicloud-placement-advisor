@@ -1,0 +1,1882 @@
+{
+ "stage": "accepted",
+ "overall_score": 47.1,
+ "interpretation": "Moderate",
+ "category": "multicloud",
+ "driver_assessments": {
+  "DRV001": {
+   "score": 50.0,
+   "priority": 3,
+   "difficulty": 0,
+   "factor_adjustment": 0.0,
+   "synergy_bonus": 0.0,
+   "base_score": 50.0,
+   "difficulty_impact": 1.0,
+   "difficulty_divisor": 15,
+   "driver_min": -5.0,
+   "driver_max": 103.0,
+   "difficulty_provenance": {
+    "source": "no_requirements",
+    "requirement_ids": []
+   }
+  },
+  "DRV002": {
+   "score": 35.714285714285715,
+   "priority": 3,
+   "difficulty": 6,
+   "factor_adjustment": 0.0,
+   "synergy_bonus": 0.0,
+   "base_score": 50.0,
+   "difficulty_impact": 0.7142857142857143,
+   "difficulty_divisor": 15,
+   "driver_min": -470.0,
+   "driver_max": 117.0,
+   "difficulty_provenance": {
+    "source": "ai_requirement_analysis",
+    "requirement_ids": [
+     "REQ011"
+    ]
+   }
+  },
+  "DRV003": {
+   "score": 50.0,
+   "priority": 3,
+   "difficulty": 0,
+   "factor_adjustment": 0.0,
+   "synergy_bonus": 0.0,
+   "base_score": 50.0,
+   "difficulty_impact": 1.0,
+   "difficulty_divisor": 15,
+   "driver_min": -560.0,
+   "driver_max": 192.0,
+   "difficulty_provenance": {
+    "source": "no_requirements",
+    "requirement_ids": []
+   }
+  },
+  "DRV004": {
+   "score": 50.0,
+   "priority": 3,
+   "difficulty": 0,
+   "factor_adjustment": 0.0,
+   "synergy_bonus": 0.0,
+   "base_score": 50.0,
+   "difficulty_impact": 1.0,
+   "difficulty_divisor": 15,
+   "driver_min": -455.0,
+   "driver_max": 133.0,
+   "difficulty_provenance": {
+    "source": "no_requirements",
+    "requirement_ids": []
+   }
+  },
+  "DRV005": {
+   "score": 50.0,
+   "priority": 3,
+   "difficulty": 0,
+   "factor_adjustment": 0.0,
+   "synergy_bonus": 0.0,
+   "base_score": 50.0,
+   "difficulty_impact": 1.0,
+   "difficulty_divisor": 15,
+   "driver_min": -491.0,
+   "driver_max": 184.0,
+   "difficulty_provenance": {
+    "source": "no_requirements",
+    "requirement_ids": []
+   }
+  }
+ },
+ "factor_assessments": {
+  "F001": {
+   "score": 0.0,
+   "interpretation": "Neutral - minimal influence on placement decision.",
+   "contributing_questions": []
+  },
+  "F002": {
+   "score": 0.0,
+   "interpretation": "Neutral - minimal influence on placement decision.",
+   "contributing_questions": []
+  },
+  "F003": {
+   "score": 0.0,
+   "interpretation": "Neutral - minimal influence on placement decision.",
+   "contributing_questions": []
+  },
+  "F004": {
+   "score": 0.0,
+   "interpretation": "Neutral - minimal influence on placement decision.",
+   "contributing_questions": []
+  },
+  "F005": {
+   "score": 0.0,
+   "interpretation": "Neutral - minimal influence on placement decision.",
+   "contributing_questions": []
+  },
+  "F006": {
+   "score": 0.0,
+   "interpretation": "Neutral - minimal influence on placement decision.",
+   "contributing_questions": []
+  },
+  "F007": {
+   "score": 0.0,
+   "interpretation": "Neutral - minimal influence on placement decision.",
+   "contributing_questions": []
+  },
+  "F008": {
+   "score": 0.0,
+   "interpretation": "Neutral - minimal influence on placement decision.",
+   "contributing_questions": []
+  }
+ },
+ "provider_gravity": {
+  "highest_gravity_provider": null,
+  "current_provider": "aws",
+  "migration_complexity": "medium",
+  "migration_complexity_details": {
+   "score": 37.0,
+   "alignment_score": 47.1,
+   "alignment_contribution": 37.0,
+   "portability_weight": 0.7,
+   "current_gravity": 0.0,
+   "normalized_gravity": 0.0,
+   "max_leaving_cost": 953.4,
+   "gravity_contribution": 0.0,
+   "gravity_weight": 0.3,
+   "leaving_cost_sources": [],
+   "leaving_cost_maximum": [
+    {
+     "question_id": "DPQ_G001",
+     "short_label": "Data Hosted in One Provider",
+     "drivers": [
+      "DRV001",
+      "DRV002"
+     ],
+     "priority_sum": 6,
+     "top_score": 10,
+     "maximum": 90.8
+    },
+    {
+     "question_id": "DPQ_G004",
+     "short_label": "Tightly Coupled Interface",
+     "drivers": [
+      "DRV001",
+      "DRV002",
+      "DRV005"
+     ],
+     "priority_sum": 9,
+     "top_score": 10,
+     "maximum": 136.2
+    },
+    {
+     "question_id": "DPQ_G006",
+     "short_label": "Data Consumed by One Provider",
+     "drivers": [
+      "DRV001",
+      "DRV002"
+     ],
+     "priority_sum": 6,
+     "top_score": 10,
+     "maximum": 90.8
+    },
+    {
+     "question_id": "DPQ_D009",
+     "short_label": "Compliance Exclusivity",
+     "drivers": [
+      "DRV004"
+     ],
+     "priority_sum": 3,
+     "top_score": 10,
+     "maximum": 45.4
+    },
+    {
+     "question_id": "DPQ_C001",
+     "short_label": "Licence Restrictions",
+     "drivers": [
+      "DRV002",
+      "DRV005"
+     ],
+     "priority_sum": 6,
+     "top_score": 10,
+     "maximum": 90.8
+    },
+    {
+     "question_id": "DPQ_C007",
+     "short_label": "Spend Commitment",
+     "drivers": [
+      "DRV002"
+     ],
+     "priority_sum": 3,
+     "top_score": 10,
+     "maximum": 45.4
+    },
+    {
+     "question_id": "DPQ_O001",
+     "short_label": "Team Skills",
+     "drivers": [
+      "DRV001",
+      "DRV002",
+      "DRV003",
+      "DRV005"
+     ],
+     "priority_sum": 12,
+     "top_score": 10,
+     "maximum": 181.6
+    },
+    {
+     "question_id": "DPQ_O003",
+     "short_label": "BU Accelerators",
+     "drivers": [
+      "DRV002",
+      "DRV005"
+     ],
+     "priority_sum": 6,
+     "top_score": 10,
+     "maximum": 90.8
+    },
+    {
+     "question_id": "DPQ_O004",
+     "short_label": "BU Governance Controls",
+     "drivers": [
+      "DRV002",
+      "DRV004"
+     ],
+     "priority_sum": 6,
+     "top_score": 10,
+     "maximum": 90.8
+    },
+    {
+     "question_id": "DPQ_O005",
+     "short_label": "Cloud Foundation",
+     "drivers": [
+      "DRV002",
+      "DRV003"
+     ],
+     "priority_sum": 6,
+     "top_score": 10,
+     "maximum": 90.8
+    }
+   ],
+   "total_priority": 15,
+   "gravity_scale": 22.7,
+   "formula": "(100 - alignment 47.1) \u00d7 0.7 + leaving_cost 0.0 \u00d7 0.3 = 37.0",
+   "bands": {
+    "low": "0\u201318",
+    "medium": "over 18 to 52",
+    "high": "over 52"
+   }
+  },
+  "equivalent_candidates": [],
+  "gravity_max_possible": 0.0,
+  "lead_robustness": {
+   "draws": 5000,
+   "seed": 2158881632,
+   "threshold": 0.9,
+   "leaders": [],
+   "totals": {
+    "azure": 0.0,
+    "gcp": 0.0
+   },
+   "acceptability": [
+    {
+     "provider": "azure",
+     "first_draws": 0.0,
+     "share": 0.0
+    },
+    {
+     "provider": "gcp",
+     "first_draws": 0.0,
+     "share": 0.0
+    }
+   ],
+   "leader_share": null,
+   "firm": false,
+   "runner_up": null,
+   "links": [],
+   "leave_one_out": [],
+   "deciding": [],
+   "tie": null
+  },
+  "gravity_spread": {
+   "total": 0.0,
+   "equal_share": 50.0,
+   "shares": [
+    {
+     "provider": "azure",
+     "gravity": 0.0,
+     "share": 0.0,
+     "difference": 0.0
+    },
+    {
+     "provider": "gcp",
+     "gravity": 0.0,
+     "share": 0.0,
+     "difference": 0.0
+    }
+   ]
+  },
+  "provider_rankings": [
+   {
+    "provider": "azure",
+    "total_score": 0.0,
+    "gravity_bonus": 0.0,
+    "gravity_score": 0,
+    "gravity_details": {},
+    "strengths": [],
+    "considerations": [],
+    "risk_sources": []
+   },
+   {
+    "provider": "gcp",
+    "total_score": 0.0,
+    "gravity_bonus": 0.0,
+    "gravity_score": 0,
+    "gravity_details": {},
+    "strengths": [],
+    "considerations": [],
+    "risk_sources": []
+   }
+  ]
+ },
+ "review_gravity": {},
+ "question_impacts": {},
+ "factor_driver_weights": {
+  "F001": {
+   "name": "Portability",
+   "drivers": {
+    "DRV002": {
+     "weight": 0.5,
+     "driver_name": "Cost"
+    },
+    "DRV003": {
+     "weight": 0.8,
+     "driver_name": "Resilience"
+    },
+    "DRV004": {
+     "weight": 0.5,
+     "driver_name": "Compliance & Regulatory"
+    },
+    "DRV005": {
+     "weight": 0.8,
+     "driver_name": "Vendor Lock-in Avoidance"
+    }
+   }
+  },
+  "F002": {
+   "name": "Interoperability",
+   "drivers": {
+    "DRV002": {
+     "weight": 0.2,
+     "driver_name": "Cost"
+    },
+    "DRV003": {
+     "weight": 0.5,
+     "driver_name": "Resilience"
+    },
+    "DRV004": {
+     "weight": 0.8,
+     "driver_name": "Compliance & Regulatory"
+    },
+    "DRV005": {
+     "weight": 0.5,
+     "driver_name": "Vendor Lock-in Avoidance"
+    }
+   }
+  },
+  "F003": {
+   "name": "Multicloud Maturity",
+   "drivers": {
+    "DRV002": {
+     "weight": 0.5,
+     "driver_name": "Cost"
+    },
+    "DRV003": {
+     "weight": 0.5,
+     "driver_name": "Resilience"
+    },
+    "DRV004": {
+     "weight": 0.2,
+     "driver_name": "Compliance & Regulatory"
+    },
+    "DRV005": {
+     "weight": 0.2,
+     "driver_name": "Vendor Lock-in Avoidance"
+    }
+   }
+  },
+  "F004": {
+   "name": "Multicloud Skills",
+   "drivers": {
+    "DRV002": {
+     "weight": 0.5,
+     "driver_name": "Cost"
+    },
+    "DRV003": {
+     "weight": 0.2,
+     "driver_name": "Resilience"
+    },
+    "DRV004": {
+     "weight": 0.2,
+     "driver_name": "Compliance & Regulatory"
+    },
+    "DRV005": {
+     "weight": 0.2,
+     "driver_name": "Vendor Lock-in Avoidance"
+    }
+   }
+  },
+  "F005": {
+   "name": "Data Gravity",
+   "drivers": {
+    "DRV001": {
+     "weight": -0.8,
+     "driver_name": "Performance"
+    },
+    "DRV002": {
+     "weight": 0.8,
+     "driver_name": "Cost"
+    },
+    "DRV003": {
+     "weight": 0.5,
+     "driver_name": "Resilience"
+    },
+    "DRV004": {
+     "weight": 0.8,
+     "driver_name": "Compliance & Regulatory"
+    },
+    "DRV005": {
+     "weight": 0.5,
+     "driver_name": "Vendor Lock-in Avoidance"
+    }
+   }
+  },
+  "F006": {
+   "name": "Provider-Specific Service Dependencies",
+   "drivers": {
+    "DRV002": {
+     "weight": 0.8,
+     "driver_name": "Cost"
+    },
+    "DRV003": {
+     "weight": 0.8,
+     "driver_name": "Resilience"
+    },
+    "DRV004": {
+     "weight": 0.5,
+     "driver_name": "Compliance & Regulatory"
+    },
+    "DRV005": {
+     "weight": 0.8,
+     "driver_name": "Vendor Lock-in Avoidance"
+    }
+   }
+  },
+  "F007": {
+   "name": "Hardware/Platform Specifics",
+   "drivers": {
+    "DRV001": {
+     "weight": -0.5,
+     "driver_name": "Performance"
+    },
+    "DRV002": {
+     "weight": 0.2,
+     "driver_name": "Cost"
+    },
+    "DRV003": {
+     "weight": 0.2,
+     "driver_name": "Resilience"
+    },
+    "DRV005": {
+     "weight": 0.5,
+     "driver_name": "Vendor Lock-in Avoidance"
+    }
+   }
+  },
+  "F008": {
+   "name": "Controls Maturity",
+   "drivers": {
+    "DRV002": {
+     "weight": 0.2,
+     "driver_name": "Cost"
+    },
+    "DRV003": {
+     "weight": 0.5,
+     "driver_name": "Resilience"
+    },
+    "DRV004": {
+     "weight": 0.8,
+     "driver_name": "Compliance & Regulatory"
+    },
+    "DRV005": {
+     "weight": 0.2,
+     "driver_name": "Vendor Lock-in Avoidance"
+    }
+   }
+  }
+ },
+ "driver_details": {
+  "DRV001": {
+   "name": "Performance",
+   "priority": 3,
+   "difficulty": 0,
+   "factor_adjustment": 0.0,
+   "synergy_bonus": 0.0,
+   "base_score": 50.0,
+   "difficulty_impact": 1.0,
+   "difficulty_divisor": 15,
+   "driver_min": -5.0,
+   "driver_max": 103.0,
+   "factor_adjustment_bounds": {
+    "min": -5.0,
+    "max": 103.0
+   },
+   "base_score_bound": {
+    "method": "reachable_envelope",
+    "terms": [
+     {
+      "factor_id": "F005",
+      "name": "Data Gravity",
+      "ceiling": 10.0,
+      "reach_best": 0.0,
+      "reach_worst": -60.0,
+      "weight": -0.8,
+      "max_contribution": 48.0,
+      "min_contribution": -0.0
+     },
+     {
+      "factor_id": "F007",
+      "name": "Hardware/Platform Specifics",
+      "ceiling": 10.0,
+      "reach_best": 10.0,
+      "reach_worst": -60.0,
+      "weight": -0.5,
+      "max_contribution": 30.0,
+      "min_contribution": -5.0
+     }
+    ],
+    "synergy_ceiling": 25.0,
+    "max": 103.0,
+    "min": -5.0
+   },
+   "final_score": 50.0,
+   "overall_weight": 0.6,
+   "overall_weighted_contribution": 30.0,
+   "contributing_factors": {
+    "F005": {
+     "effect": "none",
+     "name": "Data Gravity",
+     "factor_score": 0.0,
+     "weight": -0.8,
+     "contribution": -0.0,
+     "rationale": "0 \u00d7 -0.8 = -0; this has no effect on Performance."
+    },
+    "F007": {
+     "effect": "none",
+     "name": "Hardware/Platform Specifics",
+     "factor_score": 0.0,
+     "weight": -0.5,
+     "contribution": -0.0,
+     "rationale": "0 \u00d7 -0.5 = -0; this has no effect on Performance."
+    }
+   },
+   "formula": "factor_adjustment = \u03a3(factor_score \u00d7 weight) (0.0) + synergy_bonus (0.0) = 0.0. base_score = clamp(50 + factor_adjustment / max(driver_max=103.0, 1) \u00d7 50, 0, 100) = clamp(50.0, 0, 100) = 50.0. difficulty_impact = 1 / (1 + difficulty(0) / divisor(15)) = 1.0. final_score = base_score(50.0) \u00d7 difficulty_impact(1.0) = 50.0. Priority 3/5 affects only the overall weighted mean, not this individual driver score.",
+   "difficulty_provenance": {
+    "source": "no_requirements",
+    "requirement_ids": []
+   }
+  },
+  "DRV002": {
+   "name": "Cost",
+   "priority": 3,
+   "difficulty": 6,
+   "factor_adjustment": 0.0,
+   "synergy_bonus": 0.0,
+   "base_score": 50.0,
+   "difficulty_impact": 0.7142857142857143,
+   "difficulty_divisor": 15,
+   "driver_min": -470.0,
+   "driver_max": 117.0,
+   "factor_adjustment_bounds": {
+    "min": -470.0,
+    "max": 117.0
+   },
+   "base_score_bound": {
+    "method": "reachable_envelope",
+    "terms": [
+     {
+      "factor_id": "F001",
+      "name": "Portability",
+      "ceiling": 10.0,
+      "reach_best": 80.0,
+      "reach_worst": -210.0,
+      "weight": 0.5,
+      "max_contribution": 40.0,
+      "min_contribution": -105.0
+     },
+     {
+      "factor_id": "F002",
+      "name": "Interoperability",
+      "ceiling": 10.0,
+      "reach_best": 60.0,
+      "reach_worst": -70.0,
+      "weight": 0.2,
+      "max_contribution": 12.0,
+      "min_contribution": -14.0
+     },
+     {
+      "factor_id": "F003",
+      "name": "Multicloud Maturity",
+      "ceiling": 10.0,
+      "reach_best": 10.0,
+      "reach_worst": -160.0,
+      "weight": 0.5,
+      "max_contribution": 5.0,
+      "min_contribution": -80.0
+     },
+     {
+      "factor_id": "F004",
+      "name": "Multicloud Skills",
+      "ceiling": 10.0,
+      "reach_best": 0.0,
+      "reach_worst": -50.0,
+      "weight": 0.5,
+      "max_contribution": 0.0,
+      "min_contribution": -25.0
+     },
+     {
+      "factor_id": "F005",
+      "name": "Data Gravity",
+      "ceiling": 10.0,
+      "reach_best": 0.0,
+      "reach_worst": -60.0,
+      "weight": 0.8,
+      "max_contribution": 0.0,
+      "min_contribution": -48.0
+     },
+     {
+      "factor_id": "F006",
+      "name": "Provider-Specific Service Dependencies",
+      "ceiling": 10.0,
+      "reach_best": 70.0,
+      "reach_worst": -200.0,
+      "weight": 0.8,
+      "max_contribution": 56.0,
+      "min_contribution": -160.0
+     },
+     {
+      "factor_id": "F007",
+      "name": "Hardware/Platform Specifics",
+      "ceiling": 10.0,
+      "reach_best": 10.0,
+      "reach_worst": -60.0,
+      "weight": 0.2,
+      "max_contribution": 2.0,
+      "min_contribution": -12.0
+     },
+     {
+      "factor_id": "F008",
+      "name": "Controls Maturity",
+      "ceiling": 10.0,
+      "reach_best": 10.0,
+      "reach_worst": -130.0,
+      "weight": 0.2,
+      "max_contribution": 2.0,
+      "min_contribution": -26.0
+     }
+    ],
+    "synergy_ceiling": 0.0,
+    "max": 117.0,
+    "min": -470.0
+   },
+   "final_score": 35.714285714285715,
+   "overall_weight": 0.6,
+   "overall_weighted_contribution": 21.428571428571427,
+   "contributing_factors": {
+    "F001": {
+     "effect": "none",
+     "name": "Portability",
+     "factor_score": 0.0,
+     "weight": 0.5,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.5 = +0; this has no effect on Cost."
+    },
+    "F002": {
+     "effect": "none",
+     "name": "Interoperability",
+     "factor_score": 0.0,
+     "weight": 0.2,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.2 = +0; this has no effect on Cost."
+    },
+    "F003": {
+     "effect": "none",
+     "name": "Multicloud Maturity",
+     "factor_score": 0.0,
+     "weight": 0.5,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.5 = +0; this has no effect on Cost."
+    },
+    "F004": {
+     "effect": "none",
+     "name": "Multicloud Skills",
+     "factor_score": 0.0,
+     "weight": 0.5,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.5 = +0; this has no effect on Cost."
+    },
+    "F005": {
+     "effect": "none",
+     "name": "Data Gravity",
+     "factor_score": 0.0,
+     "weight": 0.8,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.8 = +0; this has no effect on Cost."
+    },
+    "F006": {
+     "effect": "none",
+     "name": "Provider-Specific Service Dependencies",
+     "factor_score": 0.0,
+     "weight": 0.8,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.8 = +0; this has no effect on Cost."
+    },
+    "F007": {
+     "effect": "none",
+     "name": "Hardware/Platform Specifics",
+     "factor_score": 0.0,
+     "weight": 0.2,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.2 = +0; this has no effect on Cost."
+    },
+    "F008": {
+     "effect": "none",
+     "name": "Controls Maturity",
+     "factor_score": 0.0,
+     "weight": 0.2,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.2 = +0; this has no effect on Cost."
+    }
+   },
+   "formula": "factor_adjustment = \u03a3(factor_score \u00d7 weight) (0.0) + synergy_bonus (0.0) = 0.0. base_score = clamp(50 + factor_adjustment / max(driver_max=117.0, 1) \u00d7 50, 0, 100) = clamp(50.0, 0, 100) = 50.0. difficulty_impact = 1 / (1 + difficulty(6) / divisor(15)) = 0.7142857142857143. final_score = base_score(50.0) \u00d7 difficulty_impact(0.7142857142857143) = 35.714285714285715. Priority 3/5 affects only the overall weighted mean, not this individual driver score.",
+   "difficulty_provenance": {
+    "source": "ai_requirement_analysis",
+    "requirement_ids": [
+     "REQ011"
+    ]
+   }
+  },
+  "DRV003": {
+   "name": "Resilience",
+   "priority": 3,
+   "difficulty": 0,
+   "factor_adjustment": 0.0,
+   "synergy_bonus": 0.0,
+   "base_score": 50.0,
+   "difficulty_impact": 1.0,
+   "difficulty_divisor": 15,
+   "driver_min": -560.0,
+   "driver_max": 192.0,
+   "factor_adjustment_bounds": {
+    "min": -560.0,
+    "max": 192.0
+   },
+   "base_score_bound": {
+    "method": "reachable_envelope",
+    "terms": [
+     {
+      "factor_id": "F001",
+      "name": "Portability",
+      "ceiling": 10.0,
+      "reach_best": 80.0,
+      "reach_worst": -210.0,
+      "weight": 0.8,
+      "max_contribution": 64.0,
+      "min_contribution": -168.0
+     },
+     {
+      "factor_id": "F002",
+      "name": "Interoperability",
+      "ceiling": 10.0,
+      "reach_best": 60.0,
+      "reach_worst": -70.0,
+      "weight": 0.5,
+      "max_contribution": 30.0,
+      "min_contribution": -35.0
+     },
+     {
+      "factor_id": "F003",
+      "name": "Multicloud Maturity",
+      "ceiling": 10.0,
+      "reach_best": 10.0,
+      "reach_worst": -160.0,
+      "weight": 0.5,
+      "max_contribution": 5.0,
+      "min_contribution": -80.0
+     },
+     {
+      "factor_id": "F004",
+      "name": "Multicloud Skills",
+      "ceiling": 10.0,
+      "reach_best": 0.0,
+      "reach_worst": -50.0,
+      "weight": 0.2,
+      "max_contribution": 0.0,
+      "min_contribution": -10.0
+     },
+     {
+      "factor_id": "F005",
+      "name": "Data Gravity",
+      "ceiling": 10.0,
+      "reach_best": 0.0,
+      "reach_worst": -60.0,
+      "weight": 0.5,
+      "max_contribution": 0.0,
+      "min_contribution": -30.0
+     },
+     {
+      "factor_id": "F006",
+      "name": "Provider-Specific Service Dependencies",
+      "ceiling": 10.0,
+      "reach_best": 70.0,
+      "reach_worst": -200.0,
+      "weight": 0.8,
+      "max_contribution": 56.0,
+      "min_contribution": -160.0
+     },
+     {
+      "factor_id": "F007",
+      "name": "Hardware/Platform Specifics",
+      "ceiling": 10.0,
+      "reach_best": 10.0,
+      "reach_worst": -60.0,
+      "weight": 0.2,
+      "max_contribution": 2.0,
+      "min_contribution": -12.0
+     },
+     {
+      "factor_id": "F008",
+      "name": "Controls Maturity",
+      "ceiling": 10.0,
+      "reach_best": 10.0,
+      "reach_worst": -130.0,
+      "weight": 0.5,
+      "max_contribution": 5.0,
+      "min_contribution": -65.0
+     }
+    ],
+    "synergy_ceiling": 30.0,
+    "max": 192.0,
+    "min": -560.0
+   },
+   "final_score": 50.0,
+   "overall_weight": 0.6,
+   "overall_weighted_contribution": 30.0,
+   "contributing_factors": {
+    "F001": {
+     "effect": "none",
+     "name": "Portability",
+     "factor_score": 0.0,
+     "weight": 0.8,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.8 = +0; this has no effect on Resilience."
+    },
+    "F002": {
+     "effect": "none",
+     "name": "Interoperability",
+     "factor_score": 0.0,
+     "weight": 0.5,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.5 = +0; this has no effect on Resilience."
+    },
+    "F003": {
+     "effect": "none",
+     "name": "Multicloud Maturity",
+     "factor_score": 0.0,
+     "weight": 0.5,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.5 = +0; this has no effect on Resilience."
+    },
+    "F004": {
+     "effect": "none",
+     "name": "Multicloud Skills",
+     "factor_score": 0.0,
+     "weight": 0.2,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.2 = +0; this has no effect on Resilience."
+    },
+    "F005": {
+     "effect": "none",
+     "name": "Data Gravity",
+     "factor_score": 0.0,
+     "weight": 0.5,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.5 = +0; this has no effect on Resilience."
+    },
+    "F006": {
+     "effect": "none",
+     "name": "Provider-Specific Service Dependencies",
+     "factor_score": 0.0,
+     "weight": 0.8,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.8 = +0; this has no effect on Resilience."
+    },
+    "F007": {
+     "effect": "none",
+     "name": "Hardware/Platform Specifics",
+     "factor_score": 0.0,
+     "weight": 0.2,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.2 = +0; this has no effect on Resilience."
+    },
+    "F008": {
+     "effect": "none",
+     "name": "Controls Maturity",
+     "factor_score": 0.0,
+     "weight": 0.5,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.5 = +0; this has no effect on Resilience."
+    }
+   },
+   "formula": "factor_adjustment = \u03a3(factor_score \u00d7 weight) (0.0) + synergy_bonus (0.0) = 0.0. base_score = clamp(50 + factor_adjustment / max(driver_max=192.0, 1) \u00d7 50, 0, 100) = clamp(50.0, 0, 100) = 50.0. difficulty_impact = 1 / (1 + difficulty(0) / divisor(15)) = 1.0. final_score = base_score(50.0) \u00d7 difficulty_impact(1.0) = 50.0. Priority 3/5 affects only the overall weighted mean, not this individual driver score.",
+   "difficulty_provenance": {
+    "source": "no_requirements",
+    "requirement_ids": []
+   }
+  },
+  "DRV004": {
+   "name": "Compliance & Regulatory",
+   "priority": 3,
+   "difficulty": 0,
+   "factor_adjustment": 0.0,
+   "synergy_bonus": 0.0,
+   "base_score": 50.0,
+   "difficulty_impact": 1.0,
+   "difficulty_divisor": 15,
+   "driver_min": -455.0,
+   "driver_max": 133.0,
+   "factor_adjustment_bounds": {
+    "min": -455.0,
+    "max": 133.0
+   },
+   "base_score_bound": {
+    "method": "reachable_envelope",
+    "terms": [
+     {
+      "factor_id": "F001",
+      "name": "Portability",
+      "ceiling": 10.0,
+      "reach_best": 80.0,
+      "reach_worst": -210.0,
+      "weight": 0.5,
+      "max_contribution": 40.0,
+      "min_contribution": -105.0
+     },
+     {
+      "factor_id": "F002",
+      "name": "Interoperability",
+      "ceiling": 10.0,
+      "reach_best": 60.0,
+      "reach_worst": -70.0,
+      "weight": 0.8,
+      "max_contribution": 48.0,
+      "min_contribution": -56.0
+     },
+     {
+      "factor_id": "F003",
+      "name": "Multicloud Maturity",
+      "ceiling": 10.0,
+      "reach_best": 10.0,
+      "reach_worst": -160.0,
+      "weight": 0.2,
+      "max_contribution": 2.0,
+      "min_contribution": -32.0
+     },
+     {
+      "factor_id": "F004",
+      "name": "Multicloud Skills",
+      "ceiling": 10.0,
+      "reach_best": 0.0,
+      "reach_worst": -50.0,
+      "weight": 0.2,
+      "max_contribution": 0.0,
+      "min_contribution": -10.0
+     },
+     {
+      "factor_id": "F005",
+      "name": "Data Gravity",
+      "ceiling": 10.0,
+      "reach_best": 0.0,
+      "reach_worst": -60.0,
+      "weight": 0.8,
+      "max_contribution": 0.0,
+      "min_contribution": -48.0
+     },
+     {
+      "factor_id": "F006",
+      "name": "Provider-Specific Service Dependencies",
+      "ceiling": 10.0,
+      "reach_best": 70.0,
+      "reach_worst": -200.0,
+      "weight": 0.5,
+      "max_contribution": 35.0,
+      "min_contribution": -100.0
+     },
+     {
+      "factor_id": "F008",
+      "name": "Controls Maturity",
+      "ceiling": 10.0,
+      "reach_best": 10.0,
+      "reach_worst": -130.0,
+      "weight": 0.8,
+      "max_contribution": 8.0,
+      "min_contribution": -104.0
+     }
+    ],
+    "synergy_ceiling": 0.0,
+    "max": 133.0,
+    "min": -455.0
+   },
+   "final_score": 50.0,
+   "overall_weight": 0.6,
+   "overall_weighted_contribution": 30.0,
+   "contributing_factors": {
+    "F001": {
+     "effect": "none",
+     "name": "Portability",
+     "factor_score": 0.0,
+     "weight": 0.5,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.5 = +0; this has no effect on Compliance & Regulatory."
+    },
+    "F002": {
+     "effect": "none",
+     "name": "Interoperability",
+     "factor_score": 0.0,
+     "weight": 0.8,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.8 = +0; this has no effect on Compliance & Regulatory."
+    },
+    "F003": {
+     "effect": "none",
+     "name": "Multicloud Maturity",
+     "factor_score": 0.0,
+     "weight": 0.2,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.2 = +0; this has no effect on Compliance & Regulatory."
+    },
+    "F004": {
+     "effect": "none",
+     "name": "Multicloud Skills",
+     "factor_score": 0.0,
+     "weight": 0.2,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.2 = +0; this has no effect on Compliance & Regulatory."
+    },
+    "F005": {
+     "effect": "none",
+     "name": "Data Gravity",
+     "factor_score": 0.0,
+     "weight": 0.8,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.8 = +0; this has no effect on Compliance & Regulatory."
+    },
+    "F006": {
+     "effect": "none",
+     "name": "Provider-Specific Service Dependencies",
+     "factor_score": 0.0,
+     "weight": 0.5,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.5 = +0; this has no effect on Compliance & Regulatory."
+    },
+    "F008": {
+     "effect": "none",
+     "name": "Controls Maturity",
+     "factor_score": 0.0,
+     "weight": 0.8,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.8 = +0; this has no effect on Compliance & Regulatory."
+    }
+   },
+   "formula": "factor_adjustment = \u03a3(factor_score \u00d7 weight) (0.0) + synergy_bonus (0.0) = 0.0. base_score = clamp(50 + factor_adjustment / max(driver_max=133.0, 1) \u00d7 50, 0, 100) = clamp(50.0, 0, 100) = 50.0. difficulty_impact = 1 / (1 + difficulty(0) / divisor(15)) = 1.0. final_score = base_score(50.0) \u00d7 difficulty_impact(1.0) = 50.0. Priority 3/5 affects only the overall weighted mean, not this individual driver score.",
+   "difficulty_provenance": {
+    "source": "no_requirements",
+    "requirement_ids": []
+   }
+  },
+  "DRV005": {
+   "name": "Vendor Lock-in Avoidance",
+   "priority": 3,
+   "difficulty": 0,
+   "factor_adjustment": 0.0,
+   "synergy_bonus": 0.0,
+   "base_score": 50.0,
+   "difficulty_impact": 1.0,
+   "difficulty_divisor": 15,
+   "driver_min": -491.0,
+   "driver_max": 184.0,
+   "factor_adjustment_bounds": {
+    "min": -491.0,
+    "max": 184.0
+   },
+   "base_score_bound": {
+    "method": "reachable_envelope",
+    "terms": [
+     {
+      "factor_id": "F001",
+      "name": "Portability",
+      "ceiling": 10.0,
+      "reach_best": 80.0,
+      "reach_worst": -210.0,
+      "weight": 0.8,
+      "max_contribution": 64.0,
+      "min_contribution": -168.0
+     },
+     {
+      "factor_id": "F002",
+      "name": "Interoperability",
+      "ceiling": 10.0,
+      "reach_best": 60.0,
+      "reach_worst": -70.0,
+      "weight": 0.5,
+      "max_contribution": 30.0,
+      "min_contribution": -35.0
+     },
+     {
+      "factor_id": "F003",
+      "name": "Multicloud Maturity",
+      "ceiling": 10.0,
+      "reach_best": 10.0,
+      "reach_worst": -160.0,
+      "weight": 0.2,
+      "max_contribution": 2.0,
+      "min_contribution": -32.0
+     },
+     {
+      "factor_id": "F004",
+      "name": "Multicloud Skills",
+      "ceiling": 10.0,
+      "reach_best": 0.0,
+      "reach_worst": -50.0,
+      "weight": 0.2,
+      "max_contribution": 0.0,
+      "min_contribution": -10.0
+     },
+     {
+      "factor_id": "F005",
+      "name": "Data Gravity",
+      "ceiling": 10.0,
+      "reach_best": 0.0,
+      "reach_worst": -60.0,
+      "weight": 0.5,
+      "max_contribution": 0.0,
+      "min_contribution": -30.0
+     },
+     {
+      "factor_id": "F006",
+      "name": "Provider-Specific Service Dependencies",
+      "ceiling": 10.0,
+      "reach_best": 70.0,
+      "reach_worst": -200.0,
+      "weight": 0.8,
+      "max_contribution": 56.0,
+      "min_contribution": -160.0
+     },
+     {
+      "factor_id": "F007",
+      "name": "Hardware/Platform Specifics",
+      "ceiling": 10.0,
+      "reach_best": 10.0,
+      "reach_worst": -60.0,
+      "weight": 0.5,
+      "max_contribution": 5.0,
+      "min_contribution": -30.0
+     },
+     {
+      "factor_id": "F008",
+      "name": "Controls Maturity",
+      "ceiling": 10.0,
+      "reach_best": 10.0,
+      "reach_worst": -130.0,
+      "weight": 0.2,
+      "max_contribution": 2.0,
+      "min_contribution": -26.0
+     }
+    ],
+    "synergy_ceiling": 25.0,
+    "max": 184.0,
+    "min": -491.0
+   },
+   "final_score": 50.0,
+   "overall_weight": 0.6,
+   "overall_weighted_contribution": 30.0,
+   "contributing_factors": {
+    "F001": {
+     "effect": "none",
+     "name": "Portability",
+     "factor_score": 0.0,
+     "weight": 0.8,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.8 = +0; this has no effect on Vendor Lock-in Avoidance."
+    },
+    "F002": {
+     "effect": "none",
+     "name": "Interoperability",
+     "factor_score": 0.0,
+     "weight": 0.5,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.5 = +0; this has no effect on Vendor Lock-in Avoidance."
+    },
+    "F003": {
+     "effect": "none",
+     "name": "Multicloud Maturity",
+     "factor_score": 0.0,
+     "weight": 0.2,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.2 = +0; this has no effect on Vendor Lock-in Avoidance."
+    },
+    "F004": {
+     "effect": "none",
+     "name": "Multicloud Skills",
+     "factor_score": 0.0,
+     "weight": 0.2,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.2 = +0; this has no effect on Vendor Lock-in Avoidance."
+    },
+    "F005": {
+     "effect": "none",
+     "name": "Data Gravity",
+     "factor_score": 0.0,
+     "weight": 0.5,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.5 = +0; this has no effect on Vendor Lock-in Avoidance."
+    },
+    "F006": {
+     "effect": "none",
+     "name": "Provider-Specific Service Dependencies",
+     "factor_score": 0.0,
+     "weight": 0.8,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.8 = +0; this has no effect on Vendor Lock-in Avoidance."
+    },
+    "F007": {
+     "effect": "none",
+     "name": "Hardware/Platform Specifics",
+     "factor_score": 0.0,
+     "weight": 0.5,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.5 = +0; this has no effect on Vendor Lock-in Avoidance."
+    },
+    "F008": {
+     "effect": "none",
+     "name": "Controls Maturity",
+     "factor_score": 0.0,
+     "weight": 0.2,
+     "contribution": 0.0,
+     "rationale": "0 \u00d7 0.2 = +0; this has no effect on Vendor Lock-in Avoidance."
+    }
+   },
+   "formula": "factor_adjustment = \u03a3(factor_score \u00d7 weight) (0.0) + synergy_bonus (0.0) = 0.0. base_score = clamp(50 + factor_adjustment / max(driver_max=184.0, 1) \u00d7 50, 0, 100) = clamp(50.0, 0, 100) = 50.0. difficulty_impact = 1 / (1 + difficulty(0) / divisor(15)) = 1.0. final_score = base_score(50.0) \u00d7 difficulty_impact(1.0) = 50.0. Priority 3/5 affects only the overall weighted mean, not this individual driver score.",
+   "difficulty_provenance": {
+    "source": "no_requirements",
+    "requirement_ids": []
+   }
+  }
+ },
+ "driver_priorities": {
+  "DRV001": 3,
+  "DRV002": 3,
+  "DRV003": 3,
+  "DRV004": 3,
+  "DRV005": 3
+ },
+ "requirement_assessments": [
+  {
+   "requirement_id": "REQ001",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "informing_question_quotes": {},
+   "informing_question_conditions": {},
+   "link_assessments": {},
+   "requirement_text": "Cross-region data consistency (strong/synchronous)",
+   "affected_drivers": [
+    "DRV001",
+    "DRV002",
+    "DRV004",
+    "DRV005"
+   ],
+   "difficulty_max": 10,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ002",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "informing_question_quotes": {},
+   "informing_question_conditions": {},
+   "link_assessments": {},
+   "requirement_text": "Latency sub-100ms at p99",
+   "affected_drivers": [
+    "DRV002",
+    "DRV004",
+    "DRV005"
+   ],
+   "difficulty_max": 9,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ003",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "informing_question_quotes": {},
+   "informing_question_conditions": {},
+   "link_assessments": {},
+   "requirement_text": "Availability 99.99% with active-passive cross-provider failover",
+   "affected_drivers": [
+    "DRV001",
+    "DRV002"
+   ],
+   "difficulty_max": 7,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ004",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "informing_question_quotes": {},
+   "informing_question_conditions": {},
+   "link_assessments": {},
+   "requirement_text": "Availability 99.999% with active-active cross-provider failover",
+   "affected_drivers": [
+    "DRV001",
+    "DRV002",
+    "DRV004"
+   ],
+   "difficulty_max": 10,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ005",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "informing_question_quotes": {},
+   "informing_question_conditions": {},
+   "link_assessments": {},
+   "requirement_text": "Data residency (geographic data storage obligation)",
+   "affected_drivers": [
+    "DRV001",
+    "DRV002",
+    "DRV003",
+    "DRV005"
+   ],
+   "difficulty_max": 6,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ006",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "informing_question_quotes": {},
+   "informing_question_conditions": {},
+   "link_assessments": {},
+   "requirement_text": "Regulated data handling (HIPAA, GDPR, NHS DSPT, PIPL, PDPA)",
+   "affected_drivers": [
+    "DRV001",
+    "DRV002",
+    "DRV005"
+   ],
+   "difficulty_max": 7,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ007",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "informing_question_quotes": {},
+   "informing_question_conditions": {},
+   "link_assessments": {},
+   "requirement_text": "Industry certification (PCI-DSS, SOC2, FedRAMP, ISO 27001)",
+   "affected_drivers": [
+    "DRV001",
+    "DRV002",
+    "DRV005"
+   ],
+   "difficulty_max": 8,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ008",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "informing_question_quotes": {},
+   "informing_question_conditions": {},
+   "link_assessments": {},
+   "requirement_text": "Cost reduction commitment 30%+ YoY",
+   "affected_drivers": [
+    "DRV001",
+    "DRV003",
+    "DRV004",
+    "DRV005"
+   ],
+   "difficulty_max": 7,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ009",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "informing_question_quotes": {},
+   "informing_question_conditions": {},
+   "link_assessments": {},
+   "requirement_text": "Specialised compute (GPU, TPU, FPGA, custom silicon)",
+   "affected_drivers": [
+    "DRV002",
+    "DRV003",
+    "DRV004",
+    "DRV005"
+   ],
+   "difficulty_max": 8,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ010",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "informing_question_quotes": {},
+   "informing_question_conditions": {},
+   "link_assessments": {},
+   "requirement_text": "Multi-provider portability (2+ providers)",
+   "affected_drivers": [
+    "DRV001",
+    "DRV002",
+    "DRV003"
+   ],
+   "difficulty_max": 8,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ011",
+   "applicable": true,
+   "difficulty_level": 6,
+   "difficulty_tier": "Medium",
+   "informing_questions": [
+    "WCQ001"
+   ],
+   "activated_drivers": {
+    "DRV002": "r"
+   },
+   "notes": "n",
+   "informing_question_tiers": {
+    "WCQ001": "Medium"
+   },
+   "informing_question_scores": {
+    "WCQ001": 6
+   },
+   "informing_question_rationales": {
+    "WCQ001": "AI link reason"
+   },
+   "informing_question_quotes": {
+    "WCQ001": "the user's quoted words"
+   },
+   "informing_question_conditions": {
+    "WCQ001": "the criterion met"
+   },
+   "link_assessments": {},
+   "requirement_text": "Zero-downtime deployment",
+   "affected_drivers": [
+    "DRV002"
+   ],
+   "difficulty_max": 6,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ012",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "informing_question_quotes": {},
+   "informing_question_conditions": {},
+   "link_assessments": {},
+   "requirement_text": "Recovery point under 1 hour",
+   "affected_drivers": [
+    "DRV001",
+    "DRV002",
+    "DRV004",
+    "DRV005"
+   ],
+   "difficulty_max": 5,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ013",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "informing_question_quotes": {},
+   "informing_question_conditions": {},
+   "link_assessments": {},
+   "requirement_text": "Recovery time under 4 hours",
+   "affected_drivers": [
+    "DRV002"
+   ],
+   "difficulty_max": 6,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ014",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "informing_question_quotes": {},
+   "informing_question_conditions": {},
+   "link_assessments": {},
+   "requirement_text": "Real-time processing (sub-second)",
+   "affected_drivers": [
+    "DRV002",
+    "DRV003",
+    "DRV004",
+    "DRV005"
+   ],
+   "difficulty_max": 7,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ015",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "informing_question_quotes": {},
+   "informing_question_conditions": {},
+   "link_assessments": {},
+   "requirement_text": "Audit and compliance reporting (full trail)",
+   "affected_drivers": [
+    "DRV001",
+    "DRV002"
+   ],
+   "difficulty_max": 5,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ016",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "informing_question_quotes": {},
+   "informing_question_conditions": {},
+   "link_assessments": {},
+   "requirement_text": "Provider concentration risk mitigation",
+   "affected_drivers": [
+    "DRV001",
+    "DRV002"
+   ],
+   "difficulty_max": 9,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ017",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "informing_question_quotes": {},
+   "informing_question_conditions": {},
+   "link_assessments": {},
+   "requirement_text": "Sovereign cloud (isolated infrastructure, local operation)",
+   "affected_drivers": [
+    "DRV002",
+    "DRV003",
+    "DRV005"
+   ],
+   "difficulty_max": 8,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  }
+ ],
+ "ai_metadata": {
+  "component": "recompute",
+  "outcome": "recomputed",
+  "degraded": false,
+  "result_count": 17
+ },
+ "config_provenance": {
+  "hash": "fixture"
+ },
+ "readiness": {
+  "band": {
+   "min": 40,
+   "category": "Moderate",
+   "status": "warning"
+  },
+  "bands": [
+   {
+    "min": 80,
+    "category": "Excellent",
+    "status": "success"
+   },
+   {
+    "min": 60,
+    "category": "Good",
+    "status": "success"
+   },
+   {
+    "min": 40,
+    "category": "Moderate",
+    "status": "warning"
+   },
+   {
+    "min": 20,
+    "category": "Poor",
+    "status": "error"
+   },
+   {
+    "min": 0,
+    "category": "Critical",
+    "status": "error"
+   }
+  ]
+ },
+ "run_record": {
+  "analysis_at": "2026-11-20T14:28:15Z",
+  "bedrock_model_id": "",
+  "app_version": ""
+ }
+}

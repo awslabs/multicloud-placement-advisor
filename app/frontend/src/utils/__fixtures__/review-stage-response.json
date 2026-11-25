@@ -1,0 +1,605 @@
+{
+ "stage": "review",
+ "overall_score": null,
+ "interpretation": "",
+ "category": "multicloud",
+ "driver_assessments": {},
+ "factor_assessments": {
+  "F001": {
+   "score": 0.0,
+   "interpretation": "Neutral - minimal influence on placement decision.",
+   "contributing_questions": []
+  },
+  "F002": {
+   "score": 0.0,
+   "interpretation": "Neutral - minimal influence on placement decision.",
+   "contributing_questions": []
+  },
+  "F003": {
+   "score": 0.0,
+   "interpretation": "Neutral - minimal influence on placement decision.",
+   "contributing_questions": []
+  },
+  "F004": {
+   "score": 0.0,
+   "interpretation": "Neutral - minimal influence on placement decision.",
+   "contributing_questions": []
+  },
+  "F005": {
+   "score": 0.0,
+   "interpretation": "Neutral - minimal influence on placement decision.",
+   "contributing_questions": []
+  },
+  "F006": {
+   "score": 0.0,
+   "interpretation": "Neutral - minimal influence on placement decision.",
+   "contributing_questions": []
+  },
+  "F007": {
+   "score": 0.0,
+   "interpretation": "Neutral - minimal influence on placement decision.",
+   "contributing_questions": []
+  },
+  "F008": {
+   "score": 0.0,
+   "interpretation": "Neutral - minimal influence on placement decision.",
+   "contributing_questions": []
+  }
+ },
+ "provider_gravity": {},
+ "review_gravity": {
+  "azure": {},
+  "gcp": {}
+ },
+ "question_impacts": {},
+ "factor_driver_weights": {},
+ "driver_details": {},
+ "driver_priorities": {
+  "DRV001": 3,
+  "DRV002": 3,
+  "DRV003": 3,
+  "DRV004": 3,
+  "DRV005": 3
+ },
+ "requirement_assessments": [
+  {
+   "requirement_id": "REQ001",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "link_assessments": {},
+   "requirement_text": "Cross-region data consistency (strong/synchronous)",
+   "affected_drivers": [
+    "DRV001",
+    "DRV002",
+    "DRV004",
+    "DRV005"
+   ],
+   "difficulty_max": 10,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ002",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "link_assessments": {},
+   "requirement_text": "Latency sub-100ms at p99",
+   "affected_drivers": [
+    "DRV002",
+    "DRV004",
+    "DRV005"
+   ],
+   "difficulty_max": 9,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ003",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "link_assessments": {},
+   "requirement_text": "Availability 99.99% with active-passive cross-provider failover",
+   "affected_drivers": [
+    "DRV001",
+    "DRV002"
+   ],
+   "difficulty_max": 7,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ004",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "link_assessments": {},
+   "requirement_text": "Availability 99.999% with active-active cross-provider failover",
+   "affected_drivers": [
+    "DRV001",
+    "DRV002",
+    "DRV004"
+   ],
+   "difficulty_max": 10,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ005",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "link_assessments": {},
+   "requirement_text": "Data residency (geographic data storage obligation)",
+   "affected_drivers": [
+    "DRV001",
+    "DRV002",
+    "DRV003",
+    "DRV005"
+   ],
+   "difficulty_max": 6,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ006",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "link_assessments": {},
+   "requirement_text": "Regulated data handling (HIPAA, GDPR, NHS DSPT, PIPL, PDPA)",
+   "affected_drivers": [
+    "DRV001",
+    "DRV002",
+    "DRV005"
+   ],
+   "difficulty_max": 7,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ007",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "link_assessments": {},
+   "requirement_text": "Industry certification (PCI-DSS, SOC2, FedRAMP, ISO 27001)",
+   "affected_drivers": [
+    "DRV001",
+    "DRV002",
+    "DRV005"
+   ],
+   "difficulty_max": 8,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ008",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "link_assessments": {},
+   "requirement_text": "Cost reduction commitment 30%+ YoY",
+   "affected_drivers": [
+    "DRV001",
+    "DRV003",
+    "DRV004",
+    "DRV005"
+   ],
+   "difficulty_max": 7,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ009",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "link_assessments": {},
+   "requirement_text": "Specialised compute (GPU, TPU, FPGA, custom silicon)",
+   "affected_drivers": [
+    "DRV002",
+    "DRV003",
+    "DRV004",
+    "DRV005"
+   ],
+   "difficulty_max": 8,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ010",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "link_assessments": {},
+   "requirement_text": "Multi-provider portability (2+ providers)",
+   "affected_drivers": [
+    "DRV001",
+    "DRV002",
+    "DRV003"
+   ],
+   "difficulty_max": 8,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ011",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "link_assessments": {},
+   "requirement_text": "Zero-downtime deployment",
+   "affected_drivers": [
+    "DRV002"
+   ],
+   "difficulty_max": 6,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ012",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "link_assessments": {},
+   "requirement_text": "Recovery point under 1 hour",
+   "affected_drivers": [
+    "DRV001",
+    "DRV002",
+    "DRV004",
+    "DRV005"
+   ],
+   "difficulty_max": 5,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ013",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "link_assessments": {},
+   "requirement_text": "Recovery time under 4 hours",
+   "affected_drivers": [
+    "DRV002"
+   ],
+   "difficulty_max": 6,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ014",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "link_assessments": {},
+   "requirement_text": "Real-time processing (sub-second)",
+   "affected_drivers": [
+    "DRV002",
+    "DRV003",
+    "DRV004",
+    "DRV005"
+   ],
+   "difficulty_max": 7,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ015",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "link_assessments": {},
+   "requirement_text": "Audit and compliance reporting (full trail)",
+   "affected_drivers": [
+    "DRV001",
+    "DRV002"
+   ],
+   "difficulty_max": 5,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ016",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "link_assessments": {},
+   "requirement_text": "Provider concentration risk mitigation",
+   "affected_drivers": [
+    "DRV001",
+    "DRV002"
+   ],
+   "difficulty_max": 9,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  },
+  {
+   "requirement_id": "REQ017",
+   "applicable": false,
+   "difficulty_level": 0,
+   "difficulty_tier": null,
+   "informing_questions": [],
+   "activated_drivers": {},
+   "notes": "",
+   "informing_question_tiers": {},
+   "informing_question_scores": {},
+   "informing_question_rationales": {},
+   "link_assessments": {},
+   "requirement_text": "Sovereign cloud (isolated infrastructure, local operation)",
+   "affected_drivers": [
+    "DRV002",
+    "DRV003",
+    "DRV005"
+   ],
+   "difficulty_max": 8,
+   "field_provenance": {
+    "difficulty_level": "ai_requirement_analysis",
+    "notes": "ai_requirement_analysis",
+    "informing_questions": "ai_requirement_analysis",
+    "activated_drivers": "ai_requirement_analysis",
+    "requirement_text": "configuration",
+    "affected_drivers": "configuration",
+    "difficulty_max": "configuration"
+   }
+  }
+ ],
+ "ai_metadata": {
+  "component": "requirement_analysis",
+  "outcome": "success_empty",
+  "degraded": false,
+  "result_count": 0,
+  "stages": [
+   {
+    "component": "requirement_analysis",
+    "outcome": "success_empty",
+    "degraded": false,
+    "result_count": 0
+   },
+   {
+    "component": "factor_tiering",
+    "outcome": "success",
+    "degraded": false,
+    "requested": 0,
+    "result_count": 0,
+    "degraded_batches": [],
+    "verify_dropped": 0,
+    "attempts_used": 0,
+    "links_proposed": 0,
+    "not_linked": 0,
+    "passed_on_attempt": {}
+   },
+   {
+    "component": "provider_scoring",
+    "outcome": "success",
+    "degraded": false,
+    "requested": 0,
+    "result_count": 0,
+    "degraded_batches": [],
+    "verify_dropped": 0,
+    "attempts_used": 0,
+    "passed_on_attempt": {}
+   }
+  ]
+ },
+ "config_provenance": {
+  "hash": "fixture"
+ },
+ "readiness": {},
+ "run_record": {
+  "analysis_at": "2026-11-20T14:28:15Z",
+  "bedrock_model_id": "",
+  "app_version": ""
+ }
+}

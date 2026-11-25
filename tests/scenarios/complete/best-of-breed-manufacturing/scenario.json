@@ -1,0 +1,359 @@
+{
+  "workload_context": {
+    "name": "Best-of-Breed Manufacturing Platform",
+    "description": "Global manufacturer running an integrated platform where each capability is placed on the provider that fits it best: ERP/MES core on Azure, IoT telemetry ingestion on AWS, and ML predictive-maintenance on GCP. Deliberate multi-provider design driven by capability fit per workload, not lock-in. Based on published Azure-centric best-of-breed manufacturing multicloud patterns.",
+    "current_provider": "azure",
+    "target_platforms": [
+      "aws",
+      "azure",
+      "gcp"
+    ],
+    "provider_labels": {
+      "aws": "AWS",
+      "azure": "Azure",
+      "gcp": "GCP"
+    },
+    "operating_model": "distributed"
+  },
+  "question_responses": [
+    {
+      "question_id": "WCQ001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ009",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ010",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G001",
+      "answer": true,
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_G001-L2",
+      "supporting_evidence": "ANSWER QUOTE & WHY IT MEETS THE CRITERION: The answer states \"about 400TB — that already lives in BigQuery ... dataset catalog entries, policy tags and row-level access policies over the telemetry and feature tables. Retraining runs several times a week straight against BigQuery.\" This names BigQuery (GCP) as the provider and describes: (1) a data warehouse/analytics platform (BigQuery) being queried continuously — \"feature pipelines, model-monitoring and scoring jobs hit BigQuery all day\"; and (2) extensive catalog/governance configurations — \"dataset catalog entries, policy tags and row-level access policies over the telemetry and feature tables.\" Either of these signals alone is sufficient for Large per the resolution criterion.\n\nRESOLUTION CRITERION APPLIED (from Severity Test, Large row): \"The answer names the provider AND describes petabyte-scale data, or data warehouses/analytics platforms querying it continuously, or extensive catalog/governance configurations built on top of it. Any one of these signals Large.\"\n\nMATCHING FINDINGS: DPQ_G001-L2 (analytics platforms require data co-location; cross-provider queries face degraded performance) and DPQ_G001-L3 (accumulated metadata, governance rules, and catalog configurations create migration scope beyond raw data) both match directly. The answer describes both continuous BigQuery access across multiple job types all day and deep governance layers (policy tags, row-level access policies, catalog entries).\n\nPRODUCT RULE: BigQuery is named explicitly and is established beyond reasonable doubt. The tier does not turn on any further product detail.\n\nORGANISATIONAL KNOWLEDGE: None used.\n\nCONCLUSION: The answer forces Large for GCP — continuous analytics platform access all day plus extensive governance configurations.",
+      "provider_answers": {
+        "gcp": "The predictive-maintenance ML reads 18 months of sensor telemetry — about 400TB — that already lives in BigQuery, along with the feature store and training datasets. It's not just touched at retraining: the feature pipelines, model-monitoring and scoring jobs hit BigQuery all day, and we've got dataset catalog entries, policy tags and row-level access policies over the telemetry and feature tables. Retraining runs several times a week straight against BigQuery."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "severity_tier": "Large",
+          "is_sufficient": true,
+          "rationale": "Large: names the provider (BigQuery/GCP) AND describes data warehouses/analytics platforms querying it continuously, plus extensive catalog/governance configurations built on top of it — quote: \"about 400TB — that already lives in BigQuery ... dataset catalog entries, policy tags and row-level access policies over the telemetry and feature tables. Retraining runs several times a week straight against BigQuery.\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_G002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G005",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "the real-time IoT telemetry ingestion tier receives 1.2 million messages/sec from factory-floor devices via AWS IoT Core and Kinesis, and the stream-processing consumers that enrich and route this telemetry run in the same region. It's asynchronous — devices publish and the consumers process events as they arrive, nothing waits on a synchronous call — and the end-to-end budget is about 200ms, so an extra network hop fits within it with ordinary tuning."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: (1) the answer describes a latency tolerance above 100ms OR states the dependency is not in the critical path; AND (2) the integration pattern does not require synchronous tight coupling. — quote: \"It's asynchronous — devices publish and the consumers process events as they arrive, nothing waits on a synchronous call — and the end-to-end budget is about 200ms, so an extra network hop fits within it with ordinary tuning.\""
+        }
+      ],
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_G005-M6",
+      "supporting_evidence": "AWS entry: The response states \"It's asynchronous — devices publish and the consumers process events as they arrive, nothing waits on a synchronous call — and the end-to-end budget is about 200ms, so an extra network hop fits within it with ordinary tuning.\"\n\nCriterion met — Small: (1) The response explicitly states an end-to-end budget of \"about 200ms\", which is above the 100ms threshold, AND states that an extra network hop fits within it, confirming the dependency is not in the critical path in a strict sense. (2) The response explicitly states the pattern is asynchronous (\"nothing waits on a synchronous call\"), confirming the integration does not require synchronous tight coupling.\n\nBoth conditions of the Small resolution criterion are unambiguously met:\n- Condition 1: \"end-to-end budget is about 200ms\" — 200ms is above 100ms, satisfying the latency tolerance above 100ms requirement. The response also notes \"an extra network hop fits within it with ordinary tuning,\" consistent with Small-tier configuration-level mitigation.\n- Condition 2: \"It's asynchronous — devices publish and the consumers process events as they arrive, nothing waits on a synchronous call\" — this directly excludes synchronous tight coupling.\n\nRequired facts both stated:\n- Latency tolerance above 100ms: stated (\"about 200ms\").\n- No synchronous tight coupling: stated (\"It's asynchronous... nothing waits on a synchronous call\").\n\nThe provider hosting the dependency is AWS (per the entry's provider field), and the workload uses AWS IoT Core and Kinesis, consistent with AWS-hosted components.\n\nFinding (Severity Test / general knowledge): The Small tier applies when latency tolerance is 100ms+ or best-effort and the integration tolerates additional network hops with configuration-level mitigations. Both conditions are met here."
+    },
+    {
+      "question_id": "DPQ_G006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D005",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "gcp": "Predictive maintenance depends on Vertex AI and this provider's ML tooling for model training and the BigQuery ML feature pipeline; the data science team selected this provider specifically for its ML platform maturity for this time-series anomaly-detection domain. Other providers offer managed ML platforms with broadly comparable functional coverage, so switching is feasible, but it would require retuning models, rebuilding the feature pipeline on a different managed service, and accepting reduced platform maturity for this workload."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer names the provider and a technology domain where it has a recognised lead or where the team has built expertise on it; AND (2) acknowledges that other providers have comparable (if less mature) offerings, so switching is feasible with effort, retuning or reduced capability. — quote: \"data science team selected this provider specifically for its ML platform maturity for this time-series anomaly-detection domain. Other providers offer managed ML platforms with broadly comparable functional coverage, so switching is feasible, but it would require retuning models, rebuilding the feature pipeline on a different managed service, and accepting reduced platform maturity for this workload.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_D005-M1",
+      "supporting_evidence": "Entry: GCP\n\nanswer_quote: \"data science team selected this provider specifically for its ML platform maturity for this time-series anomaly-detection domain. Other providers offer managed ML platforms with broadly comparable functional coverage, so switching is feasible, but it would require retuning models, rebuilding the feature pipeline on a different managed service, and accepting reduced platform maturity for this workload.\"\n\nCriterion met — Medium: (1) The provider (GCP, per the provider field) is named, and the response identifies the ML platform / time-series anomaly-detection domain as the area where it has a recognised lead: \"data science team selected this provider specifically for its ML platform maturity for this time-series anomaly-detection domain.\" This is an explicit team-knowledge/selection basis tied to a specific domain, satisfying the recognised-lead/team-expertise condition. (2) The response explicitly acknowledges that \"Other providers offer managed ML platforms with broadly comparable functional coverage, so switching is feasible\" but requires \"retuning models, rebuilding the feature pipeline on a different managed service, and accepting reduced platform maturity\" — directly satisfying the feasible-with-effort/reduced-capability condition and ruling out Large.\n\nLarge is ruled out: the response explicitly states other providers have comparable offerings and switching is feasible; there is no claim of a proprietary technology or capability with no equivalent elsewhere.\n\nSmall is ruled out: the response acknowledges GCP's ML platform has greater maturity for this workload, and switching entails retuning and rebuilding, indicating more than marginal differentiation.\n\nSeverity Test (general reference): Medium criterion requires a recognised lead/team expertise in domain + acknowledgement of feasible switching with effort/reduced capability — both conditions are met.\n\nClosest finding: DPQ_D005-M1 (Managed ML Pipeline Orchestration Uses Provider-Specific SDKs) — the workload uses Vertex AI and BigQuery ML feature pipeline, which are GCP-specific managed ML services requiring rebuilding on migration, consistent with Medium coupling through platform-specific ML tooling."
+    },
+    {
+      "question_id": "DPQ_D006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D009",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D010",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D011",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D012",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C007",
+      "answer": true,
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_C007-L2",
+      "supporting_evidence": "AZURE entry — answer_quote: \"Enterprise Agreement with this provider with a committed annual spend that covers the ERP and MES estate ... about 18 months left on the term, it has a minimum spend floor we can't cancel out of, with penalties if we drop below it, and no exchange or refund to recover anything if we moved the ERP/MES off it. Those systems make up a big chunk of that floor, so moving them would mean paying the EA and the new provider in parallel until the term runs out.\"\n\nCriterion_met analysis (Large tier — ALL three conditions):\n(1) Provider named: The entry's provider field is \"azure\"; per rule 1.8, the provider is identified through the provider field. The response text also refers to \"this provider\" and \"Enterprise Agreement,\" which aligns with Azure EA. Condition met.\n(2) Remaining obligation — value and remaining term: The response states \"about 18 months left on the term\" (remaining term) and references \"a committed annual spend\" and \"a minimum spend floor\" (remaining value/obligation). 18 months exceeds the 12-month threshold for a long remaining term. Condition met.\n(3) Irrevocable commitment: The response states \"a minimum spend floor we can't cancel out of, with penalties if we drop below it, and no exchange or refund to recover anything.\" This is an enterprise minimum-spend agreement with shortfall penalties and no exit mechanism — matching the Large tier's example criteria exactly. Condition met.\n\nThe response also strengthens within Large tier: \"Those systems make up a big chunk of that floor\" (workload represents a significant share of the committed spend); \"shortfall penalties apply\" explicitly stated; dual-payment scenario confirmed (\"paying the EA and the new provider in parallel until the term runs out\").\n\nSeverity Test (general knowledge): Large tier requires all three conditions — provider identified, remaining obligation stated, irrevocable commitment indicated. All three are met.\n\nFinding DPQ_C007-L2 (organisational knowledge/finding): Enterprise minimum-spend agreement with shortfall penalties matches exactly. Finding DPQ_C007-L1 also applies: no return, exchange or transfer path stated explicitly. These findings confirm Large tier alignment but are not used to supply any missing fact — all conditions are met by the response itself.",
+      "provider_answers": {
+        "azure": "We're on an Enterprise Agreement with this provider with a committed annual spend that covers the ERP and MES estate — the manufacturing BU's core line-of-business systems. There's about 18 months left on the term, it has a minimum spend floor we can't cancel out of, with penalties if we drop below it, and no exchange or refund to recover anything if we moved the ERP/MES off it. Those systems make up a big chunk of that floor, so moving them would mean paying the EA and the new provider in parallel until the term runs out."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names the provider; AND (2) states the remaining obligation (its value and remaining term); AND (3) indicates the commitment is irrevocable (e.g. a spend-based savings commitment, non-convertible reserved capacity, an enterprise minimum spend with shortfall penalties). — quote: \"Enterprise Agreement with this provider with a committed annual spend that covers the ERP and MES estate ... about 18 months left on the term, it has a minimum spend floor we can't cancel out of, with penalties if we drop below it, and no exchange or refund to recover anything if we moved the ERP/MES off it. Those systems make up a big chunk of that floor, so moving them would mean paying the EA and the new provider in parallel until the term runs out.\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_C008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O001",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "azure": "The platform and ops team has run SAP and the MES core in production here for over six years — this is where the BU's main engineering skills sit. When something breaks, the diagnosis and tuning are all done through Azure Monitor, Log Analytics and SAP support escalation on this provider, and the deepest know-how sits with three senior engineers who haven't worked on any other cloud."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: The answer names a provider AND ANY ONE of: (1) multi-year production operations experience on it; (2) provider-specific incident response or troubleshooting skills; (3) expertise concentrated in a small number of individuals with no cross-training. — quote: \"run SAP and the MES core in production here for over six years ... diagnosis and tuning are all done through Azure Monitor, Log Analytics and SAP support escalation on this provider ... deepest know-how sits with three senior engineers who haven't worked on any other cloud\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O001-L1",
+      "supporting_evidence": "Entry: AZURE\n\nanswer_quote: \"run SAP and the MES core in production here for over six years ... diagnosis and tuning are all done through Azure Monitor, Log Analytics and SAP support escalation on this provider ... deepest know-how sits with three senior engineers who haven't worked on any other cloud\"\n\nThe Large tier resolution criterion requires the answer to name a provider AND ANY ONE of: (1) multi-year production operations experience; (2) provider-specific incident response or troubleshooting skills; (3) expertise concentrated in a small number of individuals with no cross-training.\n\nProvider identification: The entry's provider field identifies AZURE, satisfying the \"names a provider\" condition (per rule 1.8, provider is established by the provider field).\n\nCondition (1) — multi-year production operations experience: \"run SAP and the MES core in production here for over six years\" unambiguously states multi-year (6+ year) production operations on AZURE. No other reading is reasonable.\n\nCondition (2) — provider-specific incident response or troubleshooting skills: \"diagnosis and tuning are all done through Azure Monitor, Log Analytics and SAP support escalation on this provider\" unambiguously states that troubleshooting and performance tuning are performed through Azure-native tooling (Azure Monitor, Log Analytics), which are provider-specific tools. This is true for every use of Azure Monitor and Log Analytics — they are AZURE-only services.\n\nCondition (3) — expertise concentrated in a small number of individuals with no cross-training: \"deepest know-how sits with three senior engineers who haven't worked on any other cloud\" unambiguously states key-person concentration (three engineers) with no cross-cloud experience.\n\nAll three conditions of Large are met simultaneously, satisfying ANY ONE requirement comfortably.\n\nThe sufficiency criterion is met (one tier's resolution criterion is fully satisfied). No additional required facts are listed after \"AND states:\" in the Severity Test for sufficiency.\n\nFinding (Severity Test / known findings): DPQ_O001-L1 (concentrated incident response and troubleshooting expertise in proprietary toolchains — Azure Monitor, Log Analytics) and DPQ_O001-L2 (key-person dependency — three senior engineers with no cross-cloud experience) both match the response."
+    },
+    {
+      "question_id": "DPQ_O002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O005",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "azure": "This is the only provider where we have a full enterprise foundation: hub-spoke networking with central transit routing and firewall inspection, a subscription hierarchy of roughly 40-60 subscriptions under a Management Group tree, custom Azure Policy initiatives enforcing the manufacturer's compliance controls, federated Azure AD with cross-subscription RBAC, and ExpressRoute dedicated links to the main manufacturing sites — built up over several years under our enterprise agreement to keep the ERP/MES core running."
+      },
+      "provider_tiers": [
+        {
+          "provider": "azure",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names the provider; AND (2) describes multiple foundation layers (account structure, networking, identity, governance, or compliance); AND (3) gives indicators of maturity such as account/subscription counts, custom policies, years of refinement, or hybrid physical connectivity. — quote: \"hub-spoke networking with central transit routing and firewall inspection, a subscription hierarchy of roughly 40-60 subscriptions under a Management Group tree, custom Azure Policy initiatives enforcing the manufacturer's compliance controls, federated Azure AD with cross-subscription RBAC, and ExpressRoute dedicated links to the main manufacturing sites — built up over several years under our enterprise agreement\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O005-L4",
+      "supporting_evidence": "Entry: AZURE\n\nanswer_quote: \"hub-spoke networking with central transit routing and firewall inspection, a subscription hierarchy of roughly 40-60 subscriptions under a Management Group tree, custom Azure Policy initiatives enforcing the manufacturer's compliance controls, federated Azure AD with cross-subscription RBAC, and ExpressRoute dedicated links to the main manufacturing sites — built up over several years under our enterprise agreement\"\n\nThe Large tier resolution criterion requires ALL of three conditions:\n\n(1) Names the provider — The entry's provider field is \"azure\"; additionally the response mentions \"Azure Policy\", \"Azure AD\", and \"ExpressRoute\", confirming this is AZURE. Condition met.\n\n(2) Describes multiple foundation layers — The response explicitly covers: networking (hub-spoke with transit routing and firewall inspection), account structure (subscription hierarchy of 40-60 subscriptions under a Management Group tree), identity (federated Azure AD with cross-subscription RBAC), governance (custom Azure Policy initiatives), and hybrid connectivity (ExpressRoute dedicated links). Multiple layers confirmed unequivocally.\n\n(3) Indicators of maturity — \"roughly 40-60 subscriptions\" (subscription/account count), \"custom Azure Policy initiatives\" (custom policies), \"built up over several years\" (years of refinement), \"ExpressRoute dedicated links to the main manufacturing sites\" (hybrid physical connectivity). All maturity indicators present.\n\nAll three Large-tier conditions are met simultaneously by the quoted text with no other reasonable reading.\n\nRelevant findings (Severity Test): DPQ_O005-L4 (centralised hub-spoke networking), DPQ_O005-L2 (custom preventive guardrails), DPQ_O005-L3 (foundation IAM), DPQ_O005-L5 (hybrid dedicated physical links), DPQ_O005-L1 (subscription hierarchy encoding business rules).\n\nNo required facts listed in the sufficiency criterion beyond meeting one tier's resolution criterion.\n\nSeverity tier: Large."
+    }
+  ],
+  "question_completion": {
+    "WCQ001": "validated",
+    "WCQ002": "validated",
+    "WCQ003": "validated",
+    "WCQ004": "validated",
+    "WCQ005": "validated",
+    "WCQ006": "validated",
+    "WCQ007": "validated",
+    "WCQ008": "validated",
+    "WCQ009": "validated",
+    "WCQ010": "validated",
+    "DPQ_G001": "validated",
+    "DPQ_G002": "validated",
+    "DPQ_G003": "validated",
+    "DPQ_G004": "validated",
+    "DPQ_G005": "validated",
+    "DPQ_G006": "validated",
+    "DPQ_D001": "validated",
+    "DPQ_D002": "validated",
+    "DPQ_D003": "validated",
+    "DPQ_D004": "validated",
+    "DPQ_D005": "validated",
+    "DPQ_D006": "validated",
+    "DPQ_D007": "validated",
+    "DPQ_D008": "validated",
+    "DPQ_D009": "validated",
+    "DPQ_D010": "validated",
+    "DPQ_D011": "validated",
+    "DPQ_D012": "validated",
+    "DPQ_C001": "validated",
+    "DPQ_C002": "validated",
+    "DPQ_C003": "validated",
+    "DPQ_C004": "validated",
+    "DPQ_C005": "validated",
+    "DPQ_C006": "validated",
+    "DPQ_C007": "validated",
+    "DPQ_C008": "validated",
+    "DPQ_O001": "validated",
+    "DPQ_O002": "validated",
+    "DPQ_O003": "validated",
+    "DPQ_O004": "validated",
+    "DPQ_O005": "validated"
+  },
+  "driver_priorities": {
+    "DRV001": 4,
+    "DRV002": 3,
+    "DRV003": 3,
+    "DRV004": 2,
+    "DRV005": 2
+  }
+}

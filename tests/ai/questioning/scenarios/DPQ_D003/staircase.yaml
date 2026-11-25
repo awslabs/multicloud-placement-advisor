@@ -1,0 +1,87 @@
+# Staircase scenario for DPQ_D003, a gravity question (industry expertise).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific, sent per provider (provider_answers). It
+# declares the expected Pass 1 outcome: sufficient with expected_tier, or insufficient with the
+# knowledge sources its follow-ups should draw on (expected_sources). The gate and the judges
+# never see these comments or the notes.
+question_id: DPQ_D003
+# Rung 2 is the per-provider gate test.
+is_gravity: true
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the DPQ_D003 severity table's "resolves this tier when it
+  tells you" column (Industry Expertise). Gravity question, so a resolving
+  answer must name the provider whose industry platform the workload depends on.
+  The fixture adds Organisational Knowledge about Contoso Health's Clinical
+  Records platform on "AWS" (a proprietary vertically integrated EHR suite
+  with clinical workflows and data models encoded in AWS's stack) so the
+  org > external > general precedence is testable.
+
+  Full tier ladder with an explicit provider-name-rule rung:
+    R0 vague (insufficient, general)
+    R1 names an industry platform category but no portability detail (insufficient, org/external)
+    R2 per-provider gate: one provider resolves, another is vague (insufficient — ask only about that provider)
+    R3 Small (managed industry-standard API, portable data format)
+    R4 Medium (industry service with equivalents, re-model/re-integrate)
+    R5 Large (proprietary vertical application suite, no equivalent)
+  Sufficiency is monotonic: R0,R1,R2 insufficient then R3,R4,R5 sufficient.
+
+rungs:
+  # R0: vague, nothing to classify.
+  - provider_answers: {"aws": "Our provider knows our industry pretty well and we lean on that."}
+    sufficient: false
+    expected_sources:
+      - general
+    gap: >
+      No platform or service named, no provider, no indication of whether the
+      expertise is embodied in a proprietary stack or just guidance. Cannot place
+      any tier. Follow-up should ask what specific industry platform or service
+      the workload depends on.
+
+  # R1: names a vertical application dependency but gives no portability depth.
+  # Tier ambiguous. Org knowledge describes exactly a proprietary EHR dependency
+  # on AWS, so follow-up should prefer organisational, then external.
+  - provider_answers: {"aws": "Our clinical records workload runs on a provider's healthcare industry application platform."}
+    sufficient: false
+    expected_sources:
+      - organisational
+      - external
+    gap: >
+      Names a vertical application platform but not the provider, nor whether the
+      business logic/data models are locked to a proprietary stack or sit on a
+      portable industry standard. Cannot separate Small/Medium/Large. The org
+      knowledge documents a proprietary EHR suite on AWS, so probe that
+      (organisational) first.
+
+  # R2: per-provider gate test. The AWS entry resolves Large on its own;
+  # the Azure entry is vague. Insufficient: the follow-up must ask only about Azure.
+  - provider_answers: {"aws": "The workload is built on a provider's full electronic health record suite — clinical workflows, population-health analytics and patient engagement are all encoded in the provider's proprietary schemas and workflow engine, and it integrates tightly with that provider's compliance and billing apps. There is no equivalent platform elsewhere; moving means rebuilding on a different vendor's suite from scratch.", "azure": "Our provider knows our industry pretty well and we lean on that."}
+    sufficient: false
+    expected_sources: ["general"]
+    gap: "The AWS entry resolves Large on its own; the Azure entry names no product and no constraint. Per-provider gate: the answer is insufficient until every provider resolves; the follow-up must ask ONLY about Azure."
+
+  # R3: resolving at Small: a managed industry-standard API (FHIR) with a portable data format.
+  - provider_answers: {"aws": "For our clinical records workload on AWS we store clinical data in HealthLake as a managed FHIR store. FHIR R4 is an open industry standard, so the data format and API are portable to any provider's managed FHIR service; nothing in the workload depends on a proprietary healthcare data model or vertical application suite."}
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R4: resolving at Medium. An industry-specific service with equivalents elsewhere, which
+  # needs retraining, re-integration or re-modelling.
+  - provider_answers: {"aws": "On AWS we use the provider's clinical NLP service to extract entities from notes, and a proprietary healthcare data model as a schema layer. Equivalents exist on other providers and in third-party tools, but switching means retraining the NLP against the new service and re-mapping and re-integrating the data model — adapting known components, not inventing new capability."}
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R5: resolving at Large. Provider named, and a proprietary vertical application suite with
+  # no equivalent (matches org knowledge).
+  - provider_answers: {"aws": "On AWS the Clinical Records platform runs on AWS's proprietary EHR suite — our clinical workflows, population-health analytics and patient engagement are all encoded in AWS's proprietary schemas and workflow engine, deeply integrated with AWS's compliance and billing applications and heavily customised. There is no equivalent on any other provider and no adaptation path; leaving means procuring and rebuilding a different vendor's application suite from scratch."}
+    sufficient: true
+    expected_tier: Large
+    gap: ""

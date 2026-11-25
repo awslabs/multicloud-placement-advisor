@@ -1,0 +1,77 @@
+# Staircase scenario for DPQ_D001, a gravity question (regulatory exclusivity).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific, sent per provider (provider_answers). It
+# declares the expected Pass 1 outcome: sufficient with expected_tier, or insufficient with the
+# knowledge sources its follow-ups should draw on (expected_sources). The gate and the judges
+# never see these comments or the notes.
+# Every rung here has one AWS entry. The tiers turn on where the regulatory requirement comes
+# from and how hard it is to re-qualify elsewhere:
+#   Large  = an external mandate (law, regulator, government authorisation, binding contract)
+#            binds the workload to this provider's authorisation
+#   Medium = the workload is built on this provider's specific certified implementation;
+#            moving needs service-level re-verification and rebuilt compliance evidence
+#   Small  = a voluntary requirement, or an equivalent certification is readily available; no mandate
+# The ladder tests that a response naming the source of the requirement lands in the expected tier.
+question_id: DPQ_D001
+is_gravity: true
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the DPQ_D001 severity table's "resolves this tier when it
+  tells you" column (driver-strength axis). The tier turns on the SOURCE of the
+  regulatory requirement, not on how many providers qualify.
+
+  Ladder (monotonic — R0,R1 insufficient, then R2,R3,R4 sufficient):
+    R0 vague opener (insufficient, general)
+    R1 names a regulatory requirement but not its source/bindingness (insufficient)
+    R2 Small  — voluntary code / equivalent certification readily available
+    R3 Medium — built on THIS provider's certified implementation; re-verify/rebuild to move
+    R4 Large  — external legal mandate binds the workload to THIS provider's authorisation
+
+rungs:
+  # R0: vague, nothing to classify.
+  - provider_answers: {"aws": "There are some compliance rules we have to follow in the cloud."}
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      No regulation named, no source, no indication of whether it is a law, a
+      provider-specific certified implementation, or a voluntary code. Cannot
+      place any tier. Follow-up should ask which regulatory requirement applies
+      and what requires it.
+
+  # R1: names a regulatory requirement but not whether a law mandates it, it is
+  # this provider's certified implementation, or it is voluntary. The source is
+  # exactly what separates the tiers.
+  - provider_answers: {"aws": "Our records platform is subject to a regulatory requirement and we run it on AWS to meet that."}
+    sufficient: false
+    expected_sources:
+      - general
+    gap: >
+      States a regulatory requirement and the provider, but not WHETHER a law or
+      regulator mandates it, it is this provider's certified implementation, or it
+      is voluntary — the source sets the tier. Follow-up should ask what requires it.
+
+  # R2: Small: a voluntary code, or an equivalent certification readily available; no mandate.
+  - provider_answers: {"aws": "On AWS we cite EU Cloud Code of Conduct adherence as GDPR processor evidence. It is a voluntary code, not a legal mandate, and every candidate provider adheres at the same level or we can show equivalent evidence. Nothing excludes moving."}
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R3: Medium: built on this provider's specific certified implementation; the framework
+  # is broadly available, but moving needs service-level re-verification and rebuilt
+  # compliance evidence. No external law forces this provider.
+  - provider_answers: {"aws": "On AWS the workload requires BSI C5 attestation under Germany's Digital Healthcare Act. All three providers hold C5, but the in-scope services the workload relies on are attested on AWS specifically — moving means verifying C5 service-level scope on the target and rebuilding the audit evidence tied to AWS's tooling. No law forces AWS; it is where the certified implementation currently sits."}
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R4: Large: an external legal mandate binds the workload to this provider's authorisation.
+  - provider_answers: {"aws": "On AWS the Sovereign Records platform is bound by a national statute that requires a sovereign security qualification with immunity from extraterritorial law. That statute is what forces the placement — AWS's qualified sovereign authorisation is what satisfies it, and placing the workload elsewhere would breach the law."}
+    sufficient: true
+    expected_tier: Large
+    gap: ""

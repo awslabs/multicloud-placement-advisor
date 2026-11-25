@@ -1,0 +1,499 @@
+{
+  "workload_context": {
+    "name": "ML/AI Recommendation Engine",
+    "description": "Machine learning platform processing petabyte-scale data in BigQuery with Vertex AI pipelines and TPU training for real-time recommendation serving.",
+    "current_provider": "gcp",
+    "target_platforms": [
+      "aws",
+      "azure",
+      "gcp"
+    ],
+    "provider_labels": {
+      "aws": "AWS",
+      "azure": "Azure",
+      "gcp": "GCP"
+    },
+    "operating_model": "single"
+  },
+  "question_responses": [
+    {
+      "question_id": "WCQ001",
+      "answer": true,
+      "workload_answer": "The compute layer has deep dependencies on GCP-specific infrastructure. Training jobs run on TPU v4 pods using Google's XLA compiler and the JAX/TensorFlow TPU runtime — custom kernels and model code are compiled specifically for TPU architecture and cannot run on GPU-based alternatives without fundamental rewrites of the training code. There is no equivalent to TPU v4 pods on other cloud providers. Beyond the accelerators, the workload uses Vertex AI managed pipelines to orchestrate training, Pub/Sub for real-time feature engineering at 2M events/sec, Dataflow for ETT, and Cloud Spanner as the serving layer — all tightly integrated with GCP's execution model. The $3.5M/year committed use discount on TPU and compute further anchors the workload contractually. Moving the compute layer would require rewriting TPU-specific model code for a different accelerator architecture, replacing the Vertex AI orchestration layer, and re-validating the entire training pipeline on different hardware.",
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ001-L1",
+      "supporting_evidence": "ANSWER QUOTE AND WHY IT MEETS THE CRITERION:\nThe answer states: \"Training jobs run on TPU v4 pods using Google's XLA compiler and the JAX/TensorFlow TPU runtime — custom kernels and model code are compiled specifically for TPU architecture and cannot run on GPU-based alternatives without fundamental rewrites of the training code. There is no equivalent to TPU v4 pods on other cloud providers.\"\n\nThis directly names a provider-exclusive accelerator (GCP TPU v4 pods) and describes custom kernels/SDKs compiled for proprietary silicon (XLA compiler, JAX/TensorFlow TPU runtime), with fundamental code rewrites required to move to any other provider. This is forced by the answer's own words — no inference or assumption is required.\n\nRESOLUTION CRITERION (Large tier, from Severity Test):\n\"The answer names a provider-exclusive accelerator (TPU, Trainium, FPGA), a hardware-based confidential computing model (Nitro Enclaves, Confidential VMs), or a certified bare-metal instance class with multi-TB memory — or describes custom kernels/SDKs compiled for proprietary silicon.\"\n\nBoth sub-criteria are met: (1) TPU v4 pods are named as a provider-exclusive accelerator, and (2) custom kernels compiled for proprietary silicon (XLA/TPU runtime) are explicitly described.\n\nMATCHING FINDING:\nWCQ001-L1: \"Proprietary AI Accelerator and SDK Lock-in: Proprietary AI accelerator kernels, compilers, and interconnect topologies require complete rewrites to migrate, though framework-level code is increasingly portable.\" This is a direct match — TPU v4 + XLA compiler + custom kernels is precisely the scenario described in WCQ001-L1.\n\nPRODUCT RULE CHECK:\nThe product (TPU v4 pods on GCP) is forced unambiguously by the answer. The tier-resolving characteristics (proprietary silicon, custom compiled kernels, no equivalent on other providers) are all stated. No unestablished product detail could move the tier.\n\nORGANISATIONAL KNOWLEDGE: None required or used.\n\nCONCLUSION: Large tier is forced by the answer's stated facts."
+    },
+    {
+      "question_id": "WCQ002",
+      "answer": true,
+      "workload_answer": "Yes. The data layer leans heavily on BigQuery-specific and Cloud Spanner-specific features that put real logic and structure in the database itself. In BigQuery, the ML feature engineering is done with BigQuery ML (BQML) — SQL-based model training and inference running inside the database engine. The Dataflow and Dataproc ETL pipelines write to BigQuery using partitioned and clustered tables with partition-expiry policies and row-level access policies defined in DDL, and queries across the pipeline use BigQuery-specific SQL extensions like ARRAY_AGG, STRUCT types and nested/repeated fields that wouldn't carry over to a standard SQL engine without reworking the data model. In Cloud Spanner, the serving layer uses interleaved tables to co-locate parent and child rows for low-latency reads — a Spanner-specific design with no direct equivalent elsewhere — and the application code assumes Spanner's external consistency and uses stale reads with bounded staleness to manage read latency at scale. Moving off either database would mean rewriting the data model and relocating business logic that currently runs inside the database engine.",
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ002-L2",
+      "supporting_evidence": "The answer explicitly names multiple GCP-specific proprietary constructs across two databases:\n\n1. **BigQuery**: BQML (SQL-based model training and inference running inside the database engine), BigQuery-specific SQL extensions (ARRAY_AGG, STRUCT types, nested/repeated fields), partitioned/clustered tables with partition-expiry policies, and row-level access policies defined in DDL.\n\n2. **Cloud Spanner**: Interleaved tables (\"a Spanner-specific design with no direct equivalent elsewhere\"), external consistency, stale reads with bounded staleness — all embedded in application code.\n\nThe answer concludes: \"Moving off either database would mean rewriting the data model and relocating business logic that currently runs inside the database engine.\"\n\n**Resolution criterion for Large**: \"The answer names specific proprietary constructs — stored procedures in PL/SQL or T-SQL, single-table DynamoDB design, Cosmos DB consistency levels in application code, Spanner interleaved tables, proprietary query languages — or states that business logic runs inside the database engine.\"\n\nThe answer explicitly names Spanner interleaved tables (directly cited in the Large tier criterion) and Spanner's external consistency / stale reads with bounded staleness (matching WCQ002-L3: proprietary consistency models with multiple tunable levels). It also names BQML running inside the database engine (matching WCQ002-L7: provider-exclusive database features with no cross-platform equivalent), and states business logic runs inside the database engine.\n\n**Matching findings**: WCQ002-L2 (proprietary data modelling patterns tied to partition key and access pattern design — Spanner interleaved tables), WCQ002-L3 (proprietary consistency models — Spanner external consistency/bounded staleness), WCQ002-L7 (provider-exclusive database features — BQML).\n\n**PRODUCT RULE**: The products (BigQuery, Cloud Spanner) are named explicitly in the answer. Their tier-resolving characteristics (interleaved tables, BQML, proprietary SQL extensions, consistency primitives) are stated. No assumption required. The Large tier is forced beyond reasonable doubt."
+    },
+    {
+      "question_id": "WCQ003",
+      "answer": true,
+      "workload_answer": "Yes. The storage layer is tied to GCP-specific APIs with no standard equivalents. BigQuery holds the primary 2PB of data and is accessed only through the BigQuery Storage API, including the Storage Read API for high-throughput parallel reads into Vertex AI pipelines. BigQuery runs the queries where the data sits — SQL, ML.PREDICT calls and feature-engineering transformations execute directly against stored data without moving it — which is not S3-compatible and has no equivalent interface on another provider. Cloud Storage (500TB of training data) is accessed through GCS-native APIs and SDKs, with event notifications published to Pub/Sub in GCP-specific event schemas that feed the real-time feature pipeline at 2M events/sec. Lifecycle policies and IAM-based access control use GCP-specific policy structures and reference Cloud KMS keys for customer-managed encryption, so the data-key envelopes can only be unwrapped by Cloud KMS. Cloud Spanner is the serving layer with its own proprietary API — no standard SQL-over-wire protocol — and its external consistency model and interleaved tables are GCP-specific constructs that need application-level rewrites to move. Migrating would mean rewriting all the storage access code, replacing the query-in-place architecture, redesigning key management and rebuilding the event-driven pipeline triggers.",
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ003-L1",
+      "supporting_evidence": "1. ANSWER QUOTE AND WHY IT MEETS THE CRITERION:\nThe answer states: \"BigQuery holds the primary 2PB of data and is accessed only through the BigQuery Storage API, including the Storage Read API for high-throughput parallel reads ... BigQuery runs the queries where the data sits — SQL, ML.PREDICT calls and feature-engineering transformations execute directly against stored data without moving it — which is not S3-compatible ... the data-key envelopes can only be unwrapped by Cloud KMS. Cloud Spanner is the serving layer with its own proprietary API — no standard SQL-over-wire protocol.\"\n\nThese words name specific proprietary storage APIs (BigQuery Storage API, Cloud Spanner proprietary API with no SQL-over-wire protocol), describe storage-embedded compute features (ML.PREDICT, SQL and feature-engineering transformations executing in-place without data movement), and identify client-side encryption whose data key envelope can only be decrypted via the original provider's KMS (Cloud KMS). The answer also explicitly states \"Migrating requires rewriting all the storage access code, replacing the query-in-place architecture, redesigning key management and rebuilding the event-driven pipeline triggers.\" This is entirely consistent with the Large tier description.\n\n2. LARGE TIER RESOLUTION CRITERION (from Severity Test):\n\"The answer names specific proprietary storage APIs or SDKs in use, describes storage-embedded compute features (S3 Select, Object Lambda, blob index queries), identifies WORM/immutability configurations tied to compliance mandates, mentions hybrid gateway dependencies (file/volume/tape mode), references provider-specific parallel file systems (Lustre integration, DAOS, GPFS), or describes client-side encryption whose data key envelope can only be decrypted via the original provider's KMS.\"\n\nAll three of these sub-criteria are satisfied: (a) proprietary APIs named, (b) storage-embedded compute described, (c) KMS-locked envelope encryption confirmed.\n\n3. FINDING MATCH:\nWCQ003-L1: \"One major provider's object storage uses a proprietary API with no S3-compatible access layer\" — directly analogous to BigQuery Storage API with no S3-compatible equivalent.\nWCQ003-L13: \"Client-side encryption with provider-locked envelope key wrapping creates a hard decrypt-time dependency\" — matches the Cloud KMS key envelope dependency described.\n\n4. ORGANISATIONAL KNOWLEDGE:\nNo organisational knowledge was needed; the answer's own stated facts are sufficient.\n\n5. PRODUCT RULE:\nThe products are named (BigQuery, Cloud Spanner, Cloud KMS, GCS) and their characteristics are described in the answer. The tier is forced by the answer's stated facts without any assumption or choice required."
+    },
+    {
+      "question_id": "WCQ004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ005",
+      "answer": true,
+      "workload_answer": "The workload uses several GCP networking constructs that go beyond standard protocols. The Pub/Sub ingestion pipeline at 2M events/sec reaches Vertex AI and Dataflow through GCP's global VPC — a single globally-scoped network rather than the regional VPC model other providers use — so subnet routing and firewall evaluation (GCP's allow-only model with implied deny, evaluated at the network level rather than per-instance) would need an architectural redesign, not just config translation, to move to a provider with regional VPCs and stateful allow/deny rules. Cloud Spanner's serving layer is reached over Private Service Connect endpoints with GCP-specific DNS zones tied to the VPC. The dedicated interconnect circuits terminate at GCP colocation facilities for high-throughput BigQuery and Cloud Storage ingestion and are facility-specific and non-transferable. The global load balancer in front of the recommendation serving layer uses GCP's anycast architecture, giving a single global IP with no equivalent on other providers.",
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ005-L4",
+      "supporting_evidence": "The answer explicitly names and describes multiple GCP-specific proprietary networking constructs:\n\n1. **Global VPC scope (WCQ005-L4)**: \"GCP's global VPC — a single globally-scoped network rather than the regional VPC model other providers use — so subnet routing and firewall evaluation … would need an architectural redesign, not just config translation.\"\n\n2. **Firewall semantics (WCQ005-L3)**: \"GCP's allow-only model with implied deny, evaluated at the network level rather than per-instance\" — explicitly contrasted with other providers' stateful allow/deny rules.\n\n3. **Private Service Connect with GCP-specific DNS zones (WCQ005-L1)**: \"Cloud Spanner's serving layer is reached over Private Service Connect endpoints with GCP-specific DNS zones tied to the VPC.\"\n\n4. **Dedicated interconnect at GCP-specific colocation facilities (WCQ005-L5)**: \"dedicated interconnect circuits terminate at GCP colocation facilities … are facility-specific and non-transferable.\"\n\n5. **Anycast global load balancer (WCQ005-L6)**: \"global load balancer … uses GCP's anycast architecture, giving a single global IP with no equivalent on other providers.\"\n\nThe Large resolution criterion requires: \"The answer names specific proprietary networking services, describes architectures that assume provider-unique behaviour (e.g., global VPC scope, anycast LB, LB-native auth), or quantifies the scale of proprietary constructs.\"\n\nThe answer satisfies this criterion multiple times over: it names Private Service Connect, GCP's global VPC, GCP's anycast LB, dedicated interconnect at GCP colocation facilities, and GCP-specific DNS zones, and explicitly states that migration would require \"architectural redesign, not just config translation.\" These constructs align directly with findings WCQ005-L1, L3, L4, L5, and L6. No product detail is assumed; all are forced by the answer's explicit statements. No ambiguity between tiers exists — the answer describes constructs with no equivalent on other providers, not merely provider-specific configuration that could be rebuilt using conceptually similar constructs."
+    },
+    {
+      "question_id": "WCQ006",
+      "answer": true,
+      "workload_answer": "The workload's security architecture is deeply coupled to GCP-native services. IAM is implemented using GCP's proprietary policy language with complex cross-service trust chains spanning BigQuery, Vertex AI, Cloud Spanner, Pub/Sub, Dataflow, and Cloud Storage — meaning dozens of service account bindings and IAM condition expressions are written in GCP-specific syntax. Encryption at rest across the 2PB BigQuery dataset and 500TB Cloud Storage training data uses Google-managed CMEK via Cloud KMS; the ciphertext is tied to GCP KMS key versions and cannot be decrypted outside GCP without a full re-encryption operation across petabyte-scale data. Compliance controls are implemented using VPC Service Controls and Organization Policy constraints written in GCP's native constraint framework, which have no direct equivalent on other providers and would need to be rebuilt from scratch. There is no OIDC or SAML federation layer abstracting the identity model — workload identity is bound directly to GCP service accounts across all pipeline components.",
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ006-L1",
+      "supporting_evidence": "The answer names multiple specific GCP-native security services in active use: GCP IAM with proprietary policy language and complex cross-service trust chains spanning six services (BigQuery, Vertex AI, Cloud Spanner, Pub/Sub, Dataflow, Cloud Storage) with dozens of service account bindings and IAM condition expressions; Google-managed CMEK via Cloud KMS applied to a 2PB BigQuery dataset and 500TB Cloud Storage training data, with ciphertext explicitly stated as non-decryptable outside GCP without full re-encryption; and VPC Service Controls and Organization Policy constraints in GCP's native constraint framework that have no direct equivalent elsewhere and must be rebuilt from scratch. There is no OIDC or SAML federation layer, with workload identity bound directly to GCP service accounts.\n\nLarge tier resolution criterion: \"The answer names specific provider-native IAM, KMS, or compliance services in active use AND indicates significant scale or complexity (many policies, cross-account trust, large encrypted data volumes, custom compliance rules).\"\n\nAll three conditions are met: (1) Named services — GCP IAM, Cloud KMS (CMEK), VPC Service Controls, Organization Policy; (2) Significant complexity — dozens of service account bindings and IAM condition expressions, cross-service trust chains across six services; (3) Large encrypted data volumes — 2PB BigQuery + 500TB Cloud Storage, with explicit statement that re-encryption at petabyte scale would be required; (4) Custom compliance rules in native framework requiring full rebuild.\n\nRelevant findings: WCQ006-L1 (proprietary IAM policy languages non-portable), WCQ006-L2 (provider-managed encryption keys non-exportable), WCQ006-L3 (compliance-as-code rules provider-specific), WCQ006-L4 (cross-service trust chains architecturally unique). All four Large findings are directly evidenced by the answer. No organisational knowledge was required to reach this decision."
+    },
+    {
+      "question_id": "WCQ007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ008",
+      "answer": true,
+      "workload_answer": "Yes, the workload uses deployment and orchestration approaches that are not based on open source or industry-standard methods. The primary deployment mechanism is GCP Deployment Manager for infrastructure provisioning, combined with Cloud Build as the CI/CD pipeline for building and deploying Vertex AI pipelines and TPU training jobs. These are provider-native tools with no portable equivalent — Deployment Manager uses GCP-specific YAML/Jinja2 or Python templates that have no automated translation path to Terraform or other portable IaC, and Cloud Build pipeline definitions are tightly coupled to GCP services including Artifact Registry, Vertex AI, and Cloud Storage triggers. Rebuilding the deployment tooling for another provider would require rewriting infrastructure templates and CI/CD pipelines from scratch.",
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ008-L1",
+      "supporting_evidence": "The answer explicitly names GCP Deployment Manager as the primary infrastructure provisioning tool and Cloud Build as the CI/CD pipeline. Both are provider-native tools on GCP with no portable equivalent. The Large tier resolution criterion states: \"The answer names a provider-native IaC language (e.g. CloudFormation, ARM/Bicep, GCP Deployment Manager), a provider-native CI/CD service (e.g. CodePipeline, Azure DevOps Pipelines, Cloud Build) ... as the primary deployment mechanism.\" GCP Deployment Manager is explicitly listed as an example of a provider-native IaC language, and Cloud Build is explicitly listed as an example of a provider-native CI/CD service in the resolution column. The answer further supports the Large tier by stating that Deployment Manager templates have \"no automated translation path to Terraform or other portable IaC\" and that Cloud Build pipeline definitions are \"tightly coupled to GCP services.\" The findings WCQ008-L1 (proprietary IaC template languages require complete rewrite) and WCQ008-L5 (provider-specific CI/CD pipeline definitions with no interchange standard) are directly applicable. No product detail is missing — both products are named and forced by the answer's words. The tier is unambiguously Large."
+    },
+    {
+      "question_id": "WCQ009",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ010",
+      "answer": true,
+      "workload_answer": "There's no legal or licensing barrier that blocks changing the workload, but there is real overhead. The 10 ML engineers are certified on GCP and have no hands-on experience on another platform, so any re-platforming would need a structured retraining programme first. The $3.5M/year committed use discount on TPU and compute keeps billing whatever we do, so moving compute off-platform during the term means paying on both sides. And the TPU v4 training jobs and pod configurations inside the Vertex AI pipelines would need reworking before they could run elsewhere. None of it stops a change outright; it adds months of training and remediation and a period of double spend.",
+      "confidence": "high",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "WCQ010-M7",
+      "supporting_evidence": "The workload answer states: \"The 10 ML engineers are certified on GCP and have no hands-on experience on another platform, so any re-platforming would need a structured retraining programme first.\" This meets Medium condition (1): a quantified skills gap on the target platform (10 engineers, no hands-on experience on another platform, structured retraining required). The answer also explicitly states: \"None of it stops a change outright; it adds months of training and remediation and a period of double spend.\" This meets Medium condition (2): the constraint adds cost, time and process burden without outright blocking.\n\nAdditional overheads mentioned: $3.5M/year committed use discount on TPU and compute creating double-spend during transition; TPU v4 training jobs and pod configurations inside Vertex AI pipelines requiring reworking. These reinforce Medium but do not push to Large because the answer explicitly states no legal/licensing barrier blocks the change.\n\nLarge is not met: the answer explicitly says \"There's no legal or licensing barrier that blocks changing the workload\" — no licence prohibition, no non-transferable certification, no revalidation requirement, no technical debt that prevents running on target, no absence of automated tests is stated.\n\nSmall is not met: the answer states a structured retraining programme is needed (not standard training closing a gap routinely), and prerequisite remediation of TPU/Vertex configurations is required, so Small condition (2) — no prerequisite remediation needed — is not met.\n\nSufficiency criterion: answer meets one tier's resolution criterion (Medium). Both Medium conditions are unambiguously stated in the response text.\n\nFinding used (Severity Test / finding): WCQ010-M7 — Workforce Skills Gaps Specific to the Target Platform's Requirements. The response matches this finding: team lacks workload-specific skills on target platforms, structured training required."
+    },
+    {
+      "question_id": "DPQ_G001",
+      "answer": true,
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_G001-L1",
+      "supporting_evidence": "The answer states \"2PB in BigQuery, 500TB in Cloud Storage for training data\" for GCP. This explicitly names GCP as the provider and describes petabyte-scale data (2PB in BigQuery), which directly meets the Large tier resolution criterion: \"The answer names the provider AND describes petabyte-scale data, or data warehouses/analytics platforms querying it continuously, or extensive catalog/governance configurations built on top of it. Any one of these signals Large.\" The 2PB in BigQuery alone satisfies the petabyte-scale signal; additionally, BigQuery is a data warehouse/analytics platform, reinforcing the Large classification. The 500TB in Cloud Storage for training data further adds to the gravitational pull. Finding DPQ_G001-L1 confirms that petabyte-scale datasets make migration economically and operationally prohibitive due to transfer duration, egress cost, and data growth. Finding DPQ_G001-L2 is also relevant as BigQuery is an analytics platform that requires data co-location. No product detail ambiguity exists — BigQuery and Cloud Storage are named GCP services, and the volumes are explicitly stated. The tier is forced beyond reasonable doubt.",
+      "provider_answers": {
+        "gcp": "2PB in BigQuery, 500TB in Cloud Storage for training data"
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "severity_tier": "Large",
+          "is_sufficient": true,
+          "rationale": "Large: names the provider AND describes petabyte-scale data (2PB in BigQuery) — quote: \"2PB in BigQuery, 500TB in Cloud Storage for training data\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_G002",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "gcp": "We ingest about 50TB/month through Pub/Sub and Dataflow, and all the data lives and is processed in this provider's US regions. There's no legal residency requirement driving that — it's just where we chose to put it — and keeping the data in-region here is handled through the usual region-scoping controls (policy-as-code, organization policies). No law or internal mandate forces the location; it's a preference satisfiable by standard region configuration."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: ALL of: (1) the answer describes a region preference or a standard compliance programme satisfiable by region configuration; AND (2) no law, regulator, binding contract or internal mandate forces the location. — quote: \"No law or internal mandate forces the location; it's a preference satisfiable by standard region configuration.\""
+        }
+      ],
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_G002-S1",
+      "supporting_evidence": "GCP entry — answer_quote: \"No law or internal mandate forces the location; it's a preference satisfiable by standard region configuration.\"\n\nCriterion met — Small: (1) The response describes the location choice as \"a preference satisfiable by standard region configuration\" — this unambiguously describes a region preference satisfiable by region configuration; there is no other reasonable reading. (2) The response explicitly states \"No law or internal mandate forces the location\" — ruling out external obligation, binding contract, regulator, and internal mandate.\n\nRequired fact — Source of the requirement: The response explicitly addresses this: \"No law or internal mandate forces the location; it's a preference satisfiable by standard region configuration.\" The source is confirmed as a preference (best-practice/choice), not a law, regulator, binding contract, or internal mandate. Fact stated: true.\n\nAdditional context from response: Data is ingested ~50TB/month via Pub/Sub and Dataflow in GCP US regions; in-region placement is handled through \"policy-as-code, organization policies\" (standard region-scoping controls). This aligns with finding DPQ_G002-S1 (Policy-enforced region restriction configuration): residency met by region-restriction policy that every provider offers.\n\nKnowledge source (Severity Test — Small tier): A best-practice or preference ties the workload loosely, satisfiable by region configuration; no external obligation, internal mandate or re-architecture involved. This matches exactly.\n\nFinding DPQ_G002-S1 (organisational knowledge): Policy-enforced region restriction configuration — residency is met by region-restriction policy that every provider offers. The response's mention of \"policy-as-code, organization policies\" aligns with this finding, confirming Small tier without changing it."
+    },
+    {
+      "question_id": "DPQ_G003",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "gcp": "The workload depends on services exclusive to this provider whose artefacts don't move: custom TPU v4 training jobs compiled for the TPU architecture (XLA-compiled models, TPU-specific sharding), Vertex AI pipeline definitions in the provider's proprietary DSL, and 2PB in BigQuery with heavy use of BigQuery ML models and proprietary SQL extensions (BQML, ARRAY/STRUCT types, partitioning schemes). None of these export and run elsewhere — the TPU-compiled models need full retraining on different hardware, and the BQML models and pipeline definitions would have to be rebuilt from scratch on another provider. Between that and the $3.5M committed use discount, splitting this across providers isn't practical operationally or financially. Dedicated Interconnect at 100Gbps carries the 50TB/month ingestion and real-time Pub/Sub feature engineering from on-premises into what is a single-provider stack."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names a provider-specific service; AND (2) describes non-exportable artefacts locked to it (e.g. custom models trained on the service, workflow definitions in a proprietary DSL, data stored in a proprietary NoSQL model, processing logic in an entirely proprietary query language). — quote: \"custom TPU v4 training jobs compiled for the TPU architecture (XLA-compiled models, TPU-specific sharding), Vertex AI pipeline definitions in the provider's proprietary DSL ... TPU-compiled models need full retraining on different hardware, and the BQML models and pipeline definitions would have to be rebuilt from scratch on another provider\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_G003-L1",
+      "supporting_evidence": "GCP entry: The response names multiple provider-specific services: (1) \"custom TPU v4 training jobs compiled for the TPU architecture (XLA-compiled models, TPU-specific sharding)\" — GCP's Cloud TPU v4 is a provider-exclusive hardware accelerator with XLA compilation, meeting criterion (1). (2) \"Vertex AI pipeline definitions in the provider's proprietary DSL\" — Vertex AI Pipelines is a GCP-exclusive service with a proprietary DSL, meeting criterion (1). (3) \"2PB in BigQuery with heavy use of BigQuery ML models and proprietary SQL extensions (BQML, ARRAY/STRUCT types, partitioning schemes)\" — BigQuery is GCP-exclusive, meeting criterion (1). The response explicitly describes non-exportable artefacts: \"TPU-compiled models need full retraining on different hardware\" (XLA-compiled models are non-exportable), \"BQML models and pipeline definitions would have to be rebuilt from scratch on another provider\" — these are non-exportable artefacts locked to the provider, meeting criterion (2). Both conditions of the Large resolution criterion are met. No required facts are missing. Finding sources used: DPQ_G003-L1 (custom models on provider AI service, non-exportable), DPQ_G003-L3 (proprietary workflow orchestration DSL), DPQ_G003-M8 (custom AI accelerator hardware — XLA-compiled TPU models go beyond Medium since retraining from scratch is required, not just recompile), DPQ_G003-M1 (BigQuery ML proprietary extensions — elevated to Large given non-exportable BQML models). The artefacts described are not merely configured extensions but must be rebuilt from scratch, placing this firmly in Large."
+    },
+    {
+      "question_id": "DPQ_G004",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "gcp": "Vertex AI pipelines orchestrate the whole ML workflow across several workloads — coordinating the TPU training jobs, the Dataflow ETL and the Cloud Spanner serving layer, all on this provider. These aren't portable-protocol integrations; Vertex AI is the orchestrator binding the workloads together, so pulling any of them out would mean re-architecting the orchestration layer rather than reconfiguring endpoints. On top of that, Pub/Sub carries 2M events/sec between the real-time feature-engineering producers and the downstream training consumers, acting as the managed event bus between those workloads. All of the coupled workloads sit here, and it's the result of deliberate investment in this provider's native ML infrastructure — $3.5M/year in committed use discounts, TPU v4 pods and Vertex AI pipelines."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: The answer identifies which provider hosts the coupled workload AND ANY ONE of: (3) a provider workflow service coordinating the workloads. — quote: \"Vertex AI pipelines orchestrate the whole ML workflow across several workloads — coordinating the TPU training jobs, the Dataflow ETL and the Cloud Spanner serving layer, all on this provider. These aren't portable-protocol integrations; Vertex AI is the orchestrator binding the workloads together, so pulling any of them out would mean re-architecting the orchestration layer\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_G004-L2",
+      "supporting_evidence": "Entry: GCP\n\nanswer_quote: \"Vertex AI pipelines orchestrate the whole ML workflow across several workloads — coordinating the TPU training jobs, the Dataflow ETL and the Cloud Spanner serving layer, all on this provider. These aren't portable-protocol integrations; Vertex AI is the orchestrator binding the workloads together, so pulling any of them out would mean re-architecting the orchestration layer\"\n\nThis meets the Large resolution criterion condition (3): a provider workflow service coordinating the workloads. Vertex AI Pipelines is GCP's native ML workflow orchestration service. The response explicitly states it \"orchestrate[s] the whole ML workflow across several workloads — coordinating the TPU training jobs, the Dataflow ETL and the Cloud Spanner serving layer.\" There is no other reasonable reading: Vertex AI Pipelines is unambiguously a provider-native workflow orchestration service that coordinates multiple workloads, and the response confirms re-architecture (not mere reconfiguration) would be required to separate them.\n\nProvider identity: The entry's provider field is \"gcp\" and the response confirms \"all on this provider,\" consistent with GCP as the Current Provider in <platform>. This satisfies the required fact that the provider hosting the coupled workload is identified.\n\nAdditional detail (not required for sufficiency): The response also mentions Pub/Sub carrying 2M events/sec between workloads, which independently would satisfy the Medium criterion, but the Large criterion is already met and is the higher tier.\n\nKnowledge source (Severity Test, finding DPQ_G004-L2): \"A provider workflow orchestration service coordinates steps across several workloads, binding every participant to it.\" — directly matches Vertex AI Pipelines coordinating TPU training, Dataflow ETL, and Cloud Spanner serving layer."
+    },
+    {
+      "question_id": "DPQ_G005",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "gcp": "The workload has a low-latency interface with Pub/Sub, which processes 2M events/sec for real-time feature engineering. This integration is synchronous and in the critical path for ML inference serving — latency must stay under 50ms to maintain feature freshness for real-time recommendations. Cross-provider placement would degrade feature pipeline performance noticeably but could be partially mitigated with async buffering or read replicas; it would not cause outright functional failure. The driver is vendor lock-in avoidance: the team is evaluating whether this Pub/Sub dependency, combined with the TPU and BigQuery gravity, makes multi-cloud placement impractical."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer states a latency target in the 10–100ms range; AND (2) describes the integration pattern (API calls, event chains, database queries, quorum coordination); AND (3) the provider hosting the dependency is known: in a per-provider answer it IS the entry's provider (an AWS entry is about a dependency hosted on AWS). — quote: \"latency must stay under 50ms ... cross-provider placement would degrade feature pipeline performance noticeably but could be partially mitigated with async buffering or read replicas\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G005-M9",
+      "supporting_evidence": "GCP entry — answer_quote: \"latency must stay under 50ms ... cross-provider placement would degrade feature pipeline performance noticeably but could be partially mitigated with async buffering or read replicas\"\n\nCriterion_met: Medium — ALL of: (1) latency target in 10–100ms range; (2) integration pattern described; (3) provider hosting the dependency is known.\n\n(1) \"latency must stay under 50ms\" explicitly states a 50ms target, which falls in the 10–100ms range. This is unambiguous; no other reading is reasonable.\n\n(2) Integration pattern: \"The workload has a low-latency interface with Pub/Sub, which processes 2M events/sec for real-time feature engineering. This integration is synchronous and in the critical path for ML inference serving.\" This describes an event-driven / streaming integration pattern (Pub/Sub event chain, synchronous, in critical path). This satisfies the pattern description requirement.\n\n(3) Provider: This is a per-provider answer for GCP. The dependency (Pub/Sub) is a GCP-managed service, so the dependency is hosted on GCP. Per rule 1.7, the entry's provider IS the hosting provider.\n\nCross-provider degradation: \"cross-provider placement would degrade feature pipeline performance noticeably but could be partially mitigated with async buffering or read replicas; it would not cause outright functional failure.\" This confirms degradation with partial mitigation — consistent with Medium, not Large.\n\nNo Large: The stated threshold is 50ms (not sub-10ms), and the response explicitly states it \"would not cause outright functional failure\" — ruling out Large.\n\nRequired facts: All three required facts are raised and stated.\n\nKnowledge source (findings): DPQ_G005-M9 (Real-Time ML Inference Pipeline Components Must Share a Latency Envelope) and DPQ_G005-M2 (Event-Driven Processing Chains Accumulate Latency) are directly relevant to this Pub/Sub event-driven real-time ML inference scenario."
+    },
+    {
+      "question_id": "DPQ_G006",
+      "answer": true,
+      "confidence": "medium",
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_G006-L1",
+      "supporting_evidence": "The answer for GCP states: \"Vertex AI pipelines, Looker dashboards, and Dataflow jobs consume the BigQuery data directly via native BigQuery APIs and Storage Read API — these consumers use provider-managed service integrations (Looker semantic models tied to BigQuery, Dataflow pipelines with BigQuery I/O connectors, Vertex AI Feature Store reading from BigQuery) that follow reproducible patterns but would require meaningful adaptation and recreation on another provider.\"\n\nThis identifies three distinct provider-native consumer types on GCP:\n1. Looker semantic models tied to BigQuery — this is a provider-native BI semantic model encoding business logic in a proprietary layer (matching DPQ_G006-L1: \"BI semantic models encode business logic in proprietary languages; conversion paths between platforms are limited, requiring largely manual rebuilds\").\n2. Vertex AI Feature Store reading from BigQuery — this is an ML feature store with proprietary feature definitions and offline/online serving coupling (matching DPQ_G006-L4: \"Feature stores encode proprietary feature definitions and couple offline/online serving paths to one provider\").\n3. Dataflow pipelines with BigQuery I/O connectors — provider-native ETL/pipeline jobs using proprietary connectors to BigQuery.\n\nThe Large tier resolution criterion states: \"The answer names the provider AND describes consumers using provider-proprietary formats, APIs, or governance layers that cannot be reproduced (e.g. 'Power BI semantic models with proprietary measures', 'provider-native ETL service with proprietary transformation API').\"\n\nThe answer names GCP (BigQuery, Looker, Vertex AI, Dataflow are all GCP services) and describes consumers using provider-proprietary integrations. While the answer qualifies these as \"follow reproducible patterns,\" it simultaneously says they \"would require meaningful adaptation and recreation on another provider\" — which is consistent with the Large tier description of consumers that \"must be rebuilt from scratch.\" The presence of Looker semantic models and Vertex AI Feature Store specifically matches the Large tier examples and findings L1 and L4. The PRODUCT RULE is satisfied: GCP is forced as the provider, and the named services (Looker, Vertex AI Feature Store, Dataflow BigQuery I/O) are GCP-specific, forcing the tier.",
+      "provider_answers": {
+        "gcp": "Vertex AI pipelines, Looker dashboards, and Dataflow jobs consume the BigQuery data directly via native BigQuery APIs and Storage Read API — these consumers use provider-managed service integrations (Looker semantic models tied to BigQuery, Dataflow pipelines with BigQuery I/O connectors, Vertex AI Feature Store reading from BigQuery) that follow reproducible patterns but would require meaningful adaptation and recreation on another provider."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "severity_tier": "Large",
+          "is_sufficient": true,
+          "rationale": "Large: consumers use provider-proprietary formats, APIs, or governance layers — Looker semantic models tied to BigQuery (provider-native BI semantic model), Vertex AI Feature Store (ML feature store with proprietary feature definitions), Dataflow pipelines with BigQuery I/O connectors (provider-native ETL with proprietary integration) — quote: \"Vertex AI pipelines, Looker dashboards, and Dataflow jobs consume the BigQuery data directly via native BigQuery APIs and Storage Read API — these consumers use provider-managed service integrations (Looker semantic models tied to BigQuery, Dataflow pipelines with BigQuery I/O connectors, Vertex AI Feature Store reading from BigQuery) that follow reproducible patterns but would require meaningful adaptation and recreation on another provider.\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_D001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D003",
+      "answer": false,
+      "confidence": "medium"
+    },
+    {
+      "question_id": "DPQ_D004",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "gcp": "Training artefacts sit in Cloud Storage with lifecycle policies, and we built the stack from the provider's Vertex AI reference architectures and solution templates — the ones that wire Vertex AI Pipelines, BigQuery ML, Cloud Storage and Pub/Sub into an end-to-end ML pipeline. Those templates gave us the initial IaC and the service wiring. The actual patterns underneath — feature engineering, training workflows, serving — are bread-and-butter for the 10 ML engineers, who know them regardless of which cloud they're on. Doing the same on another provider would be a job of rewriting the IaC and swapping in the equivalent services, not designing something new."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer identifies provider solution templates or reference architectures used for initial deployment; AND (2) names the provider-specific services integrated; AND (3) the architectural patterns are standard and the team understands them independently of the provider's implementation. — quote: \"we built the stack from the provider's Vertex AI reference architectures and solution templates — the ones that wire Vertex AI Pipelines, BigQuery ML, Cloud Storage and Pub/Sub into an end-to-end ML pipeline. Those templates gave us the initial IaC and the service wiring. The actual patterns underneath — feature engineering, training workflows, serving — are bread-and-butter for the 10 ML engineers, who know them regardless of which cloud they're on. Doing the same on another provider would be a job of rewriting the IaC and swapping in the equivalent services, not designing something new.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_D004-M1",
+      "supporting_evidence": "GCP entry — answer_quote: \"we built the stack from the provider's Vertex AI reference architectures and solution templates — the ones that wire Vertex AI Pipelines, BigQuery ML, Cloud Storage and Pub/Sub into an end-to-end ML pipeline. Those templates gave us the initial IaC and the service wiring. The actual patterns underneath — feature engineering, training workflows, serving — are bread-and-butter for the 10 ML engineers, who know them regardless of which cloud they're on. Doing the same on another provider would be a job of rewriting the IaC and swapping in the equivalent services, not designing something new.\"\n\nThis meets the Medium resolution criterion on all three conditions:\n\n(1) Provider solution templates / reference architectures used for initial deployment: The response explicitly states \"we built the stack from the provider's Vertex AI reference architectures and solution templates\" and \"Those templates gave us the initial IaC.\" This unambiguously confirms provider templates were used for initial deployment.\n\n(2) Names the provider-specific services integrated: The response names Vertex AI Pipelines, BigQuery ML, Cloud Storage, and Pub/Sub wired together \"into an end-to-end ML pipeline.\" Multiple GCP-specific services are explicitly identified.\n\n(3) Architectural patterns are standard and the team understands them independently: The response states \"The actual patterns underneath — feature engineering, training workflows, serving — are bread-and-butter for the 10 ML engineers, who know them regardless of which cloud they're on.\" This unambiguously states the patterns are standard and team-understood independent of GCP. Recreation is \"rewriting the IaC and swapping in the equivalent services, not designing something new\" — confirming no novel architecture design is needed.\n\nNo Large-tier indicator is present (no landing zone accelerator, no compliance framework, no review tool used as system of record, no accumulated non-exportable governance state). No Small-tier match (IaC templates would need rewriting and multiple provider-specific services are embedded). Medium is the only tier whose full resolution criterion is met.\n\nFinding used (Severity Test / finding): DPQ_D004-M1 — reference architectures and solution templates hard-wire multiple provider services into pre-built IaC that must be fully rewritten for alternative providers. This matches directly."
+    },
+    {
+      "question_id": "DPQ_D005",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "gcp": "This provider is genuinely ahead here: TPU v4 pods and Vertex AI are exclusive to it, with no custom AI accelerator or integrated MLOps platform at the same scale elsewhere. The ETL layer — Dataflow and Dataproc — is managed Apache Beam and Spark with provider-specific config and BigQuery ML integration, and the other providers do have workable alternatives there. But the part that really ties us here is the TPU v4 training infrastructure and the Vertex AI pipeline integration, which are proprietary and have no cross-provider equivalent — and the team has built deep expertise around it, 10 certified ML engineers and the $3.5M CUD on TPU and compute."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names the provider; AND (2) EITHER names a proprietary technology or platform capability exclusive to that provider that the workload depends on (e.g. custom AI accelerator silicon with its compiler toolchain), OR states that the workload uses technology with no equivalent on other providers. — quote: \"TPU v4 pods and Vertex AI are exclusive to it, with no custom AI accelerator or integrated MLOps platform at the same scale elsewhere ... the TPU v4 training infrastructure and the Vertex AI pipeline integration, which are proprietary and have no cross-provider equivalent\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_D005-L1",
+      "supporting_evidence": "Entry: provider=GCP.\n\nanswer_quote: \"TPU v4 pods and Vertex AI are exclusive to it, with no custom AI accelerator or integrated MLOps platform at the same scale elsewhere ... the TPU v4 training infrastructure and the Vertex AI pipeline integration, which are proprietary and have no cross-provider equivalent\"\n\ncriterion_met check — Large resolution criterion requires ALL of:\n(1) The answer names the provider: satisfied via the provider field (GCP); per rule 1.8, the entry's provider field satisfies this, so no need for it to be repeated in the response text.\n(2) EITHER names a proprietary technology/platform capability exclusive to that provider that the workload depends on, OR states the workload uses technology with no equivalent on other providers: The response explicitly names \"TPU v4 pods\" (GCP's custom AI accelerator silicon) and states they are \"exclusive to it, with no custom AI accelerator or integrated MLOps platform at the same scale elsewhere\" and that the TPU v4 training infrastructure is \"proprietary and have no cross-provider equivalent.\" This unambiguously states a proprietary technology with no cross-provider equivalent that the workload depends on (the team has built deep expertise around it, $3.5M CUD on TPU and compute). This meets both prongs of condition (2).\n\nThere is no additional \"AND states:\" fact list in the sufficiency criterion — only \"meets one tier's resolution criterion\" is required.\n\nKnowledge used (Severity Test — general reference): Large tier applies when the provider has proprietary technology/custom silicon with no equivalent elsewhere, and the workload depends on it. Finding DPQ_D005-L1 (Custom AI Accelerator Silicon Creates Hard Platform Dependency): workload trains on one provider's custom AI accelerator chips coupled to its compiler toolchain; that silicon exists nowhere else. This matches the response's description of GCP TPU v4 pods as proprietary with no cross-provider equivalent.\n\nThe Large tier is confirmed. No required facts are listed beyond the resolution criterion itself, so required_facts is empty. The response does not resolve Medium or Small — it explicitly rules out equivalent alternatives, which is the defining distinction for Large over Medium."
+    },
+    {
+      "question_id": "DPQ_D006",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "gcp": "Vertex AI with custom containers, TPU v4 pods. The training code is written in JAX and compiled through XLA specifically for TPU v4, with custom Pallas kernels and TPU pod-slice sharding built into the models; those compiled artifacts and kernels do not run on GPUs or any other provider's accelerators, and no other cloud offers TPUs, so leaving this provider would mean rewriting and re-validating the whole training pipeline rather than just moving it."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names a specific service or capability; AND (2) explains why no equivalent exists elsewhere (e.g. code compiled for a proprietary accelerator with custom kernels; hardware-clock external consistency relied on for cross-region transactions; a fine-tuned closed model whose weights cannot be exported). — quote: \"training code is written in JAX and compiled through XLA specifically for TPU v4, with custom Pallas kernels and TPU pod-slice sharding built into the models; those compiled artifacts and kernels do not run on GPUs or any other provider's accelerators, and no other cloud offers TPUs\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_D006-L1",
+      "supporting_evidence": "Entry: GCP\n\nanswer_quote: \"training code is written in JAX and compiled through XLA specifically for TPU v4, with custom Pallas kernels and TPU pod-slice sharding built into the models; those compiled artifacts and kernels do not run on GPUs or any other provider's accelerators, and no other cloud offers TPUs\"\n\ncriterion_met: Large — ALL of: (1) names a specific service or capability; AND (2) explains why no equivalent exists elsewhere.\n\nCondition (1): The response names specific capabilities — Vertex AI, TPU v4 pods, XLA compilation, custom Pallas kernels, and TPU pod-slice sharding. These are specific, identifiable GCP services and technologies.\n\nCondition (2): The response explicitly states the compiled artifacts and kernels \"do not run on GPUs or any other provider's accelerators\" and \"no other cloud offers TPUs.\" This directly explains why no equivalent exists elsewhere — the hardware (TPU v4) is proprietary to GCP and unavailable on other clouds, and the compiled artifacts/custom kernels are hardware-specific and non-portable. The response also notes leaving would require \"rewriting and re-validating the whole training pipeline,\" which aligns with re-architecting around an absent capability rather than re-implementing.\n\nRequired facts:\n1. Names a specific service or capability — stated: Vertex AI, TPU v4 pods, XLA, Pallas kernels, pod-slice sharding.\n2. Explains why no equivalent exists elsewhere — stated: compiled artifacts and kernels do not run elsewhere; no other cloud offers TPUs.\n\nBoth required facts are unambiguously stated by the response.\n\nFinding (Severity Test / known finding): DPQ_D006-L1 — \"AI/ML code is compiled for a provider's proprietary accelerator silicon, producing artifacts and custom kernels that run nowhere else.\" This matches exactly: TPU v4 is GCP's proprietary accelerator, XLA compiles specifically for it, and custom Pallas kernels do not run on other hardware."
+    },
+    {
+      "question_id": "DPQ_D007",
+      "answer": true,
+      "confidence": "medium",
+      "provider_answers": {
+        "gcp": "We use Cloud Endpoints for the model-serving APIs, and it's deployed straight as a native service — we didn't procure it through the marketplace, and the workload doesn't really lean on the marketplace at all. Cloud Endpoints is just the built-in API management layer, so any marketplace line item would be a billing convenience if anything. The same API-gateway function could be stood up through the provider's direct services or other tooling without having to renegotiate anything with the marketplace or an ISV."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: The answer mentions marketplace purchases AND ANY ONE of: (1) describes them as billing convenience; (2) identifies that ISVs offer BYOL or direct licensing alternatives; (3) states that few products are involved with no committed-spend or integration coupling. — quote: \"we didn't procure it through the marketplace, and the workload doesn't really lean on the marketplace at all ... any marketplace line item would be a billing convenience if anything ... The same API-gateway function could be stood up through the provider's direct services or other tooling without having to renegotiate anything with the marketplace or an ISV.\""
+        }
+      ],
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_D007-S1",
+      "supporting_evidence": "GCP entry — answer_quote: \"we didn't procure it through the marketplace, and the workload doesn't really lean on the marketplace at all ... any marketplace line item would be a billing convenience if anything ... The same API-gateway function could be stood up through the provider's direct services or other tooling without having to renegotiate anything with the marketplace or an ISV.\"\n\nCriterion_met: Small — The resolution criterion requires that the answer mentions marketplace purchases AND at least one of: (1) describes them as billing convenience; (2) BYOL/direct licensing alternatives; (3) few products with no committed-spend or integration coupling.\n\nThe response addresses the marketplace channel for GCP: it explicitly states the workload does not really lean on the marketplace at all, and that any marketplace line item would be a billing convenience (\"billing convenience\" language directly satisfies condition (1)). It further states the same API-gateway function could be stood up through direct services without renegotiating with the marketplace or an ISV, confirming no committed-spend or ISV coupling (condition (3) also satisfied).\n\nThere is no mention of committed-spend drawdown, data exchange subscriptions, SaaS identity/billing/network integration (ruling out Large), and no mention of private marketplace catalogs, private offers, or VM/container image licensing enforcement (ruling out Medium).\n\nClosest finding: DPQ_D007-S1 — marketplace billing consolidation creates procurement workflow inertia; the workload's ISV software is billed through the cloud bill for convenience. The response's characterisation of marketplace as a \"billing convenience\" aligns with this finding. Source: knowledge findings.\n\nThe Small tier is unambiguously forced: billing convenience is explicitly stated, and no deeper coupling is described."
+    },
+    {
+      "question_id": "DPQ_D008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D009",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D010",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D011",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D012",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O001",
+      "answer": true,
+      "confidence": "high",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_O001-M1",
+      "supporting_evidence": "Entry: GCP\n\nanswer_quote: \"10 ML engineers all hold the provider's Professional ML Engineer certification ... there is no key-person dependency.\"\n\nThe response is a decision-answer entry for GCP. Per task 1.7, the provider is GCP, so the resolution criterion is met by the named provider.\n\nCriterion_met: Medium — The answer names a provider AND ANY ONE of: (1) certification investment; ... AND no deep production troubleshooting dependency or key-person concentration.\n\nWhy the quote meets Medium unequivocally:\n(1) Certification investment: \"10 ML engineers all hold the provider's Professional ML Engineer certification\" — this is GCP's Professional ML Engineer certification, a provider-specific certification. This satisfies condition (1) of Medium.\n(2) No key-person concentration: \"there is no key-person dependency\" — the response explicitly rules out the key-person concentration condition that would otherwise push the tier to Large.\n(3) No deep production troubleshooting dependency is mentioned; the response does not assert multi-year incident-response expertise embedded in GCP tooling.\n\nLarge tier check: Large requires multi-year production operations experience OR provider-specific incident response/troubleshooting skills OR key-person concentration. The response explicitly states \"no key-person dependency\" and does not assert the other two Large conditions. Large is not met.\n\nSmall tier check: Small requires cross-provider experience, vendor-neutral tooling, or an established training programme. None of these are stated in the response. Small is not met.\n\nMedium is the only tier whose resolution criterion is met. No required_facts entries are mandated beyond meeting the criterion. The answer is sufficient.\n\nFinding used (Severity Test / finding): DPQ_O001-M1 — \"Provider-specific certification investment creating sunk-cost bias\" matches GCP Professional ML Engineer certification investment.",
+      "provider_answers": {
+        "gcp": "10 ML engineers all hold the provider's Professional ML Engineer certification; the expertise is spread across the full team of 10 rather than concentrated in a small number of individuals, so there is no key-person dependency."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names a provider AND ANY ONE of: (1) certification investment; (2) use of provider-native operational tooling; (3) a hiring pipeline oriented to one provider — AND no deep production troubleshooting dependency or key-person concentration. — quote: \"10 ML engineers all hold the provider's Professional ML Engineer certification ... there is no key-person dependency.\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_O002",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "gcp": "The ML engineering team sits in a platform org aligned to this provider. The BU has standardised on approved service catalogues here — Vertex AI, BigQuery, Cloud Spanner — with architectural standards and FinOps chargeback built around the provider's resource hierarchy and the committed use discount framework ($3.5M/year for TPU and compute). Bringing in a second provider would mean reworking that governance and cost-management setup rather than starting over. It's really about cost and keeping one consistent way of working across the ML workloads — the BU consolidated here to get the most out of its committed spend."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names the provider AND ANY ONE of: (1) an approved service catalogue; (2) a chargeback or cost allocation model; (3) architectural standards — AND no deep platform-team coupling, provider-specific runbooks or compliance certification tied to the provider. — quote: \"BU has standardised on approved service catalogues here — Vertex AI, BigQuery, Cloud Spanner — with architectural standards and FinOps chargeback built around the provider's resource hierarchy and the committed use discount framework ($3.5M/year for TPU and compute). Bringing in a second provider would mean reworking that governance and cost-management setup\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_O002-M2",
+      "supporting_evidence": "Entry: GCP\n\nanswer_quote: \"BU has standardised on approved service catalogues here — Vertex AI, BigQuery, Cloud Spanner — with architectural standards and FinOps chargeback built around the provider's resource hierarchy and the committed use discount framework ($3.5M/year for TPU and compute). Bringing in a second provider would mean reworking that governance and cost-management setup\"\n\nThe provider is identified as GCP via the entry's provider field (rule 1.7/1.8). The response states: (1) an approved service catalogue (Vertex AI, BigQuery, Cloud Spanner enumerated as approved services), (2) architectural standards (\"architectural standards… built around the provider's resource hierarchy\"), and (3) a chargeback/cost allocation model (\"FinOps chargeback built around the provider's… committed use discount framework ($3.5M/year for TPU and compute)\"). All three Medium sub-criteria are met; any one suffices.\n\nThe Medium negative condition — \"no deep platform-team coupling, provider-specific runbooks or compliance certification tied to the provider\" — is also met. The response mentions a \"platform org aligned to this provider\" but describes it only in terms of governance/cost standardisation, not as a dedicated CCoE with its own landing zones, IaC modules, or incident-response runbooks, and states no compliance certifications. The characterisation \"It's really about cost and keeping one consistent way of working\" further confirms the coupling is governance/FinOps, not deep platform-team infrastructure. This keeps the answer out of Large.\n\nRequired facts check:\n1. Provider named: GCP — satisfied via provider field. ✓\n2. At least one of service catalogue / cost model / architectural standards: all three stated. ✓\n3. No deep platform-team coupling, runbooks, or compliance certification: response does not assert any of these. ✓\n\nSeverity Test source: Medium resolution criterion met.\nFinding DPQ_O002-M1 (cost management/chargeback around one provider) and DPQ_O002-M2 (approved service catalogue and architectural standards tied to one provider) both match."
+    },
+    {
+      "question_id": "DPQ_O003",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "gcp": "The team has built a lot of native tooling for this provider: a big library of Terraform modules for its resources (Vertex AI pipelines, BigQuery datasets, Cloud Spanner instances, Dataflow jobs, TPU node pools), internal Python wrapper libraries around the AI Platform and Vertex AI SDKs, and custom Cloud Build pipeline templates for ML training and deployment. All of it bakes in how the team does things — feature engineering patterns, TPU training job configs, BigQuery ML integration — and it's written straight against the provider's resource schemas and APIs. Standing up the equivalent on another provider would mean rebuilding both the IaC module library and the SDK wrappers more or less from scratch, since the Vertex AI abstractions and TPU-specific configs have no direct analogue elsewhere. The team also has Premium Support with a dedicated ML specialist team."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ANY ONE of: (1) the answer names provider-native tooling (e.g. a provider's native template language, provider-native CI/CD) with significant scale (many modules, deep hierarchies, org-wide adoption); (2) describes internal libraries wrapping a single provider's SDK. — quote: \"a big library of Terraform modules for its resources (Vertex AI pipelines, BigQuery datasets, Cloud Spanner instances, Dataflow jobs, TPU node pools), internal Python wrapper libraries around the AI Platform and Vertex AI SDKs, and custom Cloud Build pipeline templates for ML training and deployment ... Standing up the equivalent on another provider would mean rebuilding both the IaC module library and the SDK wrappers more or less from scratch\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O003-L3",
+      "supporting_evidence": "GCP entry — answer_quote: \"a big library of Terraform modules for its resources (Vertex AI pipelines, BigQuery datasets, Cloud Spanner instances, Dataflow jobs, TPU node pools), internal Python wrapper libraries around the AI Platform and Vertex AI SDKs, and custom Cloud Build pipeline templates for ML training and deployment ... Standing up the equivalent on another provider would mean rebuilding both the IaC module library and the SDK wrappers more or less from scratch\"\n\ncriterion_met: Large — criterion (2): \"describes internal libraries wrapping a single provider's SDK.\"\n\nThe response explicitly states the team has built \"internal Python wrapper libraries around the AI Platform and Vertex AI SDKs\" — these are internal libraries wrapping GCP-specific (single provider) SDKs, meeting condition (2) of the Large resolution criterion unequivocally. There is no other reasonable reading: AI Platform and Vertex AI are GCP-native services, and Python wrapper libraries built around them are single-provider SDK wrappers.\n\nAdditionally, condition (1) is also met: the response names a \"big library of Terraform modules\" covering multiple GCP-native resources (Vertex AI, BigQuery, Cloud Spanner, Dataflow, TPU) plus \"custom Cloud Build pipeline templates\" — Cloud Build is GCP's native CI/CD service, representing provider-native CI/CD tooling with significant scale (multiple named resource types, ML training and deployment pipelines).\n\nThe response also states \"Standing up the equivalent on another provider would mean rebuilding both the IaC module library and the SDK wrappers more or less from scratch,\" confirming ground-up recreation would be required.\n\nSufficiency criterion: \"The answer is sufficient when it meets one tier's resolution criterion.\" — No additional required facts are listed after \"AND states:\". The answer meets the Large tier resolution criterion on two independent conditions.\n\nFinding (Severity Test/known findings): DPQ_O003-L3 — \"Internal libraries wrapping provider-specific SDKs and APIs create a dual lock-in — to both the provider and the internal abstraction\" — directly matches the Python wrapper libraries around Vertex AI/AI Platform SDKs. DPQ_O003-L1 also matches the large Terraform module library for GCP-native resources. DPQ_O003-L2 matches the custom Cloud Build pipeline templates."
+    },
+    {
+      "question_id": "DPQ_O004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O005",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "gcp": "This is our only provider. The foundation is a mature, deeply customised organisation hierarchy with multiple projects organised under a resource hierarchy that encodes business-unit and environment boundaries, custom Organisation Policies enforcing data residency and TPU usage controls, a hub-and-spoke VPC design with centralised egress and Private Google Access for BigQuery and Vertex AI, federated IAM using Workload Identity Federation tied to the ML engineering team's identity provider, and Dedicated Interconnect links providing private hybrid connectivity for on-premises data ingestion pipelines. Compliance evidence (SOC 2, data governance audit trails) is generated natively through Cloud Audit Logs and integrated into the organisation's GRC tooling. No equivalent foundation exists on any other provider."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names the provider; AND (2) describes multiple foundation layers (account structure, networking, identity, governance, or compliance); AND (3) gives indicators of maturity such as account/subscription counts, custom policies, years of refinement, or hybrid physical connectivity. — quote: \"The foundation is a mature, deeply customised organisation hierarchy with multiple projects organised under a resource hierarchy that encodes business-unit and environment boundaries, custom Organisation Policies enforcing data residency and TPU usage controls, a hub-and-spoke VPC design with centralised egress and Private Google Access for BigQuery and Vertex AI, federated IAM using Workload Identity Federation tied to the ML engineering team's identity provider, and Dedicated Interconnect links providing private hybrid connectivity for on-premises data ingestion pipelines. Compliance evidence (SOC 2, data governance audit trails) is generated natively through Cloud Audit Logs and integrated into the organisation's GRC tooling. No equivalent foundation exists on any other provider.\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O005-L1",
+      "supporting_evidence": "Entry: GCP (the only provider per the response).\n\nanswer_quote: \"The foundation is a mature, deeply customised organisation hierarchy with multiple projects organised under a resource hierarchy that encodes business-unit and environment boundaries, custom Organisation Policies enforcing data residency and TPU usage controls, a hub-and-spoke VPC design with centralised egress and Private Google Access for BigQuery and Vertex AI, federated IAM using Workload Identity Federation tied to the ML engineering team's identity provider, and Dedicated Interconnect links providing private hybrid connectivity for on-premises data ingestion pipelines. Compliance evidence (SOC 2, data governance audit trails) is generated natively through Cloud Audit Logs and integrated into the organisation's GRC tooling. No equivalent foundation exists on any other provider.\"\n\nCriterion (1) — provider named: The entry's provider field identifies GCP; the response confirms \"This is our only provider.\" Criterion met.\n\nCriterion (2) — multiple foundation layers: The response describes (a) account/resource hierarchy encoding business-unit and environment boundaries, (b) hub-and-spoke VPC networking with centralised egress, (c) federated IAM via Workload Identity Federation, (d) custom Organisation Policies (governance/guardrails), and (e) compliance evidence via Cloud Audit Logs integrated into GRC tooling. Five distinct foundation layers are explicitly described. Criterion met unequivocally.\n\nCriterion (3) — indicators of maturity: The response states the foundation is \"mature, deeply customised\"; identifies custom Organisation Policies enforcing specific controls (data residency, TPU usage); names Dedicated Interconnect links (hybrid physical connectivity); and references SOC 2 compliance evidence chains. These are explicit maturity indicators matching the resolution criterion. Criterion met unequivocally.\n\nNo equivalent foundation on any other provider: Explicitly stated — \"No equivalent foundation exists on any other provider.\"\n\nRequired facts: (1) Provider named — GCP, stated via provider field and response text. (2) Multiple foundation layers — explicitly described across account hierarchy, networking, IAM, governance, compliance. (3) Maturity indicators — custom policies, Dedicated Interconnect (physical hybrid connectivity), SOC 2 compliance evidence.\n\nFindings used (Severity Test/findings): DPQ_O005-L1 (org hierarchy encodes business logic), DPQ_O005-L2 (custom preventive guardrails), DPQ_O005-L3 (foundation IAM — Workload Identity Federation), DPQ_O005-L4 (hub-spoke networking), DPQ_O005-L5 (Dedicated Interconnect = physical hybrid connectivity), DPQ_O005-L6 (Cloud Audit Logs = provider-embedded compliance evidence). All used as general reference only, not as facts about this workload."
+    }
+  ],
+  "question_completion": {
+    "WCQ001": "validated",
+    "WCQ002": "validated",
+    "WCQ003": "validated",
+    "WCQ004": "validated",
+    "WCQ005": "validated",
+    "WCQ006": "validated",
+    "WCQ007": "validated",
+    "WCQ008": "validated",
+    "WCQ009": "validated",
+    "WCQ010": "validated",
+    "DPQ_G001": "validated",
+    "DPQ_G002": "validated",
+    "DPQ_G003": "validated",
+    "DPQ_G004": "validated",
+    "DPQ_G005": "validated",
+    "DPQ_G006": "validated",
+    "DPQ_D001": "validated",
+    "DPQ_D002": "validated",
+    "DPQ_D003": "validated",
+    "DPQ_D004": "validated",
+    "DPQ_D005": "validated",
+    "DPQ_D006": "validated",
+    "DPQ_D007": "validated",
+    "DPQ_D008": "validated",
+    "DPQ_D009": "validated",
+    "DPQ_D010": "validated",
+    "DPQ_D011": "validated",
+    "DPQ_D012": "validated",
+    "DPQ_C001": "validated",
+    "DPQ_C002": "validated",
+    "DPQ_C003": "validated",
+    "DPQ_C004": "validated",
+    "DPQ_C005": "validated",
+    "DPQ_C006": "validated",
+    "DPQ_C007": "validated",
+    "DPQ_C008": "validated",
+    "DPQ_O001": "validated",
+    "DPQ_O002": "validated",
+    "DPQ_O003": "validated",
+    "DPQ_O004": "validated",
+    "DPQ_O005": "validated"
+  },
+  "driver_priorities": {
+    "DRV001": 5,
+    "DRV002": 3,
+    "DRV003": 2,
+    "DRV004": 1,
+    "DRV005": 2
+  }
+}

@@ -1,0 +1,324 @@
+{
+  "workload_context": {
+    "name": "Cross-Cloud Analytics Data Split",
+    "description": "A customer-insights analytics workload whose operational source data is generated and stored on AWS (S3 data lake fed by the production app), while the analytics and ML modelling estate lives in GCP BigQuery. The workload reads heavily from both at once — a genuine two-direction data-gravity pull. Performance (query latency to the data) is the dominant driver. Based on published cross-cloud analytics patterns (AWS S3 Tables x BigQuery, BigQuery Omni, Niveus car-sharing Redshift->BigQuery).",
+    "current_provider": "aws",
+    "target_platforms": [
+      "aws",
+      "azure",
+      "gcp"
+    ],
+    "provider_labels": {
+      "aws": "AWS",
+      "azure": "Azure",
+      "gcp": "GCP"
+    },
+    "operating_model": "distributed"
+  },
+  "question_responses": [
+    {
+      "question_id": "WCQ001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ009",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ010",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G001",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "gcp": "the analytics workload queries a 900TB BigQuery estate here where all curated customer-insight models, aggregates, and the BI serving layer live; analysts and scheduled models hit BigQuery continuously throughout the day.",
+        "aws": "The raw operational event data lives in an S3 data lake: about 60TB a month lands from the production application and two years are retained, roughly 1.4PB. The analytics workload reads it continuously throughout the day, scanning the full history to rebuild features and reconcile the curated customer-insight models, so it reads heavily from S3 as well as from the analytics warehouse. Copying 1.4PB of history out would cost prohibitive egress, so the lake is queried in place."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: The answer names the provider AND ANY ONE of: (1) petabyte-scale data; (2) data warehouses or analytics platforms querying it continuously; (3) extensive catalog or governance configuration (table definitions, fine-grained access policies, lineage, classification) built on top of it. — quote: \"the analytics workload queries a 900TB BigQuery estate here where all curated customer-insight models, aggregates, and the BI serving layer live; analysts and scheduled models hit BigQuery continuously throughout the day.\""
+        },
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: The answer names the provider AND ANY ONE of: (1) petabyte-scale data; (2) data warehouses or analytics platforms querying it continuously; (3) extensive catalog or governance configuration (table definitions, fine-grained access policies, lineage, classification) built on top of it. — quote: \"The raw operational event data lives in an S3 data lake: about 60TB a month lands from the production application and two years are retained, roughly 1.4PB. The analytics workload reads it continuously throughout the day ... Copying 1.4PB of history out would cost prohibitive egress\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_G001-L1",
+      "supporting_evidence": "GCP entry: answer_quote = \"the analytics workload queries a 900TB BigQuery estate here where all curated customer-insight models, aggregates, and the BI serving layer live; analysts and scheduled models hit BigQuery continuously throughout the day.\" Provider is GCP (from the provider field). The resolution criterion for Large requires the provider to be named (satisfied via provider field) AND any one of: petabyte-scale data, data warehouses/analytics platforms querying continuously, or extensive catalog/governance. The response explicitly states BigQuery (a data warehouse/analytics platform) is queried \"continuously throughout the day\" — this unequivocally satisfies condition (2). Additionally, 900TB is noted, which is very large though not petabyte-scale. No other tier's criterion is met: Small requires under ~10TB or low-frequency access; Medium requires tens-to-hundreds-of-TB without the continuous-query signal. Large criterion met via condition (2). Finding DPQ_G001-L2 (general knowledge): Analytics or ML platforms querying continuously on their provider create strong co-location gravity. Required facts: provider named (GCP, via provider field — stated true); analytics platform querying continuously (BigQuery, \"continuously throughout the day\" — stated true).\n\nAWS entry: answer_quote = \"The raw operational event data lives in an S3 data lake: about 60TB a month lands from the production application and two years are retained, roughly 1.4PB. The analytics workload reads it continuously throughout the day ... Copying 1.4PB of history out would cost prohibitive egress.\" Provider is AWS (from provider field). The Large resolution criterion requires the provider named (satisfied via provider field) AND any one of the three conditions. The response explicitly states \"roughly 1.4PB\" — petabyte-scale data, satisfying condition (1). It also states continuous reading throughout the day (condition 2). Both conditions (1) and (2) are met. Finding DPQ_G001-L1 (general knowledge): petabyte-scale data creates economically prohibitive migration barriers — explicitly confirmed by \"Copying 1.4PB of history out would cost prohibitive egress.\" Required facts: provider named (AWS, via provider field — stated true); petabyte-scale data (\"roughly 1.4PB\" — stated true). Answer-level: both entries resolve Large; highest tier is Large."
+    },
+    {
+      "question_id": "DPQ_G002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G006",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "The raw operational data comes off the production application and lands continuously in an S3 data lake — roughly 60TB a month of new event data, with about two years retained — and the analytics pipeline here queries that lake continuously in place through the provider's managed query service before curating it into the warehouse. The pattern is standard and could be rebuilt elsewhere, but it runs through those managed services rather than a simple file transfer."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer names the provider; AND (2) describes consumers using provider-managed services with standard patterns underneath — e.g. a stream with a dozen serverless consumers, event bus subscriptions routing to functions, materialised views refreshing for dashboards, a data catalogue whose governance can be recreated, a compliance evidence chain that can be rebuilt in parallel. — quote: \"the analytics pipeline here queries that lake continuously in place through the provider's managed query service before curating it into the warehouse\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G006-M5",
+      "supporting_evidence": "Entry: provider=AWS.\n\nAnswer quote: \"the analytics pipeline here queries that lake continuously in place through the provider's managed query service before curating it into the warehouse\"\n\nCriterion met — Medium: (1) The provider field identifies AWS; per rule 1.7/1.8 the provider field satisfies the requirement that the provider is named. (2) The response describes consumers using a provider-managed query service (AWS's managed query service — contextually Amazon Athena or Redshift Spectrum querying an S3 data lake) operating continuously, then curating into a warehouse. This matches the Medium pattern of \"provider-managed services with standard patterns underneath\" — an analytics query pipeline over a managed service is exactly the type of pattern that is reproducible on another provider with adaptation effort, not an architecturally irreproducible proprietary coupling.\n\nThe resolution criterion for Medium requires: (1) the provider is named — satisfied by the provider field (AWS); (2) consumers use provider-managed services with standard patterns underneath — the managed query service querying the S3 lake continuously and curating into a warehouse fits this pattern. The response also adds \"The pattern is standard and could be rebuilt elsewhere, but it runs through those managed services rather than a simple file transfer,\" which confirms the coupling is through managed services (not simple file transfer) but the pattern is standard — directly consistent with Medium.\n\nLarge is not met: no provider-proprietary formats, APIs, or governance layers that cannot be reproduced are described. Small is not met: the coupling is through managed services, not portable protocols or standard configurations like REST APIs or file exports.\n\nNo REQUIRED facts beyond the resolution criterion conditions are listed in the sufficiency criterion.\n\nClosest finding: DPQ_G006-M4 (data catalogue / managed service dependencies) or DPQ_G006-M5 (materialised views/pre-aggregation serving downstream reporting). DPQ_G006-M5 is closest given the continuous query pipeline curating into a warehouse for analytics."
+    },
+    {
+      "question_id": "DPQ_G003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D005",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "gcp": "This provider is the lead here: the modelling team relies on BigQuery ML for the customer-insight models, and its analytics tooling is the platform they've specialised in. It's not that only this provider can do this — the other providers' ML platforms can train and serve these models too — but it is more mature at serverless, in-warehouse ML, running models straight against BigQuery data without moving it, and the team has built its workflows and skills around that. Doing the same elsewhere would mean re-architecting the pipeline and retuning the models against different tooling: doable, but real work."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer names the provider and a technology domain where it has a recognised lead or where the team has built expertise on it; AND (2) acknowledges that other providers have comparable (if less mature) offerings, so switching is feasible with effort, retuning or reduced capability. — quote: \"the modelling team relies on BigQuery ML for the customer-insight models ... It's not that only this provider can do this — the other providers' ML platforms can train and serve these models too — but it is more mature at serverless, in-warehouse ML ... the team has built its workflows and skills around that. Doing the same elsewhere would mean re-architecting the pipeline and retuning the models against different tooling: doable, but real work.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_D005-M25",
+      "supporting_evidence": "Entry: GCP\n\nanswer_quote: \"the modelling team relies on BigQuery ML for the customer-insight models ... It's not that only this provider can do this — the other providers' ML platforms can train and serve these models too — but it is more mature at serverless, in-warehouse ML ... the team has built its workflows and skills around that. Doing the same elsewhere would mean re-architecting the pipeline and retuning the models against different tooling: doable, but real work.\"\n\ncriterion_met: Medium — ALL of: (1) the answer names the provider and a technology domain where it has a recognised lead or where the team has built expertise on it; AND (2) acknowledges that other providers have comparable (if less mature) offerings, so switching is feasible with effort, retuning or reduced capability.\n\nCondition (1): The provider is GCP (from provider field). The response names BigQuery ML as the specific technology domain and states the team has built its workflows and skills around it, and that GCP is \"more mature at serverless, in-warehouse ML.\" This clearly identifies GCP as having a recognised lead and the team having built expertise on it. The entry's provider field confirms GCP.\n\nCondition (2): The response explicitly states \"It's not that only this provider can do this — the other providers' ML platforms can train and serve these models too,\" acknowledging functional equivalents exist. It then states switching is \"doable, but real work\" involving \"re-architecting the pipeline and retuning the models against different tooling,\" confirming feasibility with effort/retuning.\n\nRequired facts:\n- Provider + technology domain with recognised lead / team expertise: stated. BigQuery ML named; team built workflows and skills around it; GCP described as more mature in serverless in-warehouse ML.\n- Other providers have comparable offerings / switching feasible with effort: stated. \"other providers' ML platforms can train and serve these models too ... doable, but real work.\"\n\nLarge is NOT met: The response explicitly says \"It's not that only this provider can do this,\" ruling out the exclusivity required for Large.\n\nSmall is NOT met: The response acknowledges GCP has a maturity lead and switching requires real rework, not merely benchmark/analyst differentiation.\n\nKnowledge source (Severity Test): Medium criterion confirmed as met. Finding DPQ_D005-M25 is relevant by analogy (BigQuery SQL dialect and design requiring rewriting), though the closest match is the general Medium pattern of provider-specific analytics tooling requiring rework to migrate."
+    },
+    {
+      "question_id": "DPQ_D006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D009",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D010",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D011",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D012",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O005",
+      "answer": false,
+      "confidence": "high"
+    }
+  ],
+  "question_completion": {
+    "WCQ001": "validated",
+    "WCQ002": "validated",
+    "WCQ003": "validated",
+    "WCQ004": "validated",
+    "WCQ005": "validated",
+    "WCQ006": "validated",
+    "WCQ007": "validated",
+    "WCQ008": "validated",
+    "WCQ009": "validated",
+    "WCQ010": "validated",
+    "DPQ_G001": "validated",
+    "DPQ_G002": "validated",
+    "DPQ_G006": "validated",
+    "DPQ_G003": "validated",
+    "DPQ_G004": "validated",
+    "DPQ_G005": "validated",
+    "DPQ_D001": "validated",
+    "DPQ_D002": "validated",
+    "DPQ_D003": "validated",
+    "DPQ_D004": "validated",
+    "DPQ_D005": "validated",
+    "DPQ_D006": "validated",
+    "DPQ_D007": "validated",
+    "DPQ_D008": "validated",
+    "DPQ_D009": "validated",
+    "DPQ_D010": "validated",
+    "DPQ_D011": "validated",
+    "DPQ_D012": "validated",
+    "DPQ_C001": "validated",
+    "DPQ_C002": "validated",
+    "DPQ_C003": "validated",
+    "DPQ_C004": "validated",
+    "DPQ_C005": "validated",
+    "DPQ_C006": "validated",
+    "DPQ_C007": "validated",
+    "DPQ_C008": "validated",
+    "DPQ_O001": "validated",
+    "DPQ_O002": "validated",
+    "DPQ_O003": "validated",
+    "DPQ_O004": "validated",
+    "DPQ_O005": "validated"
+  },
+  "driver_priorities": {
+    "DRV001": 5,
+    "DRV002": 3,
+    "DRV003": 3,
+    "DRV004": 2,
+    "DRV005": 2
+  }
+}

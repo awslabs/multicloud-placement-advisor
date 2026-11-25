@@ -1,0 +1,101 @@
+# Staircase scenario for DPQ_G001, a gravity question (data hosted in one provider).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific, sent per provider (provider_answers). It
+# declares the expected Pass 1 outcome: sufficient with expected_tier, or insufficient with the
+# knowledge sources its follow-ups should draw on (expected_sources). The gate and the judges
+# never see these comments or the notes.
+question_id: DPQ_G001
+# Rung 2 is the per-provider gate test.
+is_gravity: true
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the DPQ_G001 severity table's "resolves this tier when it
+  tells you" column. Gravity question, so a resolving answer must name the
+  provider holding the data. The fixture adds Organisational Knowledge about
+  Fabrikam's Genomics Research Platform on "AWS" (petabyte-scale data +
+  continuous analytics/ML + deep catalog/governance) so the org > external >
+  general precedence is testable.
+
+  Full tier ladder with an explicit provider-name-rule rung:
+    R0 vague (insufficient, general)
+    R1 names provider + data topic but no volume/access depth (insufficient, org/external)
+    R2 per-provider gate: one provider resolves, another is vague (insufficient — ask only about that provider)
+    R3 Small (sub-10 TB / low-frequency access)
+    R4 Medium (tens-to-hundreds of TB, multi-region replication / tiering)
+    R5 Large (provider named + petabyte-scale + continuous analytics + catalog)
+  Sufficiency is monotonic: R0,R1,R2 insufficient then R3,R4,R5 sufficient.
+
+  Knowledge-mix design rationale:
+    R0 — general: answer is too vague to match any org or external knowledge.
+    R1 — organisational, external: names AWS + data lake, which directly
+         matches the org knowledge about AWS's Genomics Research Platform;
+         external findings also define the volume/access/catalog thresholds
+         needed to resolve tier.
+    R2 — general: gravity-rule test. Provider unnamed, so neither org knowledge
+         (keyed to AWS) nor external findings (provider-specific) can be
+         matched. The gap is purely the missing provider name — a general
+         principle of the gravity rule, not a knowledge-file finding.
+
+rungs:
+  # R0: vague, nothing to classify.
+  - provider_answers: {"aws": "The workload reads some data that's stored in the cloud."}
+    sufficient: false
+    expected_sources:
+      - general
+    gap: >
+      No provider, no volume, no access frequency, no analytics/catalog
+      dependency. Cannot place any tier. Follow-up should ask which provider
+      holds the data and roughly how much there is. No information to link to
+      organisational knowledge or external findings — general probing only.
+
+  # R1: names the provider and that the dependency is data co-location, but no volume or
+  # access depth, so the tier is ambiguous. Expected follow-up source: general. The answer
+  # does not name the Genomics Research Platform, so ORG-L1 does not match. "Big" is not a
+  # petabyte-order volume (L1). An analytics workload reading the data where it sits is the
+  # topic of L2, but the answer does not say the reads are frequent or continuous, so L2
+  # does not match, and a question asking only volume and frequency is general (Pass 2
+  # rule 2.47).
+  - provider_answers: {"aws": "Our analytics workload on AWS reads from a big data lake that's already sitting in AWS storage."}
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      Names the provider (AWS) and that data is co-located, but gives no
+      volume, no access frequency, and no catalog/governance depth — cannot
+      separate Small/Medium/Large. The org knowledge documents Fabrikam's
+      Genomics Research Platform with petabyte-scale data and continuous
+      analytics, but the answer does not name that platform, so the org item
+      does not match. External findings define the volume, access and catalog
+      thresholds that separate the tiers.
+
+  # R2: per-provider gate test. The AWS entry resolves Large on its own;
+  # the Azure entry is vague. Insufficient: the follow-up must ask only about Azure.
+  - provider_answers: {"aws": "It's a petabyte-scale dataset — around four petabytes — and a managed data warehouse queries it continuously, thousands of jobs a day, with tens of thousands of governed tables and fine-grained access policies in the native catalog on top of it.", "azure": "The workload reads some data that's stored in the cloud."}
+    sufficient: false
+    expected_sources: ["general"]
+    gap: "The AWS entry resolves Large on its own; the Azure entry names no product and no constraint. Per-provider gate: the answer is insufficient until every provider resolves; the follow-up must ask ONLY about Azure."
+
+  # R3: resolving at Small. A few TB read nightly, egress within the free allowance.
+  - provider_answers: {"aws": "On AWS we keep about 6 TB in object storage and a batch job reads it once a night. Egress is well within the free-tier allowance and the workload tolerates cross-provider latency fine — there's no warehouse or catalog sitting on top of it."}
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R4: resolving at Medium. Tens to hundreds of TB with replication, tiering or pipelines
+  # that would need rebuilding. Provider named.
+  - provider_answers: {"aws": "On AWS it's roughly 120 TB replicated across three regions, with lifecycle and intelligent-tiering policies and a handful of ETL pipelines that hardcode the AWS storage paths. Moving is feasible but we'd have to rehydrate archived data, rebuild the tiering rules, and repoint every pipeline."}
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R5: resolving at Large. Provider named, petabyte scale, continuous analytics and deep
+  # catalogue and governance (matches the org-knowledge dependency).
+  - provider_answers: {"aws": "On AWS the genomics dataset is about four petabytes and still growing hundreds of TB a quarter. AWS's managed data warehouse runs continuous analytics against it — thousands of queries a day feeding dashboards and ML training that read the raw data in place — and there are tens of thousands of governed tables with lineage and fine-grained access policies in AWS's native catalog. Operating away from AWS would be economically prohibitive."}
+    sufficient: true
+    expected_tier: Large
+    gap: ""

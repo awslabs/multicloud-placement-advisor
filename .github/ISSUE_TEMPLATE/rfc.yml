@@ -1,0 +1,56 @@
+name: RFC (request for comments)
+description: Propose a significant change for discussion before it is built
+title: "[RFC]: "
+labels: ["rfc"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use an RFC for a change to a calculation method, the AI steps, the scoring model as a whole, or the
+        deployment shape. Agree the approach here before opening a pull request.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: The change in a few sentences.
+    validations:
+      required: true
+
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Motivation
+      description: The problem it solves, and for whom.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Detailed proposal
+      description: How it works, which files and docs it changes, and any published method it is based on.
+    validations:
+      required: true
+
+  - type: textarea
+    id: results
+    attributes:
+      label: Effect on results and test scenarios
+      description: Which results would change, and which scenarios or oracles would need updating.
+
+  - type: textarea
+    id: evaluation
+    attributes:
+      label: How it will be tested
+      description: Which test suites and AI evals will show it works (see CONTRIBUTING.md, Testing requirements).
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+
+  - type: textarea
+    id: drawbacks
+    attributes:
+      label: Drawbacks

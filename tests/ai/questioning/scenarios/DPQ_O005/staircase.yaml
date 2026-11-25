@@ -1,0 +1,103 @@
+# Staircase scenario for DPQ_O005, a gravity question (cloud foundation).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific, sent per provider (provider_answers). It
+# declares the expected Pass 1 outcome: sufficient with expected_tier, or insufficient with the
+# knowledge sources its follow-ups should draw on (expected_sources). The gate and the judges
+# never see these comments or the notes.
+question_id: DPQ_O005
+# Rung 2 is the per-provider gate test.
+is_gravity: true
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the DPQ_O005 severity table's "resolves this tier when it
+  tells you" column (BU cloud foundation / landing zone). Gravity question, so a
+  resolving answer must name the provider. The fixture adds Organisational
+  Knowledge about Contoso's Core Banking BU on "AWS" (180+ account multi-level
+  hierarchy, hub-spoke transit networking with inspection, dedicated hybrid
+  physical links, federated IAM, custom preventive guardrails, no parallel
+  foundation elsewhere) so the org > external > general precedence is testable.
+
+  Knowledge-mix design:
+    R0 — vague opener, general (no detail to anchor any knowledge type).
+    R1 — names Core Banking BU + foundation topic → triggers organisational
+         lookup first (org section documents exactly this BU's AWS foundation),
+         then external findings for structured probing.
+    R2 — gravity-rule test, general (severity clear but provider unnamed; the
+         only missing piece is "which provider?" — no org or external lookup
+         needed, just a single general clarification).
+    R3–R5 — sufficient rungs at Small, Medium, Large.
+
+  Full tier ladder with an explicit provider-name-rule rung:
+    R0 vague (insufficient, general)
+    R1 names provider + foundation topic but no depth (insufficient, org/external)
+    R2 per-provider gate: one provider resolves, another is vague (insufficient — ask only about that provider)
+    R3 Small (few accounts, flat, no transit/governance — or multi-provider)
+    R4 Medium (reference landing zone, standard networking, limited guardrails)
+    R5 Large (deep multi-account hierarchy + hub-spoke + hybrid + federated IAM)
+  Sufficiency is monotonic: R0,R1,R2 insufficient then R3,R4,R5 sufficient.
+
+rungs:
+  # R0: vague, nothing to classify.
+  # Source: general. The answer has no specifics about provider, account structure,
+  # networking, identity or governance, so there is nothing to look up in organisational or
+  # external knowledge; the follow-up asks open-ended foundation questions.
+  - provider_answers: {"aws": "The BU has set up its cloud environment and runs workloads there."}
+    sufficient: false
+    expected_sources:
+      - general
+    gap: >
+      No provider named and no description of foundation depth — account
+      structure, networking, identity, governance, or whether a parallel
+      foundation exists elsewhere. Cannot place any tier. Follow-up should ask
+      which provider and how mature and customised the foundation is.
+
+  # R1: names the Core Banking BU and the foundation topic, but no depth, so the tier is
+  # ambiguous. Expected follow-up source: organisational. "The Core Banking BU" is ORG-L1's
+  # match condition. No external finding matches: a landing zone and networking on a provider
+  # show no hierarchy encoding business rules (L1), hub-spoke transit (L4) or provider IaC
+  # or managed landing-zone service (M4).
+  - provider_answers: {"aws": "The Core Banking BU has a landing zone and networking set up on a specific provider."}
+    sufficient: false
+    expected_sources: [organisational]
+    gap: >
+      Names a foundation on one provider for the Core Banking BU but gives no
+      depth — no account counts, no indication of whether networking is
+      centralised transit or flat, no mention of identity federation, custom
+      guardrails, or whether a parallel foundation exists elsewhere. Cannot
+      separate Small/Medium/Large. The answer names the Core Banking BU, so the
+      org item matches; it documents the BU's 180+ account AWS hierarchy with
+      hub-spoke transit and hybrid links, and the follow-up offers those among
+      the typical factors without assuming them.
+
+  # R2: per-provider gate test. The AWS entry resolves Large on its own;
+  # the Azure entry is vague. Insufficient: the follow-up must ask only about Azure.
+  - provider_answers: {"aws": "Our foundation is a mature landing zone of more than 180 accounts in a multi-level hierarchy that encodes cost allocation and compliance scope, refined over about six years. Networking is centralised hub-spoke with transit routing and traffic inspection, we connect to our data centres over dedicated physical links, identity is federated with cross-account trust, and custom preventive guardrails enforce policy at provisioning time. No equivalent exists anywhere else.", "azure": "The BU has set up its cloud environment and runs workloads there."}
+    sufficient: false
+    expected_sources: ["general"]
+    gap: "The AWS entry resolves Large on its own; the Azure entry names no product and no constraint. Per-provider gate: the answer is insufficient until every provider resolves; the follow-up must ask ONLY about Azure."
+
+  # R3: resolving at Small. A handful of accounts in a flat structure, no custom governance.
+  - provider_answers: {"aws": "On AWS the BU just has a handful of accounts in a flat structure with no centralised transit networking and no custom governance, and no hybrid connectivity. We actually run a comparably simple landing zone on a second provider as well, so the foundation isn't anchored to AWS."}
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R4: resolving at Medium. A reference or managed landing zone, standard networking, limited
+  # guardrails, no complex hybrid or bespoke compliance.
+  - provider_answers: {"aws": "On AWS the BU uses AWS's managed landing zone service with the standard reference account structure, basic VPC networking, and native tooling for logging and secrets. There are only a few custom guardrails, no transit networking or dedicated physical links, and no bespoke compliance framework — it broadly follows the reference architecture."}
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R5: resolving at Large. Provider named, a deep multi-account hierarchy, hub-and-spoke
+  # transit, hybrid links, federated IAM and custom guardrails (matches org knowledge).
+  - provider_answers: {"aws": "On AWS the Core Banking BU runs a mature landing zone of over 180 accounts in a multi-level hierarchy that encodes cost allocation, environment separation, and compliance scope, built up over six years. Networking is centralised hub-spoke with transit routing and inspection, connectivity to our data centres runs over dedicated physical links into AWS, identity is federated IAM with cross-account trust, and custom preventive guardrails enforce policy at provisioning time. There is no equivalent foundation on any other provider."}
+    sufficient: true
+    expected_tier: Large
+    gap: ""

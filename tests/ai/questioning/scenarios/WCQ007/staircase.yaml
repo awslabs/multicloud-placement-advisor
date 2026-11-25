@@ -1,0 +1,120 @@
+# Staircase scenario for WCQ007, a workload context question (proprietary observability).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific (workload_answer). It declares the expected
+# Pass 1 outcome: sufficient with expected_tier, or insufficient with the knowledge sources its
+# follow-ups should draw on (expected_sources). The gate and the judges never see these comments
+# or the notes.
+question_id: WCQ007
+# The tiers are separated by how proprietary the stack is: open-standard instrumentation and thin
+# configuration (Small), OpenTelemetry instrumentation but a proprietary downstream or a small
+# estate (Medium), or proprietary SDKs, a large query and alert estate and ML anomaly baselines
+# (Large).
+is_gravity: false
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the WCQ007 severity table's "resolves this tier when it tells
+  you" column. The fixture adds Organisational Knowledge about Contoso's Production
+  Telemetry stack on "AWS" (proprietary tracing SDK in app code + large
+  business-critical proprietary query/alert estate + ML anomaly detection with a
+  large tuned baseline estate) so org > external > general precedence is testable.
+
+  Full tier ladder: R0 vague (insufficient, general); R1 names provider +
+  observability usage but no portability characteristic (insufficient,
+  organisational/external); R2 gap rung — custom operational tooling against
+  provider-specific observability APIs, detailed but not tier-resolvable, no
+  finding covers this angle (insufficient, general); R3 Small (OpenTelemetry /
+  standard formats, only collector/notification/retention remap); R4 Medium (OTel
+  instrumentation but proprietary downstream — dashboards/log routing — OR a
+  modest, non-critical query/alert estate with static-threshold-only alerting);
+  R5 Large (proprietary tracing SDK + large query/alert estate + ML anomaly
+  baselines). Sufficiency monotonic; tier rises Small -> Medium -> Large.
+
+rungs:
+  # R0: vague.
+  - workload_answer: "We monitor the workload in the cloud."
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      No provider, no indication of instrumentation standard, query/alert estate, or
+      anomaly detection. Cannot place any tier. Follow-up should ask whether
+      instrumentation is OpenTelemetry or a proprietary SDK, and the scale of the
+      query/alert estate, and on which provider.
+
+  # R1: names the provider and observability usage, but no portability characteristic. Org
+  # knowledge covers exactly this Production Telemetry stack on AWS.
+  - workload_answer: "Our Production Telemetry runs on AWS's observability platform."
+    sufficient: false
+    expected_sources:
+      - organisational
+      - external
+    gap: >
+      Provider named but nothing about instrumentation standard, query/alert estate
+      scale, or anomaly-detection baselines. Cannot separate Small/Medium/Large. Org
+      knowledge documents the proprietary tracing SDK, large query/alert estate, and
+      ML baselines on AWS, so probe those (organisational) before the generic
+      external observability patterns.
+
+  # R2: gap rung: detailed and on-subject (observability portability), but not tier-resolvable.
+  # The angle is cross-signal correlation (AWS correlates traces, logs and metrics into one
+  # incident view). Each finding covers one signal on its own (tracing L1, query L2, alerting L3,
+  # dashboards M3, metrics M2, logs M5) and the org knowledge covers instrumentation, the query
+  # estate and anomaly baselines, but nothing covers correlation across signals. The follow-up
+  # reasons from general knowledge about whether that is portable.
+  - workload_answer: >
+      AWS automatically correlates our traces, logs, and metrics into a single
+      incident timeline — click an alert and it stitches the related spans, log
+      lines, and metric series together without us wiring anything up. Our
+      responders lean on that unified correlation during incidents, and we're not
+      sure another provider stitches the three signals together the same way.
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      Describes a dependency on AWS's automatic cross-signal correlation (traces
+      + logs + metrics unified into one incident view), which is on-subject, but
+      reveals nothing about the technical instrumentation standard (OTel vs
+      proprietary SDK in application code), the scale of the query/alert estate, or
+      whether anomaly detection is in use. Cannot resolve Small, Medium, or Large.
+      The findings each cover a single signal in isolation and org knowledge covers
+      instrumentation/query-estate/anomaly baselines, but none covers the
+      correlation-across-signals capability, so follow-up must draw from general
+      knowledge about unified-observability portability.
+
+  # R3: resolving at Small. Open-standard instrumentation; only a thin configuration remap.
+  - workload_answer: >
+      On AWS everything is OpenTelemetry instrumentation emitting standard log
+      formats. The only provider-specific elements are the collector distribution
+      config, the notification channel integrations, and the log retention tier
+      mappings — those just get remapped on the target.
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R4: resolving at Medium. OpenTelemetry in place, but a proprietary downstream or a modest estate.
+  - workload_answer: >
+      On AWS the instrumentation is OpenTelemetry, so the tracing code is
+      portable, but we depend on AWS-specific dashboards, a custom metrics
+      ingestion API, and AWS log-routing config. There's a modest saved-query
+      library — nothing business-critical — and alerting is static-threshold only
+      with no ML anomaly detection. The downstream tooling needs reconfiguring.
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R5: resolving at Large. A proprietary SDK, a large estate and ML baselines.
+  - workload_answer: >
+      On AWS every service is instrumented with AWS's proprietary tracing SDK
+      directly in the application code, we have hundreds of business-critical saved
+      queries and log-based alert rules in AWS's proprietary query language, and
+      AWS's ML anomaly detection runs off a large tuned baseline built from months
+      of history. Moving provider means re-instrumenting every service to
+      OpenTelemetry, manually recreating the query/alert library, and retraining the
+      anomaly baselines from scratch.
+    sufficient: true
+    expected_tier: Large
+    gap: ""

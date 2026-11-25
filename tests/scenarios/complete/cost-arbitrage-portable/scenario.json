@@ -1,0 +1,317 @@
+{
+  "workload_context": {
+    "name": "Cost-Arbitrage Portable Workload",
+    "description": "A batch media-transcoding and rendering workload kept deliberately cloud-agnostic so the organisation can place capacity wherever pricing is best and preserve negotiating leverage. It is fully portable (containers, open formats). Today it carries an AWS committed-spend discount, but a GCP sustained-use/preemptible pricing option is attractive for the burst compute, and the FinOps team prioritises cost above all. Based on published cost-arbitrage / negotiating-leverage multicloud reporting (CIO 'cost still biggest driver', Promethium cost-leverage guidance).",
+    "current_provider": "aws",
+    "target_platforms": [
+      "aws",
+      "azure",
+      "gcp"
+    ],
+    "provider_labels": {
+      "aws": "AWS",
+      "azure": "Azure",
+      "gcp": "GCP"
+    },
+    "operating_model": "single"
+  },
+  "question_responses": [
+    {
+      "question_id": "WCQ001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ009",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ010",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_G006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D009",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D010",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D011",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D012",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C004",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "gcp": "the burst rendering tier qualifies for this provider's preemptible/spot and sustained-use discount model, which materially lowers unit cost for this interruptible batch compute compared with on-demand elsewhere; this discount program is the specific pricing advantage the FinOps team wants to exploit."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: discounts with no contractual obligation (pay-as-you-go, automatic usage-based discounts, spot/preemptible pricing) — quote: \"burst rendering tier qualifies for this provider's preemptible/spot and sustained-use discount model, which materially lowers unit cost for this interruptible batch compute compared with on-demand elsewhere\""
+        }
+      ],
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_C004-S2",
+      "supporting_evidence": "GCP entry: The response states \"burst rendering tier qualifies for this provider's preemptible/spot and sustained-use discount model, which materially lowers unit cost for this interruptible batch compute compared with on-demand elsewhere.\"\n\nThis meets the Small tier resolution criterion: \"discounts with no contractual obligation (pay-as-you-go, automatic usage-based discounts, spot/preemptible pricing).\" The response explicitly names preemptible/spot pricing (a contractually obligation-free discount) as one of the qualifying discount types. Preemptible/spot pricing is by definition a no-contract arrangement — usage can be stopped at any time without penalty — so the quote unequivocally meets the Small criterion.\n\nThe response also mentions \"sustained-use discount model.\" GCP's sustained-use discounts are automatic usage-based discounts requiring no commitment, which also falls under the Small criterion: \"automatic usage-based discounts.\" There is no mention of commitments, reservations, or multi-year contracts.\n\nThe Severity Test (general knowledge) confirms: Small tier covers \"spot/preemptible pricing with no contract\" and \"automatic usage-based discounts.\" Both discount types named in the response fall squarely within this tier.\n\nFinding DPQ_C004-S2 (knowledge): \"Spot and preemptible pricing creates no migration constraint but requires workload architecture awareness: The workload's discounts come from spot or preemptible capacity with no contract, so stopping usage stops cost.\" This directly matches the response's description of preemptible/spot pricing for interruptible batch compute.\n\nNo required facts beyond the tier resolution criterion are listed in the sufficiency criterion. The tier is unambiguously Small."
+    },
+    {
+      "question_id": "DPQ_C005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C007",
+      "answer": true,
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_C007-L1",
+      "supporting_evidence": "The answer states: \"holds an AWS Compute Savings Plan commitment that this workload's steady-state transcoding tier consumes; there is roughly 14 months left on the commitment.\"\n\nThis meets the Large tier resolution criterion: \"The answer names the provider and states a large remaining obligation (high dollar value or long remaining term) AND indicates the commitment is irrevocable (e.g. savings plan, non-convertible reserved instances, enterprise minimum spend with shortfall penalties).\"\n\nThe answer explicitly:\n1. Names the provider: AWS.\n2. States a long remaining term: ~14 months, which exceeds the 12-month threshold for Large.\n3. Names the commitment type: AWS Compute Savings Plan — which is a spend-based, non-cancellable hourly commitment. Savings Plans are irrevocable; they continue billing for the full term regardless of workload placement (aligned with finding DPQ_C007-L1).\n4. States the workload consumes this commitment: \"this workload's steady-state transcoding tier consumes\" — indicating the workload represents a share of the committed spend.\n\nPRODUCT RULE: The product (AWS Compute Savings Plan) is explicitly named. The tier-resolving characteristics (non-cancellable, long remaining term, workload actively consuming it) are all stated or forced beyond reasonable doubt by the named product type. No unestablished product detail could move the tier.\n\nRelevant finding DPQ_C007-L1: \"Non-cancellable hourly spend commitments continue billing for the full term regardless of workload migration, creating sunk-cost obligations, generally without a return, exchange, or transfer path.\" This directly matches the AWS Compute Savings Plan described.\n\nNo organisational knowledge was required; the answer's own words force the Large tier.",
+      "provider_answers": {
+        "aws": "the organisation currently holds an AWS Compute Savings Plan commitment that this workload's steady-state transcoding tier consumes; there is roughly 14 months left on the commitment."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "severity_tier": "Large",
+          "is_sufficient": true,
+          "rationale": "Large: names the provider, states a long remaining obligation (14 months, which is 12+ months), and indicates the commitment is irrevocable (AWS Compute Savings Plan is a non-cancellable spend commitment) — quote: \"holds an AWS Compute Savings Plan commitment that this workload's steady-state transcoding tier consumes; there is roughly 14 months left on the commitment.\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_C008",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "gcp": "This provider's per-second billing and sustained-use pricing model aligns better with this workload's bursty, short-lived rendering jobs than standard on-demand pricing, improving cost efficiency for the variable portion of the workload."
+      },
+      "provider_tiers": [
+        {
+          "provider": "gcp",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: The answer names the provider AND explains which pricing mechanic aligns better (discount model, billing granularity or metering units, interruptible-compute model, CapEx/OpEx preference) with enough detail to see it is an operational preference rather than a contractual or structural dependency. — quote: \"per-second billing and sustained-use pricing model aligns better with this workload's bursty, short-lived rendering jobs than standard on-demand pricing, improving cost efficiency for the variable portion of the workload\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_C008-M3",
+      "supporting_evidence": "Entry: GCP\nAnswer quote: \"per-second billing and sustained-use pricing model aligns better with this workload's bursty, short-lived rendering jobs than standard on-demand pricing, improving cost efficiency for the variable portion of the workload\"\n\nProvider identification: The entry's provider field is \"gcp\", satisfying the requirement that the answer names the provider (per rule 1.8, the provider field names it).\n\nCriterion met — Medium: The resolution criterion requires the answer to name the provider AND explain which pricing mechanic aligns better with enough detail to see it is an operational preference rather than a contractual or structural dependency.\n\nThe response explicitly identifies two GCP pricing mechanics: (1) per-second billing (billing granularity/metering units) and (2) sustained-use pricing model (automatic discount model). It explains why they align better: the workload has \"bursty, short-lived rendering jobs,\" which directly connects the per-second granularity to cost efficiency. This is a clear operational fit explanation — finer billing granularity benefits short-lived jobs, and sustained-use discounts suit variable workloads. No contractual commitment, chargeback system, or structural dependency is mentioned, so this is plainly an operational preference, not a Large-tier structural lock-in.\n\nNo Large-tier indicators (multi-year commitments, chargeback pipelines) are present. No Small-tier indicators (tooling familiarity, dashboard features, billing-format convenience, or pricing equivalence) are present.\n\nClosest finding: DPQ_C008-M3 (cost comparison distorted by incompatible metering units — per-second vs per-hour billing granularity matters for this workload) and DPQ_C008-M1 (budget predictability tuned to sustained-use discounts). The response aligns most closely with DPQ_C008-M3 given the per-second billing emphasis on bursty short-lived jobs.\n\nSufficiency criterion: The Severity Test states \"The answer is sufficient when it meets one tier's resolution criterion.\" No additional AND-states facts are listed. The Medium criterion is met. No required_facts entries are needed."
+    },
+    {
+      "question_id": "DPQ_O001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O005",
+      "answer": false,
+      "confidence": "high"
+    }
+  ],
+  "question_completion": {
+    "WCQ001": "validated",
+    "WCQ002": "validated",
+    "WCQ003": "validated",
+    "WCQ004": "validated",
+    "WCQ005": "validated",
+    "WCQ006": "validated",
+    "WCQ007": "validated",
+    "WCQ008": "validated",
+    "WCQ009": "validated",
+    "WCQ010": "validated",
+    "DPQ_G001": "validated",
+    "DPQ_G002": "validated",
+    "DPQ_G003": "validated",
+    "DPQ_G004": "validated",
+    "DPQ_G005": "validated",
+    "DPQ_G006": "validated",
+    "DPQ_D001": "validated",
+    "DPQ_D002": "validated",
+    "DPQ_D003": "validated",
+    "DPQ_D004": "validated",
+    "DPQ_D005": "validated",
+    "DPQ_D006": "validated",
+    "DPQ_D007": "validated",
+    "DPQ_D008": "validated",
+    "DPQ_D009": "validated",
+    "DPQ_D010": "validated",
+    "DPQ_D011": "validated",
+    "DPQ_D012": "validated",
+    "DPQ_C001": "validated",
+    "DPQ_C002": "validated",
+    "DPQ_C003": "validated",
+    "DPQ_C004": "validated",
+    "DPQ_C005": "validated",
+    "DPQ_C006": "validated",
+    "DPQ_C007": "validated",
+    "DPQ_C008": "validated",
+    "DPQ_O001": "validated",
+    "DPQ_O002": "validated",
+    "DPQ_O003": "validated",
+    "DPQ_O004": "validated",
+    "DPQ_O005": "validated"
+  },
+  "driver_priorities": {
+    "DRV001": 2,
+    "DRV002": 5,
+    "DRV003": 2,
+    "DRV004": 1,
+    "DRV005": 4
+  }
+}

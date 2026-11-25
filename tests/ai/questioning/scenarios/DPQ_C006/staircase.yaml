@@ -1,0 +1,91 @@
+# Staircase scenario for DPQ_C006, a gravity question (commercial: stronger SLA guarantee).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific, sent per provider (provider_answers). It
+# declares the expected Pass 1 outcome: sufficient with expected_tier, or insufficient with the
+# knowledge sources its follow-ups should draw on (expected_sources). The gate and the judges
+# never see these comments or the notes.
+question_id: DPQ_C006
+# Rung 2 is the per-provider gate test.
+is_gravity: true
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the DPQ_C006 severity table's "resolves this tier when it
+  tells you" column (SLA / commercial guarantee). A resolving answer must name
+  the provider and the guarantee the workload depends on. The fixture adds
+  Organisational Knowledge about Contoso's Payments Authorisation service on
+  "AWS" (provider-exclusive contractual latency SLA that the customer-facing
+  SLA chains to) so the org > external > general precedence is testable at R5.
+
+  Tier ladder:
+    R0 vague (insufficient, general)
+    R1 mentions SLA differences with no provider or depth (insufficient, external)
+    R2 severity-clear-but-PROVIDER-MISSING (insufficient — tests gravity rule, organisational)
+    R3 Small (procedural SLA difference / workload tolerates the gap)
+    R4 Medium (materially stronger availability tier / credit cap / measurement)
+    R5 Large (provider-exclusive latency SLA the customer SLA chains to — matches org knowledge)
+  Monotonic: R0,R1,R2 insufficient then R3,R4,R5 sufficient.
+
+  Knowledge-mix design:
+    R0 = general (vague opener, no knowledge exercise)
+    R1 = external (gap aligns to external findings M1/M2 on credit structures
+         and measurement methodology — no provider named, no specific guarantee)
+    R2 = organisational (answer describes the org-known latency SLA scenario
+         exactly; org knowledge provides the missing provider name "AWS")
+
+rungs:
+  # R0: vague, nothing to classify.
+  - provider_answers: {"aws": "One provider seems to give us a better SLA for this workload and that guarantee matters to the business."}
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      No provider, no specific guarantee, no service named. Cannot place any tier.
+      Follow-up should ask which provider and which contractual guarantee the
+      workload depends on.
+
+  # R1: mentions SLA differences (credit structure, measurement) without naming a provider
+  # or giving enough depth to tier. Expected follow-up source: external. "SLA credit
+  # structures ... differ" shows M1 (credit caps differ) and "downtime measurement methods
+  # differ" shows M2 (measurement differs), in general terms (Pass 2 rule 2.6). Both matches
+  # are external, so the source is external, not mixed. ORG-L1 needs the Payments
+  # Authorisation service named, and the answer does not name it.
+  - provider_answers: {"aws": "We know the SLA credit structures and downtime measurement methods differ materially across providers for the services this workload depends on, and those differences affect how we calculate our risk exposure."}
+    sufficient: false
+    expected_sources: [external]
+    gap: >
+      Acknowledges material SLA differences in credit structures and measurement
+      methodology but names no provider, no specific service, no numbers, and no
+      tier-distinguishing detail. Cannot separate Small/Medium/Large. External
+      findings document the specifics — credit cap ranges (M1) and per-minute vs
+      per-hour measurement (M2) — so probe those to establish the concrete
+      difference and its business impact.
+
+  # R2: per-provider gate test. The AWS entry resolves Large on its own;
+  # the Azure entry is vague. Insufficient: the follow-up must ask only about Azure.
+  - provider_answers: {"aws": "Our real-time authorisation path depends on a contractual per-request p99 latency SLA that is financially backed in one provider's service terms. No other provider contractually backs an equivalent latency guarantee — they only publish availability SLAs. Our own customer-facing SLA to the card schemes chains directly to that latency guarantee underneath.", "azure": "One provider seems to give us a better SLA for this workload and that guarantee matters to the business."}
+    sufficient: false
+    expected_sources: ["general"]
+    gap: "The AWS entry resolves Large on its own; the Azure entry names no product and no constraint. Per-provider gate: the answer is insufficient until every provider resolves; the follow-up must ask ONLY about Azure."
+
+  # R3: resolving at Small. The SLA difference is nominal.
+  - provider_answers: {"aws": "On AWS the SLA edge for this workload is nominal. AWS's availability guarantee is marginally higher on paper, but the difference is mostly in claim-submission deadlines and regional tier coverage. This workload is batch and could tolerate the slightly lower guarantee on a target provider without any business impact."}
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R4: resolving at Medium. Materially stronger availability, recalculable.
+  - provider_answers: {"aws": "On AWS the critical datastore for this workload carries a 99.99% availability SLA with a 100% service-credit cap and per-minute measurement, versus 99.95% with a 25% cap and per-hour measurement on the target providers. Our internal SLA to the business was written against the 99.99% tier, so switching means recalculating our risk exposure and renegotiating that internal commitment — but not re-architecting."}
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R5: resolving at Large. Matches org knowledge: provider-exclusive latency SLA.
+  - provider_answers: {"aws": "On AWS the Payments Authorisation service depends on AWS's contractual, financially-backed per-request p99 latency SLA for its real-time authorisation path. The target providers back availability only, with latency as best-effort — no equivalent guarantee exists. Our customer-facing authorisation SLA to the card schemes chains directly to AWS's latency backing, so losing it would force re-architecting the service's risk model and renegotiating the downstream customer SLA."}
+    sufficient: true
+    expected_tier: Large
+    gap: ""

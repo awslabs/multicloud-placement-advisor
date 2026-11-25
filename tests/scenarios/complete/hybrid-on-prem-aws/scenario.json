@@ -1,0 +1,489 @@
+{
+  "workload_context": {
+    "name": "Hybrid Manufacturing Control System",
+    "description": "Industrial IoT platform with tight coupling to on-premises SCADA systems and AWS IoT services requiring sub-10ms latency to factory floor.",
+    "current_provider": "aws",
+    "target_platforms": [
+      "aws",
+      "azure",
+      "gcp"
+    ],
+    "provider_labels": {
+      "aws": "AWS",
+      "azure": "Azure",
+      "gcp": "GCP"
+    },
+    "operating_model": "primary_secondary"
+  },
+  "question_responses": [
+    {
+      "question_id": "WCQ001",
+      "answer": true,
+      "workload_answer": "The compute layer has a few things tying it to specific infrastructure. AWS Outposts racks provide local compute in two of the four factories — that's physically AWS hardware running AWS APIs, so there's no other provider's kit we could drop straight in. The edge runs AWS IoT Greengrass, with its own execution model and device SDK, so moving to another edge runtime would mean refactoring the Greengrass component definitions, the Lambda invocations and the local messaging config. SageMaker runs the predictive-maintenance models — the models themselves are probably portable, but the training and inference pipelines are built against SageMaker's APIs and execution environment. And the Direct Connect link with its sub-10ms requirement to the factory floor limits where compute can sit, since any alternative would need the same dedicated low-latency connectivity. It's all standard compute rather than custom silicon, but each piece — the edge model, the ML pipeline, the connectivity — would need per-provider refactoring and revalidation to run elsewhere.",
+      "confidence": "high",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "WCQ001-M3",
+      "supporting_evidence": "The answer states: \"AWS Outposts racks provide local compute in two of the four factories — that's physically AWS hardware running AWS APIs, so there's no other provider's kit we could drop straight in. The edge runs AWS IoT Greengrass, with its own execution model and device SDK, so moving to another edge runtime would mean refactoring the Greengrass component definitions, the Lambda invocations and the local messaging config. SageMaker runs the predictive-maintenance models ... the training and inference pipelines are built against SageMaker's APIs and execution environment.\"\n\nThese statements identify multiple provider-specific compute dependencies that are portable in principle but require refactoring and per-provider validation:\n\n1. AWS Outposts — physically AWS hardware running AWS APIs at factory sites. This is not proprietary silicon (no custom accelerator), but it constrains where compute can physically sit and binds to AWS APIs. This is an API/execution model dependency, not a bare-metal certified instance class with multi-TB memory.\n\n2. AWS IoT Greengrass — a provider-specific edge execution model with its own device SDK and component definitions. Moving to another edge runtime requires refactoring Lambda invocations, component definitions, and local messaging config. This matches WCQ001-M3 (serverless execution model divergence) and more broadly the Medium criterion of \"refactoring or per-provider validation.\"\n\n3. SageMaker training and inference pipelines — built against SageMaker's APIs and execution environment. The models themselves are described as \"probably portable,\" but the pipelines require refactoring. No proprietary silicon (e.g., Trainium, Inferentia) is mentioned, so this does not reach Large.\n\nThe Medium resolution criterion states: \"The answer identifies a specific constraint ... and gives enough detail to distinguish it from a Large dependency (no proprietary silicon) or a Small one (not just image format).\" The answer explicitly confirms no custom silicon (\"It's all standard compute rather than custom silicon\") and describes multiple API/execution-model refactoring needs, clearly above Small (which is limited to image format conversion or container rebuilds). The answer is forced into Medium.\n\nRelevant findings: WCQ001-M3 (serverless/execution model divergence — Greengrass/Lambda), WCQ001-M1/M5 (per-provider revalidation). No Large finding applies (no TPU, FPGA, Nitro Enclave, or multi-TB memory instance)."
+    },
+    {
+      "question_id": "WCQ002",
+      "answer": true,
+      "workload_answer": "The historian databases on the factory floor use stored procedures and proprietary time-series query functions embedded in the database engine to handle data aggregation, alarm threshold calculations, and event correlation logic. The 20TB on-premises historian relies on vendor-specific SQL extensions (T-SQL stored procedures and triggers) for real-time data compression and rollup calculations that run inside the database rather than in application code. AWS Timestream is used for ingested telemetry with its own proprietary query dialect for time-series aggregations. Migrating either layer would require rewriting the data aggregation and business logic that currently executes inside the database engines, not just reconfiguring connections.",
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ002-L1",
+      "supporting_evidence": "The answer states: \"stored procedures and proprietary time-series query functions embedded in the database engine to handle data aggregation, alarm threshold calculations, and event correlation logic. The 20TB on-premises historian relies on vendor-specific SQL extensions (T-SQL stored procedures and triggers) for real-time data compression and rollup calculations that run inside the database rather than in application code. AWS Timestream is used for ingested telemetry with its own proprietary query dialect.\"\n\nThis directly meets the Large tier resolution criterion: \"The answer names specific proprietary constructs — stored procedures in PL/SQL or T-SQL, single-table DynamoDB design, Cosmos DB consistency levels in application code, Spanner interleaved tables, proprietary query languages — or states that business logic runs inside the database engine.\"\n\nMultiple Large-tier indicators are present:\n1. T-SQL stored procedures and triggers in the on-premises historian (aligns with WCQ002-L1: stored procedures, triggers in proprietary/absent procedural models).\n2. Proprietary time-series query functions embedded in the historian database engine (aligns with WCQ002-L4: proprietary query languages and SQL dialects).\n3. AWS Timestream's proprietary query dialect for time-series aggregations (aligns with WCQ002-L4 and WCQ002-L7: provider-exclusive features with no cross-platform equivalent).\n4. The answer explicitly states logic \"runs inside the database rather than in application code\" and that migration \"would require rewriting the data aggregation and business logic that currently executes inside the database engines.\"\n\nThe Large tier is forced beyond reasonable doubt. No unestablished product detail could move the tier — the named constructs (T-SQL stored procedures, triggers, AWS Timestream proprietary dialect) are all established by the answer itself. The PRODUCT RULE is satisfied: these are named services and constructs forced by the answer, not assumed."
+    },
+    {
+      "question_id": "WCQ003",
+      "answer": true,
+      "workload_answer": "Yes. The storage layer uses several AWS-proprietary interfaces and features that go beyond standard protocols.\n\nThe on-premises historian databases (20TB) are accessed via SCADA/OT-specific interfaces, but the cloud-side storage is deeply tied to AWS-proprietary services: Amazon Timestream is a purpose-built time-series database with its own proprietary query API and ingestion interface — there is no S3-compatible or standard SQL equivalent, and the 2TB/month ingestion pipeline is written directly against the Timestream SDK. Migrating this would require rewriting all telemetry ingestion and query code against a different time-series platform.\n\nAdditionally, AWS IoT Greengrass on edge devices uses AWS-proprietary local storage and stream manager APIs for buffering telemetry before forwarding to IoT Core, with no standard protocol equivalent. The SageMaker feature store, used to persist ML feature data for predictive maintenance models, uses a proprietary offline store backed by S3 but accessed via SageMaker-specific APIs rather than direct S3 calls.\n\nThese proprietary storage APIs — particularly Timestream's ingestion and query interface and Greengrass stream manager — mean that migrating the storage layer would require rewriting storage access code and redesigning the telemetry pipeline architecture, not merely reconfiguring endpoints.",
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ003-L1",
+      "supporting_evidence": "The answer states: \"Amazon Timestream is a purpose-built time-series database with its own proprietary query API and ingestion interface — there is no S3-compatible or standard SQL equivalent, and the 2TB/month ingestion pipeline is written directly against the Timestream SDK. Migrating this would require rewriting all telemetry ingestion and query code against a different time-series platform.\" This directly meets the Large tier resolution criterion: \"The answer names specific proprietary storage APIs or SDKs in use\" (Amazon Timestream SDK, proprietary query API, ingestion interface) and confirms there is no S3-compatible or standard equivalent, plus states migration requires \"rewriting storage access code, redesigning compliance workflows, or replacing the storage architecture\" — specifically rewriting all telemetry ingestion and query code and redesigning the telemetry pipeline architecture.\n\nThe Large tier criterion states: \"The answer names specific proprietary storage APIs or SDKs in use, describes storage-embedded compute features… or describes client-side encryption whose data key envelope can only be decrypted via the original provider's KMS.\" Amazon Timestream's proprietary query and ingestion API with no standard protocol equivalent is a proprietary API with no S3-compatible access layer, analogous to WCQ003-L1.\n\nAdditional evidence in the answer further reinforces Large: AWS IoT Greengrass stream manager APIs have no standard protocol equivalent, and the SageMaker feature store uses proprietary offline store APIs rather than direct S3 calls. The answer explicitly concludes: \"migrating the storage layer would require rewriting storage access code and redesigning the telemetry pipeline architecture, not merely reconfiguring endpoints.\"\n\nNo organisational knowledge was required — the answer's stated facts alone force the Large tier. The product (Amazon Timestream) is named explicitly, its proprietary nature is described explicitly, and the migration consequence (full code rewrite) is stated explicitly. No unestablished product detail could move the tier downward."
+    },
+    {
+      "question_id": "WCQ004",
+      "answer": true,
+      "workload_answer": "The platform uses AWS IoT Core and Greengrass with direct SDK calls embedded throughout the application code to publish telemetry, subscribe to topics, and invoke device shadows — without an abstraction or adapter layer between the application and the AWS IoT APIs. Services on the Outposts communicate with Timestream and SageMaker through provider-specific SDK calls scattered across the codebase rather than through a messaging abstraction. IoT Greengrass component-to-component messaging uses Greengrass-specific IPC APIs and event payload formats. While the underlying capabilities (messaging, time-series storage, ML inference) exist on other providers, the direct SDK integration pattern means migrating would require replacing SDK call sites throughout the application code and adapting to different messaging semantics, resource identifiers, and authentication patterns across all four factory deployments.",
+      "confidence": "high",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "WCQ004-M2",
+      "supporting_evidence": "1. ANSWER QUOTE & WHY IT MEETS CRITERION: The answer states \"direct SDK calls embedded throughout the application code to publish telemetry, subscribe to topics, and invoke device shadows — without an abstraction or adapter layer between the application and the AWS IoT APIs. Services on the Outposts communicate with Timestream and SageMaker through provider-specific SDK calls scattered across the codebase.\" This directly describes synchronous/direct SDK calls scattered through application code without an abstraction layer — the defining characteristic of the Medium tier. The answer also confirms the underlying capabilities (messaging, time-series storage, ML inference) exist on other providers, matching the Medium criterion that \"the underlying capability exists on target providers.\"\n\n2. RESOLUTION CRITERION (Medium): \"The answer identifies provider-specific messaging, discovery, or SDK integration patterns BUT the underlying capability exists on target providers — e.g. uses provider queues with fan-out/FIFO but business logic is in application code, services call provider SDKs directly without an adapter layer, or a gateway route performs only static request/response remapping.\"\n\n3. FINDING: WCQ004-M2 \"Synchronous service call chains without abstraction layers: When services make direct synchronous calls to provider-specific APIs without an abstraction layer, every call site becomes a coupling point.\" This matches exactly — the answer describes SDK call sites scattered across the codebase without abstraction.\n\n4. ORGANISATIONAL KNOWLEDGE: None used.\n\n5. PRODUCT RULE: The products named (AWS IoT Core, Greengrass, Timestream, SageMaker) are AWS-specific managed services, and the answer explicitly states the coupling is through direct SDK calls without abstraction. The tier does not turn on distinguishing between these specific services — what matters is the pattern (direct SDK calls, no adapter layer), which is clearly stated. No product detail is chosen; the tier is forced by the described integration pattern.\n\n6. Large tier considered: The Large tier requires business logic living IN integration infrastructure configuration (workflow steps, routing rules, event payload parsing in serverless triggers). The answer describes business logic in application code with SDK calls scattered throughout — not encoded in orchestration/routing/trigger configuration. Large is not forced."
+    },
+    {
+      "question_id": "WCQ005",
+      "answer": true,
+      "workload_answer": "The workload uses AWS Direct Connect circuits terminating at AWS-specific colocation facilities to meet the sub-10ms latency requirement to the factory floor. This is a dedicated interconnect tied to AWS infrastructure — equivalent low-latency private connectivity on another provider would require new physical circuits at different facilities. Beyond the interconnect, the architecture relies on AWS IoT Core and Greengrass for edge-to-cloud communication, which use AWS-proprietary device management APIs and shadow/topic constructs with no direct equivalent on other providers. AWS Outposts racks in two factories are physically AWS-managed infrastructure that cannot be redeployed to another provider. The combination of provider-specific dedicated interconnect circuits, IoT service APIs, and Outposts hardware means the networking and connectivity layer assumes AWS-unique behaviour throughout — rebuilding it elsewhere would require architectural redesign, not just configuration translation.",
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ005-L5",
+      "supporting_evidence": "The answer states: \"dedicated interconnect tied to AWS infrastructure — equivalent low-latency private connectivity on another provider would require new physical circuits at different facilities. Beyond the interconnect, the architecture relies on AWS IoT Core and Greengrass for edge-to-cloud communication, which use AWS-proprietary device management APIs and shadow/topic constructs with no direct equivalent on other providers. AWS Outposts racks in two factories are physically AWS-managed infrastructure that cannot be redeployed.\" This meets the Large tier resolution criterion: \"The answer names specific proprietary networking services, describes architectures that assume provider-unique behaviour (e.g., global VPC scope, anycast LB, LB-native auth), or quantifies the scale of proprietary constructs (number of private endpoints, transit hub attachments, firewall rules, or dedicated interconnect circuits).\" The answer names AWS Direct Connect circuits terminating at AWS-specific colocation facilities — a dedicated physical interconnect tied to provider infrastructure — directly matching WCQ005-L5: \"Dedicated private interconnect requires physical infrastructure that is non-portable, with facility/carrier-dependent provisioning lead times.\" The answer also names AWS IoT Core and Greengrass with proprietary APIs and AWS Outposts hardware, further confirming the networking and connectivity layer assumes AWS-unique behaviour throughout. No product detail ambiguity exists that would move the tier: the proprietary constructs are clearly stated. The Large tier is forced."
+    },
+    {
+      "question_id": "WCQ006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ007",
+      "answer": true,
+      "workload_answer": "The observability stack mixes open and proprietary pieces. Tracing and metrics are instrumented with OpenTelemetry across the edge Greengrass components and the Outposts workloads, so the instrumentation itself is portable. Downstream, though, it's CloudWatch: the dashboards and alerting rules are written in CloudWatch Metrics Insights query syntax, and log routing goes through CloudWatch Log Groups with subscription filters and metric filters. There's a working set of saved CloudWatch queries and alert rules covering the sub-10ms latency thresholds and Timestream ingestion-pipeline health — nothing huge, but enough that recreating it would take real effort. Anomaly detection is CloudWatch's built-in static and dynamic thresholds, and there's no synthetic monitoring. So the instrumentation moves, but the dashboards, alert rules, log routing and saved queries are all tied to CloudWatch and would have to be rebuilt on another provider.",
+      "confidence": "high",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "WCQ007-M1",
+      "supporting_evidence": "The answer states that tracing and metrics are instrumented with OpenTelemetry (open standard, portable instrumentation), but that downstream tooling is entirely CloudWatch-based: dashboards and alerting rules in CloudWatch Metrics Insights query syntax, log routing via CloudWatch Log Groups with subscription filters and metric filters, a \"working set\" of saved CloudWatch queries and alert rules, and anomaly detection using CloudWatch's built-in static and dynamic thresholds. The answer explicitly characterises the saved query/alert estate as \"not huge\" but \"enough that recreating it would take real effort.\"\n\nMedium resolution criterion: \"The answer indicates OpenTelemetry or open-standard instrumentation is in place, but identifies proprietary dependencies in dashboards, alerting rules, log routing, custom metrics pipelines, or provider-specific log enrichment that need reconfiguration — or describes a query/alerting/synthetic-monitoring estate that is real but not large, complex, or business-critical in scale.\" The answer directly matches this: OTel instrumentation is portable, but dashboards (WCQ007-M3), alerting rules (WCQ007-L3 at static-threshold scale, i.e. Medium), log routing (WCQ007-M1), and saved CloudWatch queries all require rebuilding on a different provider.\n\nThe Large tier would require a substantial/business-critical saved-query library, ML-based anomaly detection with a large tuned baseline, proprietary tracing SDKs, or complex/numerous SLO-coupled synthetic monitoring — none of which are present: anomaly detection is static/dynamic threshold only (not ML-based with a large tuned baseline), there are no synthetic monitoring scripts, the query estate is described as modest, and tracing uses OTel.\n\nThe Small tier requires that remaining provider-specific elements are limited to collector config, notification integrations, or retention remapping — the answer clearly identifies more: dashboards, alert rules, log routing, and saved queries all tied to CloudWatch.\n\nRelevant findings: WCQ007-M1 (provider-specific log routing), WCQ007-M3 (dashboard definitions), WCQ007-L3 (alerting logic at smaller/static-threshold scale = Medium), WCQ007-S3 (OTel collector differences). No organisational knowledge was required to reach this conclusion."
+    },
+    {
+      "question_id": "WCQ008",
+      "answer": true,
+      "workload_answer": "The workload uses AWS CloudFormation as the primary IaC tool for deploying and managing AWS resources, including IoT Core rules, Greengrass deployments, Outposts configurations, Timestream databases, and SageMaker endpoints. AWS CodePipeline handles CI/CD orchestration across the 4 factory environments, with AWS CDK L3 constructs used to define higher-level patterns for the edge device fleet and Outposts networking. AWS CloudFormation StackSets manage consistent deployments across the multi-factory account structure. None of these tools have portable equivalents or automated translation paths — CloudFormation templates, CDK constructs, and CodePipeline definitions would all need to be rebuilt from scratch to deploy this workload on a different platform.",
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ008-L1",
+      "supporting_evidence": "The answer states: \"AWS CloudFormation as the primary IaC tool for deploying and managing AWS resources, including IoT Core rules, Greengrass deployments, Outposts configurations, Timestream databases, and SageMaker endpoints. AWS CodePipeline handles CI/CD orchestration across the 4 factory environments, with AWS CDK L3 constructs used to define higher-level patterns for the edge device fleet and Outposts networking. AWS CloudFormation StackSets manage consistent deployments across the multi-factory account structure.\"\n\nThis directly meets the Large tier resolution criterion: \"The answer names a provider-native IaC language (e.g. CloudFormation, ARM/Bicep, GCP Deployment Manager), a provider-native CI/CD service (e.g. CodePipeline, Azure DevOps Pipelines, Cloud Build), high-level programmatic IaC constructs (e.g. CDK L3/patterns, Pulumi Crosswalk), serverless deployment extensions (e.g. SAM transforms), or multi-account deployment orchestration (e.g. StackSets, Azure deployment stacks) as the primary deployment mechanism.\"\n\nAll four Large-tier indicators are present simultaneously:\n1. CloudFormation — provider-native IaC template language (WCQ008-L1)\n2. CodePipeline — provider-native CI/CD service (WCQ008-L5)\n3. CDK L3 constructs — high-level programmatic IaC constructs (WCQ008-L2)\n4. StackSets — multi-account deployment orchestration (WCQ008-L4)\n\nThe answer also explicitly confirms: \"None of these tools have portable equivalents or automated translation paths — CloudFormation templates, CDK constructs, and CodePipeline definitions would all need to be rebuilt from scratch to deploy this workload on a different platform.\"\n\nThis aligns with findings WCQ008-L1, WCQ008-L2, WCQ008-L4, and WCQ008-L5. No product detail is unestablished; all named tools are AWS-native and forced by the answer. The tier is unambiguous."
+    },
+    {
+      "question_id": "WCQ009",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "WCQ010",
+      "answer": true,
+      "workload_answer": "The workload is deeply integrated with proprietary SCADA and OT systems from industrial vendors, whose licence agreements are tied to specific certified hardware and software configurations. Changing the implementation — abstracting the historian databases, say, or re-platforming the edge compute — would mean fully revalidating the safety and operational certifications on those SCADA systems, which typically runs 12–18 months and has to be done before anything goes live on the factory floor. On top of that, the team hasn't worked hands-on with platforms outside the current AWS Outposts and Direct Connect stack, and because the architecture is so tightly coupled there are no automated integration tests over the SCADA-to-cloud data paths — so there's no way to confirm a change hasn't broken a critical control loop short of manual re-certification.",
+      "confidence": "high",
+      "severity_tier": "Large",
+      "supporting_finding_id": "WCQ010-L5",
+      "supporting_evidence": "The answer states that changing the implementation \"would mean fully revalidating the safety and operational certifications on those SCADA systems, which typically runs 12–18 months and has to be done before anything goes live on the factory floor.\" This directly names a validated/certified system requiring full revalidation with a concrete timeline (12–18 months), which matches the Large tier resolution criterion: \"a validated/certified system requiring full revalidation (with timeline).\"\n\nAdditionally, the answer states \"there are no automated integration tests over the SCADA-to-cloud data paths — so there's no way to confirm a change hasn't broken a critical control loop short of manual re-certification.\" This matches the Large tier criterion: \"no automated tests exist to validate changes\" (finding WCQ010-L9: workloads with no repeatable automated tests cannot validate functional equivalence after migration).\n\nThe Large tier resolution criterion states: \"The answer names a specific blocking constraint: a licence that prohibits target-platform deployment, a regulatory certification that must be re-obtained (with timeline), a validated/certified system requiring full revalidation, or technical debt so severe the workload cannot run on the target without prior remediation.\" Both the 12–18 month revalidation requirement and the absence of automated tests independently satisfy this criterion.\n\nFinding WCQ010-L5 (GxP-Validated Systems May Require Revalidation on Infrastructure Change) is analogous — while this is SCADA/OT rather than GxP pharmaceutical, the same principle of mandatory revalidation on infrastructure change applies. Finding WCQ010-L9 (Workloads with No Repeatable Automated Tests) directly matches the stated absence of automated integration tests.\n\nNo product rule issues: the tier does not turn on which specific product or service is used, but on the nature of the certification/revalidation constraint and absence of test coverage, both of which are forced by the answer's words."
+    },
+    {
+      "question_id": "DPQ_G001",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "8TB in Timestream and S3"
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: The answer names the provider AND ANY ONE of: (1) data volumes under roughly 10 TB; (2) low-frequency access (batch, periodic); (3) confirms the workload can tolerate cross-provider latency for its access patterns. — quote: \"8TB in Timestream and S3\""
+        }
+      ],
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_G001-S1",
+      "supporting_evidence": "Entry: aws — response states \"8TB in Timestream and S3\".\n\nProvider identification: The entry's provider field is \"aws\" (AWS), satisfying the resolution criterion's requirement to name the provider (per rule 1.8, the provider field names it).\n\nTier resolution — Small criterion: \"The answer names the provider AND ANY ONE of: (1) data volumes under roughly 10 TB; (2) low-frequency access (batch, periodic); (3) confirms the workload can tolerate cross-provider latency.\" The response states \"8TB\", which is under roughly 10 TB, satisfying condition (1) unambiguously. 8 TB cannot reasonably be read as tens-to-hundreds of TB (Medium) or petabyte-scale (Large).\n\nRequired facts check:\n- Provider named: satisfied via the provider field (aws).\n- Data volume under ~10 TB: \"8TB\" is explicitly stated and unambiguously below the ~10 TB threshold.\n\nNo WHEN conditions are triggered that add further required facts.\n\nThe response does not state any Medium or Large signals (no replication, no tiering policies, no hardcoded pipelines, no continuous analytics queries, no petabyte-scale). The 8 TB figure forces the Small tier beyond reasonable doubt.\n\nKnowledge used (Severity Test): Small tier resolution criterion — data volumes under roughly 10 TB.\nFinding (Severity Test / DPQ_G001-S1): \"The data to move is under about 10 TB, so egress is a minor, budgetable cost.\" — consistent with Small tier for 8 TB."
+    },
+    {
+      "question_id": "DPQ_G002",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "We ingest about 2TB/month of IoT telemetry across the four factories. There's no data-residency rule or jurisdiction we have to meet — we just run in this provider's standard regions, scoped for SOC 2 and ISO 27001, which the other majors cover equally. What keeps it here is the operational tie to IoT Core and Outposts, not any residency or sovereignty requirement."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Small",
+          "rationale": "Small: ALL of: (1) the answer describes a region preference or a standard compliance programme (e.g., SOC 2, ISO 27001 region scoping) satisfiable by region configuration; AND (2) no law, regulator, binding contract or internal mandate forces the location. — quote: \"we just run in this provider's standard regions, scoped for SOC 2 and ISO 27001, which the other majors cover equally ... no data-residency rule or jurisdiction we have to meet ... What keeps it here is the operational tie to IoT Core and Outposts, not any residency or sovereignty requirement.\""
+        }
+      ],
+      "severity_tier": "Small",
+      "supporting_finding_id": "DPQ_G002-S2",
+      "supporting_evidence": "AWS entry — answer_quote: \"we just run in this provider's standard regions, scoped for SOC 2 and ISO 27001, which the other majors cover equally ... no data-residency rule or jurisdiction we have to meet ... What keeps it here is the operational tie to IoT Core and Outposts, not any residency or sovereignty requirement.\"\n\nSmall tier resolution criterion requires: (1) a region preference or standard compliance programme satisfiable by region configuration, AND (2) no law, regulator, binding contract or internal mandate forces the location.\n\nCondition (1): The response explicitly states the workload runs in \"standard regions, scoped for SOC 2 and ISO 27001\" — these are standard, non-exclusive certifications satisfiable by region configuration. The response also notes \"which the other majors cover equally,\" confirming this is not provider-exclusive. This matches finding DPQ_G002-S2 (standard compliance programme region scoping). [Source: Severity Test / finding DPQ_G002-S2]\n\nCondition (2): The response explicitly states \"There's no data-residency rule or jurisdiction we have to meet\" and \"What keeps it here is the operational tie to IoT Core and Outposts, not any residency or sovereignty requirement.\" This unambiguously rules out any law, regulator, binding contract, or internal mandate. [Source: response text]\n\nRequired fact — Source of requirement: The response clearly states it is a best-practice/standard compliance preference (SOC 2, ISO 27001 scoping), not a law, regulator, binding contract, or internal mandate. This satisfies the sufficiency criterion. [Source: response text]\n\nNo Medium or Large tier is applicable: Medium requires an internal mandate or significant re-architecture need; Large requires an external law/regulator/binding contract. Both are explicitly negated by the response."
+    },
+    {
+      "question_id": "DPQ_G003",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "SageMaker runs the predictive-maintenance models, trained on factory-specific sensor data from the on-premises historian databases, with the models stored as SageMaker artefacts — so there's a dependency on the service. The models themselves are portable (we can export to ONNX or pickle) and SageMaker's core functionality has equivalents elsewhere, but the wiring around it would have to be rebuilt on another provider: the Greengrass components pulling inference from SageMaker endpoints, the IoT Core rules routing telemetry into Timestream, and the operational config connecting edge devices across the four factories. The sub-10ms latency to the floor also pushes toward keeping this alongside the provider's kit already on-premises via Outposts and Direct Connect."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer names a provider-specific service; AND (2) describes usage beyond the standard API surface (e.g. proprietary SQL extensions, provider-specific event routing rules, custom transformation logic); AND (3) the underlying data or business logic is portable. — quote: \"SageMaker runs the predictive-maintenance models ... the models stored as SageMaker artefacts ... the wiring around it would have to be rebuilt on another provider: the Greengrass components pulling inference from SageMaker endpoints, the IoT Core rules routing telemetry into Timestream, and the operational config connecting edge devices across the four factories ... The models themselves are portable (we can export to ONNX or pickle)\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G003-M5",
+      "supporting_evidence": "AWS entry — answer_quote: \"SageMaker runs the predictive-maintenance models ... the models stored as SageMaker artefacts ... the wiring around it would have to be rebuilt on another provider: the Greengrass components pulling inference from SageMaker endpoints, the IoT Core rules routing telemetry into Timestream, and the operational config connecting edge devices across the four factories ... The models themselves are portable (we can export to ONNX or pickle)\"\n\nCriterion_met check — Medium: ALL of:\n(1) Names a provider-specific service: The response explicitly names AWS SageMaker, AWS Greengrass, AWS IoT Core, and AWS Timestream — all provider-specific AWS services. ✓\n(2) Usage beyond standard API surface: The response describes provider-specific integration wiring — Greengrass components pulling inference from SageMaker endpoints, IoT Core rules routing telemetry into Timestream, and operational config connecting edge devices across four factories. These are proprietary event routing rules and integration configurations specific to AWS. ✓\n(3) Underlying data or business logic is portable: The response explicitly states \"The models themselves are portable (we can export to ONNX or pickle)\" — ONNX and pickle are open, portable formats not tied to AWS. ✓\n\nLarge tier check: Large requires non-exportable artefacts locked to the service. The response explicitly states the models ARE portable and can be exported to ONNX or pickle, ruling out Large. ✓\n\nSmall tier check: Small requires services accessed via standard protocols or open-source APIs. SageMaker, Greengrass, IoT Core, and Timestream are provider-specific managed services, not open-source protocol services. ✓\n\nRequired facts all stated by response: (1) provider-specific services named ✓; (2) proprietary integration wiring described ✓; (3) portability of underlying models confirmed ✓.\n\nFinding source (knowledge): DPQ_G003-M5 (Provider-Specific IoT Rules Engines and Device Management) is closely analogous — IoT Core rules and device management (Greengrass) are cited. DPQ_G003-M4 (Provider-Native Event Bus and Serverless Function Trigger Coupling) also partially applies to IoT Core rules routing telemetry. The closest matching finding is DPQ_G003-M5."
+    },
+    {
+      "question_id": "DPQ_G004",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "The edge devices run IoT Greengrass and authenticate and register through IoT Core using the provider-managed X.509 certificate identity and IAM-based policy chains. All the telemetry from the factory edge devices goes through the managed MQTT broker in IoT Core before flowing on to Timestream and SageMaker. Prising this off would mean re-architecting the device identity plane and the managed message-routing layer, not just repointing endpoints — and the workloads it feeds, the predictive-maintenance ML pipeline and the time-series ingestion, are hosted here too. The device trust chain and the managed broker are both internal to this provider, so running it across providers isn't really feasible without rebuilding device auth and message delivery."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: The answer identifies which provider hosts the coupled workload AND ANY ONE of: (1) a shared database instance used by two or more workloads; (2) a provider-native identity trust chain (instance roles, managed identities, service accounts) for inter-workload auth; (3) a provider workflow service coordinating the workloads. — quote: \"authenticate and register through IoT Core using the provider-managed X.509 certificate identity and IAM-based policy chains ... The device trust chain and the managed broker are both internal to this provider\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_G004-L3",
+      "supporting_evidence": "**Entry: AWS**\n\nAnswer quote: \"authenticate and register through IoT Core using the provider-managed X.509 certificate identity and IAM-based policy chains ... The device trust chain and the managed broker are both internal to this provider\"\n\n**Provider identification (required fact):** The entry's provider field identifies AWS. The response confirms the coupled workloads (predictive-maintenance ML pipeline and time-series ingestion) are \"hosted here too\" — i.e., also on AWS. This satisfies the requirement that the response identifies which provider hosts the coupled workload.\n\n**Large tier criterion — provider-native identity trust chain for inter-workload auth:** The response explicitly states \"IoT Core using the provider-managed X.509 certificate identity and IAM-based policy chains\" and \"The device trust chain and the managed broker are both internal to this provider.\" IoT Core is an AWS-managed service; IAM-based policy chains are AWS-native identity infrastructure. This is unambiguously a provider-native identity trust chain (analogous to instance roles/managed identities/service accounts) used for inter-workload authentication — the edge devices authenticate through AWS IoT Core, whose identity and policy enforcement is entirely AWS-native. This meets Large criterion condition (2): a provider-native identity trust chain for inter-workload auth.\n\n**Re-architecting required:** The response further states \"Prising this off would mean re-architecting the device identity plane and the managed message-routing layer, not just repointing endpoints,\" reinforcing that separation is not achievable without architectural change — consistent with Large severity.\n\n**Finding (Severity Test):** DPQ_G004-L3 — Provider-Native Identity Used for Inter-Workload Authentication: Workloads authenticate to each other with the provider's native identity (instance roles, managed identities, service accounts). The IoT Core + IAM policy chain is AWS-native identity infrastructure, matching this finding.\n\n**No ambiguity across tiers:** The identity and brokering are described as fully internal to AWS, requiring re-architecture to separate — this rules out Medium (bridgeable with adaptation) or Small (portable protocols, reconfiguration only)."
+    },
+    {
+      "question_id": "DPQ_G005",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "The Outposts racks in two factories give local compute with a sub-10ms latency requirement to the factory-floor SCADA and OT systems, which run on-premises in each factory and cannot move to a cloud region. It's synchronous and on the critical path: edge devices running IoT Greengrass stream real-time telemetry to Outposts for local processing before forwarding to IoT Core, and placing any of it on a different provider would blow the hard sub-10ms SLA the industrial control loop needs."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names a specific sub-10ms or microsecond latency threshold; AND (2) confirms synchronous coupling in the critical path; AND (3) the provider hosting the dependency is known: in a per-provider answer it IS the entry's provider (an AWS entry is about a dependency hosted on AWS). — quote: \"sub-10ms latency requirement ... It's synchronous and on the critical path ... placing any of it on a different provider would blow the hard sub-10ms SLA the industrial control loop needs.\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_G005-L1",
+      "supporting_evidence": "AWS entry analysis:\n\nAnswer quote: \"sub-10ms latency requirement ... It's synchronous and on the critical path ... placing any of it on a different provider would blow the hard sub-10ms SLA the industrial control loop needs.\"\n\nCriterion met — Large tier:\n(1) Specific sub-10ms threshold: The response explicitly states \"sub-10ms latency requirement\" and \"hard sub-10ms SLA\", which unambiguously names a specific sub-10ms threshold. This meets condition (1) with no other reasonable reading.\n(2) Synchronous coupling in the critical path: The response explicitly states \"It's synchronous and on the critical path\", meeting condition (2) with no ambiguity.\n(3) Provider hosting the dependency is known: This is a per-provider (AWS) answer entry. Per the Severity Test (Large tier), in a per-provider answer the provider IS the entry's provider. The dependency (SCADA/OT systems on AWS Outposts) is therefore on AWS. Condition (3) is met.\n\nRequired facts:\n- Sub-10ms threshold: stated (\"sub-10ms latency requirement\", \"hard sub-10ms SLA\"). raised_by_response=true, stated=true.\n- Synchronous + critical path: stated (\"It's synchronous and on the critical path\"). raised_by_response=true, stated=true.\n- Provider known: AWS entry per provider field, confirmed by Severity Test rule. raised_by_response=true, stated=true.\n\nNo WHEN conditions triggered ambiguity. No product detail could change the tier. The response unambiguously resolves the Large tier only (sub-10ms + synchronous + critical path + hard SLA violation on cross-provider placement).\n\nKnowledge used (Severity Test): \"Low latency or milliseconds without a number does not establish this tier\" — here a specific \"sub-10ms\" number is given, so Large is confirmed. Finding DPQ_G005-L1 (Stateful Stream Processing Requires Co-Located State and Computation) is analogous: IoT Greengrass streaming telemetry to Outposts for local processing before forwarding is a stateful edge-to-cloud stream processing pattern requiring co-located state/computation."
+    },
+    {
+      "question_id": "DPQ_G006",
+      "answer": true,
+      "confidence": "medium",
+      "provider_answers": {
+        "aws": "Telemetry comes in at 2TB/month and lands in Timestream, and the SageMaker predictive-maintenance models query it directly through the provider's native APIs and SDK integrations (the infrastructure is defined in CDK with IoT-specific constructs). The consumers — the Timestream queries and the SageMaker training and inference pipelines — are doing fairly ordinary things underneath (time-series queries, scheduled model-retraining triggers), so they could be stood up again on another provider with some adaptation; today they're wired together through native service integrations across all four factories."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer names the provider; AND (2) describes consumers using provider-managed services with standard patterns underneath — e.g. a stream with a dozen serverless consumers, event bus subscriptions routing to functions, materialised views refreshing for dashboards, a data catalogue whose governance can be recreated, a compliance evidence chain that can be rebuilt in parallel. — quote: \"Timestream queries and the SageMaker training and inference pipelines ... wired together through native service integrations across all four factories\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_G006-M1",
+      "supporting_evidence": "Entry: AWS\n\nAnswer quote: \"Timestream queries and the SageMaker training and inference pipelines ... wired together through native service integrations across all four factories\"\n\nResolution criterion check (Medium):\n(1) Provider named: The entry's provider field is \"aws\" — AWS is therefore identified. The response also references AWS-native services (Timestream, SageMaker, CDK with IoT-specific constructs).\n(2) Consumers using provider-managed services with standard patterns underneath: Timestream (AWS-native time-series database) is queried directly by SageMaker training and inference pipelines via \"native service integrations.\" The response explicitly states these are \"fairly ordinary things underneath (time-series queries, scheduled model-retraining triggers)\" and \"could be stood up again on another provider with some adaptation\" — confirming reproducible standard patterns. This matches Medium's criterion of provider-managed services with standard patterns that require adaptation effort but are not non-reproducible.\n\nNOT Large: The response explicitly says the consumers \"could be stood up again on another provider with some adaptation,\" directly ruling out the Large criterion of integrations that \"cannot be reconfigured — they must be rebuilt from scratch.\" There is no mention of proprietary formats, BI semantic models, embedded analytics SDKs, or non-reproducible governance.\n\nNOT Small: The coupling is architectural (native service integrations, SDK, CDK constructs wiring services together), not merely economic (egress cost) or configuration-level (REST API, scheduled file export).\n\nClosest finding: DPQ_G006-M1 (streaming consumers / provider-native patterns) and DPQ_G006-L4 (SageMaker feature store/training pipelines) — however, the response explicitly states the patterns are reproducible with adaptation, keeping this at Medium rather than Large.\n\nThe sufficiency criterion requires only that one tier's resolution criterion is met; no additional AND-states facts are listed for this question. Both conditions of Medium are met. is_sufficient = true."
+    },
+    {
+      "question_id": "DPQ_D001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D003",
+      "answer": true,
+      "confidence": "medium",
+      "provider_answers": {
+        "aws": "This provider's industry IoT services — IoT Greengrass, IoT Core and IoT SiteWise — are central to the factory-floor architecture. IoT SiteWise in particular gives us the industrial asset-modelling layer, with OPC-UA ingestion, built-in equipment hierarchies and direct integration with the on-premises SCADA and historian data already flowing through Outposts. The other providers have equivalents, but switching would mean re-modelling the existing asset hierarchy and re-integrating the OPC-UA pipelines against the target platform's schema. ElastiCache handles real-time device-state caching too, but the bigger tie is the SiteWise asset models and the Greengrass edge components already embedded across all four factories — replacing those means re-engineering the data model and the edge runtime, not just swapping a managed-service wrapper."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer names provider-specific industry services integral to the workload (e.g. clinical NLP, industry AI scoring, digital twins, an integrated media pipeline, a supply chain platform, a standalone industry data model, a telco-edge platform, or an architecture designed by the provider's industry advisory team); AND (2) alternatives exist on other providers or in third-party tools, so switching means retraining, re-integrating or re-modelling. — quote: \"IoT SiteWise in particular gives us the industrial asset-modelling layer, with OPC-UA ingestion, built-in equipment hierarchies and direct integration with the on-premises SCADA and historian data already flowing through Outposts. The other providers have equivalents, but switching would mean re-modelling the existing asset hierarchy and re-integrating the OPC-UA pipelines against the target platform's schema. ... the SiteWise asset models and the Greengrass edge components already embedded across all four factories — replacing those means re-engineering the data model and the edge runtime, not just swapping a managed-service wrapper.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_D003-M2",
+      "supporting_evidence": "AWS entry — answer_quote: \"IoT SiteWise in particular gives us the industrial asset-modelling layer, with OPC-UA ingestion, built-in equipment hierarchies and direct integration with the on-premises SCADA and historian data already flowing through Outposts. The other providers have equivalents, but switching would mean re-modelling the existing asset hierarchy and re-integrating the OPC-UA pipelines against the target platform's schema. ... the SiteWise asset models and the Greengrass edge components already embedded across all four factories — replacing those means re-engineering the data model and the edge runtime, not just swapping a managed-service wrapper.\"\n\nCriterion_met: Medium — both conditions satisfied:\n(1) Provider-specific industry services integral to the workload: The response explicitly names AWS IoT SiteWise (industrial asset-modelling layer, equipment hierarchies, OPC-UA ingestion, SCADA/historian integration) and AWS IoT Greengrass (edge components embedded across all four factories). These are AWS-proprietary industrial IoT services functioning as the core architecture of the factory-floor workload. This maps to finding DPQ_D003-M2 (Industry-Specific Digital Twin and IoT Platform Dependencies: industrial assets modelled in a provider's digital twin platform with asset models and cloud analytics).\n(2) Alternatives exist but switching requires re-modelling/re-integrating: The response explicitly states \"The other providers have equivalents\" confirming alternatives exist, and \"switching would mean re-modelling the existing asset hierarchy and re-integrating the OPC-UA pipelines against the target platform's schema\" and \"replacing those means re-engineering the data model and the edge runtime.\" This unambiguously states that switching requires re-modelling and re-integrating, meeting the second condition.\n\nLarge tier is NOT met: The workload uses AWS's industry-specific IoT/digital-twin services (SiteWise, Greengrass), but the response does not establish these are proprietary platforms with no equivalent elsewhere — it explicitly states \"The other providers have equivalents.\" There is no claim of a full vertical application suite (EHR, core banking), government isolated environment, or uncompressed broadcast video transport.\n\nRequired facts: Both required facts are stated. Fact 1 (provider-specific industry services integral to workload) — stated via IoT SiteWise and Greengrass named and described as central to architecture. Fact 2 (alternatives exist, switching means re-modelling/re-integrating) — stated explicitly in the response.\n\nFinding used (Severity Test): DPQ_D003-M2."
+    },
+    {
+      "question_id": "DPQ_D004",
+      "answer": true,
+      "confidence": "medium",
+      "provider_answers": {
+        "aws": "We stood the workload up from the provider's Industrial IoT reference architectures — the ones that wire Greengrass, IoT Core, Timestream and SageMaker into validated edge-to-cloud patterns — and used the Well-Architected reviews (IoT and Machine Learning lenses) as design guidance, with the Outposts build following the provider's published low-latency hybrid-compute patterns. That's as far as it went, though: there's no accumulated assessment data or custom landing zone riding on top. The team knows these patterns — edge ingestion, time-series storage, ML inference — in their own right, so reproducing them elsewhere is a matter of remapping to the equivalent services."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Medium",
+          "rationale": "Medium: ALL of: (1) the answer identifies provider solution templates or reference architectures used for initial deployment; AND (2) names the provider-specific services integrated; AND (3) the architectural patterns are standard and the team understands them independently of the provider's implementation. — quote: \"stood the workload up from the provider's Industrial IoT reference architectures — the ones that wire Greengrass, IoT Core, Timestream and SageMaker into validated edge-to-cloud patterns — and used the Well-Architected reviews (IoT and Machine Learning lenses) as design guidance ... The team knows these patterns — edge ingestion, time-series storage, ML inference — in their own right, so reproducing them elsewhere is a matter of remapping to the equivalent services.\""
+        }
+      ],
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_D004-M1",
+      "supporting_evidence": "AWS entry:\n\nAnswer quote: \"stood the workload up from the provider's Industrial IoT reference architectures — the ones that wire Greengrass, IoT Core, Timestream and SageMaker into validated edge-to-cloud patterns — and used the Well-Architected reviews (IoT and Machine Learning lenses) as design guidance ... The team knows these patterns — edge ingestion, time-series storage, ML inference — in their own right, so reproducing them elsewhere is a matter of remapping to the equivalent services.\"\n\nThis meets the Medium resolution criterion on all three conditions:\n\n(1) Provider solution templates / reference architectures used for initial deployment: The response explicitly states the workload was \"stood up from the provider's Industrial IoT reference architectures,\" confirming use of provider reference architectures for initial deployment. No other reading is possible.\n\n(2) Names the provider-specific services integrated: The response names Greengrass, IoT Core, Timestream, and SageMaker — all AWS-specific managed services — as the components wired together by those architectures.\n\n(3) Architectural patterns are standard and the team understands them independently: The response states \"The team knows these patterns — edge ingestion, time-series storage, ML inference — in their own right, so reproducing them elsewhere is a matter of remapping to the equivalent services.\" This unambiguously confirms the patterns are well-understood independently of the provider's implementation, and recreation is rewriting/remapping rather than reinventing.\n\nThe response also explicitly rules out Large-tier features: \"there's no accumulated assessment data or custom landing zone riding on top,\" excluding DPQ_D004-L1/L2/L3 scenarios. Well-Architected reviews were used only \"as design guidance,\" not as a system of record for audit history, confirming Small/Medium boundary.\n\nRelevant finding: DPQ_D004-M1 — reference architectures and solution templates hard-wire multiple provider services into pre-built IaC that must be fully rewritten for alternative providers. The workload was deployed from an IoT reference architecture wiring Greengrass, IoT Core, Timestream, and SageMaker together — consistent with this finding. Medium tier confirmed."
+    },
+    {
+      "question_id": "DPQ_D005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D006",
+      "answer": true,
+      "confidence": "medium",
+      "severity_tier": "Medium",
+      "supporting_finding_id": "DPQ_D006-M5",
+      "supporting_evidence": "The answer states \"SageMaker for predictive maintenance models.\" SageMaker is a named, specific AWS-managed ML platform service used to build and deploy predictive maintenance models. The Medium tier resolution criterion states: \"The answer names the specific service AND the nature of the dependency is one where alternatives exist.\" SageMaker has functional equivalents on other providers (Azure Machine Learning, Google Vertex AI) and in open-source (MLflow, Kubeflow), so the workload is not locked into a capability that cannot be replicated — it can be migrated, but with substantial work rebuilding ML pipelines, model registries, and retraining/deployment configurations. No detail in the answer indicates proprietary accelerator hardware, non-exportable fine-tuned weights, or any other Large-tier exclusive capability. The dependency is at the managed ML platform layer (pipeline definitions, model registry, deployment), not at the hardware/compiler or non-exportable model layer. Finding DPQ_D006-M5 matches: \"AI/ML platform pipeline definitions, model registries, and feature stores that are provider-specific: ML platform pipelines, model registries, and feature stores are provider-specific, requiring systematic recreation on the target platform.\" The answer is sufficient to place in Medium. No product detail remains unresolved that would move the tier.",
+      "provider_answers": {
+        "aws": "SageMaker for predictive maintenance models"
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "severity_tier": "Medium",
+          "is_sufficient": true,
+          "rationale": "Medium: names a specific AWS ML platform service (SageMaker) where functional equivalents exist on other providers (e.g., Azure ML, Vertex AI) but migration requires rebuilding pipelines and integrations — quote: \"SageMaker for predictive maintenance models\""
+        }
+      ]
+    },
+    {
+      "question_id": "DPQ_D007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D009",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D010",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D011",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_D012",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C001",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C002",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C003",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C005",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C006",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C007",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_C008",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O001",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "5 IoT specialists on this provider, 3 OT engineers. The team has been running IoT Core, Greengrass, and Outposts in production across the 4 factories for 3+ years, with incident response and performance tuning deeply embedded in the provider's native tooling (CloudWatch, IoT Device Defender, Greengrass deployment pipelines). Troubleshooting expertise — particularly sub-10ms latency diagnostics on Direct Connect and Outposts — is concentrated in 2–3 senior individuals with no formal cross-training programme. No team members hold cross-cloud certifications or have operational experience on alternative providers."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: The answer names a provider AND ANY ONE of: (1) multi-year production operations experience on it; (2) provider-specific incident response or troubleshooting skills; (3) expertise concentrated in a small number of individuals with no cross-training. — quote: \"5 IoT specialists on this provider, 3 OT engineers. The team has been running IoT Core, Greengrass, and Outposts in production across the 4 factories for 3+ years, with incident response and performance tuning deeply embedded in the provider's native tooling ... Troubleshooting expertise — particularly sub-10ms latency diagnostics on Direct Connect and Outposts — is concentrated in 2–3 senior individuals with no formal cross-training programme. No team members hold cross-cloud certifications or have operational experience on alternative providers.\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O001-L1",
+      "supporting_evidence": "Provider: AWS.\n\nanswer_quote: \"5 IoT specialists on this provider, 3 OT engineers. The team has been running IoT Core, Greengrass, and Outposts in production across the 4 factories for 3+ years, with incident response and performance tuning deeply embedded in the provider's native tooling ... Troubleshooting expertise — particularly sub-10ms latency diagnostics on Direct Connect and Outposts — is concentrated in 2–3 senior individuals with no formal cross-training programme. No team members hold cross-cloud certifications or have operational experience on alternative providers.\"\n\nCriterion met — Large: The answer names AWS (via the provider field) AND satisfies ALL THREE sub-conditions:\n(1) Multi-year production operations experience: \"running IoT Core, Greengrass, and Outposts in production across the 4 factories for 3+ years\" — explicitly states 3+ years of production operation.\n(2) Provider-specific incident response or troubleshooting skills: \"incident response and performance tuning deeply embedded in the provider's native tooling (CloudWatch, IoT Device Defender, Greengrass deployment pipelines)\" and \"sub-10ms latency diagnostics on Direct Connect and Outposts\" — unambiguously names AWS-native services used for incident response and troubleshooting.\n(3) Expertise concentrated in a small number of individuals with no cross-training: \"concentrated in 2–3 senior individuals with no formal cross-training programme\" — explicitly states both concentration and absence of cross-training.\n\nAdditionally: \"No team members hold cross-cloud certifications or have operational experience on alternative providers\" — eliminates Small tier considerations.\n\nThe Large resolution criterion requires the provider to be named AND any one of the three conditions; here all three are met. No Medium or Small conditions apply given the explicit deep troubleshooting dependency and key-person concentration, which the Medium tier explicitly excludes.\n\nSufficiency criterion: The answer meets one tier's resolution criterion. No additional required facts are listed. Answer is sufficient.\n\nKnowledge used (Severity Test): Large tier resolution criterion. Findings by analogy: DPQ_O001-L1 (concentrated incident response/troubleshooting in proprietary toolchain), DPQ_O001-L2 (key-person dependency)."
+    },
+    {
+      "question_id": "DPQ_O002",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "$900K/year including Outposts subscription. The BU's operations team has built its platform capability entirely around this provider — dedicated platform engineers maintain Greengrass deployment runbooks, Outposts incident response procedures, and Direct Connect failover playbooks specific to its tooling. Security and compliance evidence (SOC 2, industrial control system audit trails) is mapped against the provider's control sets. Introducing a second provider would require building parallel landing zones, IaC modules, and compliance evidence packages from scratch."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: The answer names the provider AND ANY ONE of: (1) a dedicated platform team or CCoE built for that provider; (2) provider-specific runbooks and incident response procedures; (3) a compliance posture (e.g. SOC 2, ISO 27001, PCI DSS) evidenced against that provider's controls. — quote: \"dedicated platform engineers maintain Greengrass deployment runbooks, Outposts incident response procedures, and Direct Connect failover playbooks specific to its tooling. Security and compliance evidence (SOC 2, industrial control system audit trails) is mapped against the provider's control sets.\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O002-L2",
+      "supporting_evidence": "Provider: AWS (from provider field).\n\nThe response states: \"dedicated platform engineers maintain Greengrass deployment runbooks, Outposts incident response procedures, and Direct Connect failover playbooks specific to its tooling.\" This satisfies Large criterion (2): provider-specific runbooks and incident response procedures. Greengrass, Outposts, and Direct Connect are AWS-specific services, making these runbooks and procedures unambiguously tied to AWS.\n\nAdditionally, the response states: \"Security and compliance evidence (SOC 2, industrial control system audit trails) is mapped against the provider's control sets.\" This satisfies Large criterion (3): a compliance posture (SOC 2) evidenced against that provider's controls. The provider is AWS (from the provider field), and the SOC 2 evidence is explicitly mapped against AWS's control sets.\n\nThe provider is identified as AWS via the provider field (rule 1.7/1.8), so the naming condition is met.\n\nBoth condition (2) and condition (3) of the Large criterion are met — only one is required. The Large tier is confirmed.\n\nThe sufficiency criterion for this question requires only that one tier's resolution criterion is met; no additional AND-facts are listed. The answer is sufficient.\n\nFindings used (Severity Test/Known Findings): DPQ_O002-L2 (provider-specific runbooks and incident response procedures) and DPQ_O002-L3 (security and compliance posture anchored to one provider's control model)."
+    },
+    {
+      "question_id": "DPQ_O003",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "We're on Enterprise Support with an IoT specialist SA, and the team has built up a big library of CloudFormation modules — covering Greengrass component deployments, Outposts networking, IoT Core rule pipelines and Timestream ingestion — accumulated over four factory rollouts and now used org-wide. The modules bake in the sub-10ms latency configurations and the SCADA integration patterns, all written against the provider's resource schemas, so on another provider they'd have to be rebuilt from the ground up."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ANY ONE of: (1) the answer names provider-native tooling (e.g. a provider's native template language, provider-native CI/CD) with significant scale (many modules, deep hierarchies, org-wide adoption); (2) describes internal libraries wrapping a single provider's SDK. — quote: \"a big library of CloudFormation modules — covering Greengrass component deployments, Outposts networking, IoT Core rule pipelines and Timestream ingestion — accumulated over four factory rollouts and now used org-wide ... all written against the provider's resource schemas, so on another provider they'd have to be rebuilt from the ground up\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O003-L1",
+      "supporting_evidence": "AWS entry: The response states \"a big library of CloudFormation modules — covering Greengrass component deployments, Outposts networking, IoT Core rule pipelines and Timestream ingestion — accumulated over four factory rollouts and now used org-wide ... all written against the provider's resource schemas, so on another provider they'd have to be rebuilt from the ground up.\"\n\nThis meets the Large resolution criterion (1): the answer names provider-native tooling (CloudFormation is AWS's native template language) with significant scale (a large library spanning multiple domains: IoT Core, Greengrass, Outposts, Timestream), org-wide adoption (used org-wide after four factory rollouts), and explicitly states ground-up recreation would be required on another provider.\n\nCloudFormation is AWS's proprietary infrastructure-as-code template language — it is provider-native by definition in every use. (Source: general knowledge.)\n\nThe Severity Test (source) states Large applies when the BU has built extensive provider-native IaC module libraries that encode domain knowledge and would require ground-up recreation on another provider — all three elements are present: provider-native (CloudFormation), extensive scale/adoption (org-wide, multiple domains, four rollouts), and ground-up recreation confirmed.\n\nFinding DPQ_O003-L1 (source: known findings) matches: \"The BU maintains a large internal IaC module library in a provider's native template language, encoding years of standards.\" This is directly analogous.\n\nNo REQUIRED facts are listed in the sufficiency criterion beyond meeting one tier's resolution criterion, which is met. Answer is sufficient at Large tier."
+    },
+    {
+      "question_id": "DPQ_O004",
+      "answer": false,
+      "confidence": "high"
+    },
+    {
+      "question_id": "DPQ_O005",
+      "answer": true,
+      "confidence": "high",
+      "provider_answers": {
+        "aws": "This is the only cloud provider for this BU, and the foundation has been built out over time. There's a multi-account hierarchy organised by factory site and function — production, edge, ML, security, roughly 15–20 accounts — a hub-spoke topology with Transit Gateway routing between the factory VPCs and a central inspection account, federated IAM with cross-account roles tied to the on-premises Active Directory, and hybrid connectivity over dedicated Direct Connect circuits carrying the sub-10ms latency the SCADA/OT systems need. Custom Service Control Policies enforce the OT security boundaries and data-residency rules aligned to IEC 62443, and Outposts racks in two factories extend the foundation onto the factory floor. There's nothing equivalent on another cloud, and between the physical Direct Connect infrastructure and the OT regulatory requirements, replicating it elsewhere would be very hard."
+      },
+      "provider_tiers": [
+        {
+          "provider": "aws",
+          "is_sufficient": true,
+          "severity_tier": "Large",
+          "rationale": "Large: ALL of: (1) the answer names the provider; AND (2) describes multiple foundation layers (account structure, networking, identity, governance, or compliance); AND (3) gives indicators of maturity such as account/subscription counts, custom policies, years of refinement, or hybrid physical connectivity. — quote: \"multi-account hierarchy organised by factory site and function — production, edge, ML, security, roughly 15–20 accounts — a hub-spoke topology with Transit Gateway routing between the factory VPCs and a central inspection account, federated IAM with cross-account roles tied to the on-premises Active Directory ... dedicated Direct Connect circuits ... Custom Service Control Policies enforce the OT security boundaries and data-residency rules ... There's nothing equivalent on another cloud\""
+        }
+      ],
+      "severity_tier": "Large",
+      "supporting_finding_id": "DPQ_O005-L4",
+      "supporting_evidence": "Entry: provider=aws.\n\nanswer_quote: \"multi-account hierarchy organised by factory site and function — production, edge, ML, security, roughly 15–20 accounts — a hub-spoke topology with Transit Gateway routing between the factory VPCs and a central inspection account, federated IAM with cross-account roles tied to the on-premises Active Directory ... dedicated Direct Connect circuits ... Custom Service Control Policies enforce the OT security boundaries and data-residency rules ... There's nothing equivalent on another cloud\"\n\ncriterion_met: Large — ALL of: (1) the answer names the provider; (2) describes multiple foundation layers; (3) gives indicators of maturity.\n\nCondition (1): The provider field is \"aws\" and the response refers to \"This is the only cloud provider for this BU\" with AWS-specific services (Transit Gateway, Direct Connect, Service Control Policies, Outposts) — provider identity is unambiguous.\n\nCondition (2): Multiple foundation layers are described:\n- Account structure: \"multi-account hierarchy organised by factory site and function — production, edge, ML, security, roughly 15–20 accounts\"\n- Networking: \"hub-spoke topology with Transit Gateway routing between the factory VPCs and a central inspection account\"\n- Identity: \"federated IAM with cross-account roles tied to the on-premises Active Directory\"\n- Governance: \"Custom Service Control Policies enforce the OT security boundaries and data-residency rules aligned to IEC 62443\"\n- Hybrid connectivity: \"dedicated Direct Connect circuits carrying the sub-10ms latency the SCADA/OT systems need\"\n- Physical extension: \"Outposts racks in two factories\"\n\nCondition (3): Indicators of maturity are present — account counts (~15–20), custom SCPs, dedicated physical Direct Connect circuits, Outposts racks, compliance alignment to IEC 62443, and the statement \"foundation has been built out over time.\"\n\nNo equivalent on another provider: \"There's nothing equivalent on another cloud\" — explicitly rules out Medium tier condition (B) and Small tier condition (B).\n\nFindings (Severity Test knowledge): DPQ_O005-L4 (hub-spoke/Transit Gateway), DPQ_O005-L5 (dedicated Direct Connect), DPQ_O005-L3 (federated IAM/cross-account trust), DPQ_O005-L2 (custom SCPs/guardrails), DPQ_O005-L1 (multi-account hierarchy encoding business rules) all align with this response.\n\nThe sufficiency criterion for Large lists no additional required facts beyond the resolution criterion conditions. All three conditions are unambiguously met. No product detail is ambiguous in a way that would change the tier — AWS-specific services named (Transit Gateway, Direct Connect, SCPs, Outposts) are unambiguous."
+    }
+  ],
+  "question_completion": {
+    "WCQ001": "validated",
+    "WCQ002": "validated",
+    "WCQ003": "validated",
+    "WCQ004": "validated",
+    "WCQ005": "validated",
+    "WCQ006": "validated",
+    "WCQ007": "validated",
+    "WCQ008": "validated",
+    "WCQ009": "validated",
+    "WCQ010": "validated",
+    "DPQ_G001": "validated",
+    "DPQ_G002": "validated",
+    "DPQ_G003": "validated",
+    "DPQ_G004": "validated",
+    "DPQ_G005": "validated",
+    "DPQ_G006": "validated",
+    "DPQ_D001": "validated",
+    "DPQ_D002": "validated",
+    "DPQ_D003": "validated",
+    "DPQ_D004": "validated",
+    "DPQ_D005": "validated",
+    "DPQ_D006": "validated",
+    "DPQ_D007": "validated",
+    "DPQ_D008": "validated",
+    "DPQ_D009": "validated",
+    "DPQ_D010": "validated",
+    "DPQ_D011": "validated",
+    "DPQ_D012": "validated",
+    "DPQ_C001": "validated",
+    "DPQ_C002": "validated",
+    "DPQ_C003": "validated",
+    "DPQ_C004": "validated",
+    "DPQ_C005": "validated",
+    "DPQ_C006": "validated",
+    "DPQ_C007": "validated",
+    "DPQ_C008": "validated",
+    "DPQ_O001": "validated",
+    "DPQ_O002": "validated",
+    "DPQ_O003": "validated",
+    "DPQ_O004": "validated",
+    "DPQ_O005": "validated"
+  },
+  "driver_priorities": {
+    "DRV001": 5,
+    "DRV002": 2,
+    "DRV003": 3,
+    "DRV004": 3,
+    "DRV005": 2
+  }
+}

@@ -1,0 +1,196 @@
+{
+  "factors": [
+    {
+      "id": "F001",
+      "name": "Portability",
+      "shortLabel": "Portability",
+      "type": "portability",
+      "assessmentType": "workload_coupling",
+      "description": "The ability to move workloads between cloud providers with minimal modification. Higher portability reduces vendor lock-in and increases strategic flexibility.",
+      "positiveImpactDescription": "High portability enables cost optimization through provider switching, improves resilience through multi-cloud options, and reduces vendor lock-in risk.",
+      "negativeImpactDescription": "Low portability creates vendor lock-in, limits cost optimization opportunities, and increases migration risk and complexity.",
+      "tierBands": {
+        "Large": {
+          "min": 7,
+          "max": 10
+        },
+        "Medium": {
+          "min": 4,
+          "max": 6
+        },
+        "Small": {
+          "min": 1,
+          "max": 3
+        }
+      }
+    },
+    {
+      "id": "F002",
+      "name": "Interoperability",
+      "shortLabel": "Interoperability",
+      "type": "interoperability",
+      "assessmentType": "workload_coupling",
+      "description": "The degree to which workload components can work together across different cloud platforms using standard protocols and interfaces.",
+      "positiveImpactDescription": "Strong interoperability enables hybrid and multi-cloud architectures, improves integration capabilities, and supports best-of-breed service selection.",
+      "negativeImpactDescription": "Poor interoperability limits architectural options, increases integration complexity, and may force single-provider deployments.",
+      "tierBands": {
+        "Large": {
+          "min": 7,
+          "max": 10
+        },
+        "Medium": {
+          "min": 4,
+          "max": 6
+        },
+        "Small": {
+          "min": 1,
+          "max": 3
+        }
+      }
+    },
+    {
+      "id": "F003",
+      "name": "Multicloud Maturity",
+      "shortLabel": "Multicloud Maturity",
+      "type": "multicloud_maturity",
+      "assessmentType": "cross_provider_balance",
+      "description": "The organization's level of experience, processes, and tooling for managing workloads across multiple cloud providers.",
+      "positiveImpactDescription": "High multicloud maturity reduces operational overhead, improves cost management, and enables faster deployment across providers.",
+      "negativeImpactDescription": "Low multicloud maturity increases operational complexity, raises costs, and slows deployment velocity.",
+      "tierBands": {
+        "Large": {
+          "min": 7,
+          "max": 10
+        },
+        "Medium": {
+          "min": 4,
+          "max": 6
+        },
+        "Small": {
+          "min": 1,
+          "max": 3
+        }
+      }
+    },
+    {
+      "id": "F004",
+      "name": "Multicloud Skills",
+      "shortLabel": "Multicloud Skills",
+      "type": "multicloud_skills",
+      "assessmentType": "cross_provider_balance",
+      "description": "The availability of team expertise across multiple cloud platforms and multicloud management practices.",
+      "positiveImpactDescription": "Strong multicloud skills enable efficient operations, reduce operational risk, and support innovation across platforms.",
+      "negativeImpactDescription": "Limited multicloud skills increase operational costs, training needs, and risk of configuration errors.",
+      "tierBands": {
+        "Large": {
+          "min": 7,
+          "max": 10
+        },
+        "Medium": {
+          "min": 4,
+          "max": 6
+        },
+        "Small": {
+          "min": 1,
+          "max": 3
+        }
+      }
+    },
+    {
+      "id": "F005",
+      "name": "Data Gravity",
+      "shortLabel": "Data Gravity",
+      "type": "data_gravity",
+      "assessmentType": "workload_coupling",
+      "description": "The tendency of applications and services to be attracted to locations where large datasets reside due to transfer costs and latency.",
+      "positiveImpactDescription": "Low data gravity (distributed or minimal data) provides flexibility in placement and enables multi-cloud strategies.",
+      "negativeImpactDescription": "High data gravity creates strong pull toward specific provider/region, limits placement options, and increases costs for data movement.",
+      "tierBands": {
+        "Large": {
+          "min": 7,
+          "max": 10
+        },
+        "Medium": {
+          "min": 4,
+          "max": 6
+        },
+        "Small": {
+          "min": 1,
+          "max": 3
+        }
+      }
+    },
+    {
+      "id": "F006",
+      "name": "Provider-Specific Service Dependencies",
+      "shortLabel": "Provider Dependencies",
+      "type": "cloud_specific_dependencies",
+      "assessmentType": "workload_coupling",
+      "description": "Reliance on proprietary services, APIs, or features unique to a specific provider, cloud or on-premises, that a target provider does not offer.",
+      "positiveImpactDescription": "Minimal provider-specific dependencies enable portability, reduce costs, and support multi-cloud strategies.",
+      "negativeImpactDescription": "Heavy provider-specific dependencies create vendor lock-in, increase migration costs, and limit placement flexibility.",
+      "tierBands": {
+        "Large": {
+          "min": 7,
+          "max": 10
+        },
+        "Medium": {
+          "min": 4,
+          "max": 6
+        },
+        "Small": {
+          "min": 1,
+          "max": 3
+        }
+      }
+    },
+    {
+      "id": "F007",
+      "name": "Hardware/Platform Specifics",
+      "shortLabel": "Hardware Specifics",
+      "type": "hardware_platform_specifics",
+      "assessmentType": "workload_coupling",
+      "description": "Requirements for specific hardware architectures, accelerators, or platform features.",
+      "positiveImpactDescription": "Hardware-agnostic workload provides maximum placement flexibility and easier migration paths across providers.",
+      "negativeImpactDescription": "Specific hardware requirements limit provider options, increase costs, and reduce placement flexibility.",
+      "tierBands": {
+        "Large": {
+          "min": 7,
+          "max": 10
+        },
+        "Medium": {
+          "min": 4,
+          "max": 6
+        },
+        "Small": {
+          "min": 1,
+          "max": 3
+        }
+      }
+    },
+    {
+      "id": "F008",
+      "name": "Controls Maturity",
+      "shortLabel": "Controls Maturity",
+      "type": "controls_maturity",
+      "assessmentType": "cross_provider_balance",
+      "description": "Assesses the interoperability of security and operational mandates and how the implementation of these requirements either facilitates or obstructs the movement of workloads across different platforms.",
+      "positiveImpactDescription": "Outcome-based policies define functional requirements independently of the host platform, enabling compliance portability across providers.",
+      "negativeImpactDescription": "Solution-based policies mandate specific platform implementations, tethering compliance to a vendor-specific architecture and obstructing workload movement.",
+      "tierBands": {
+        "Large": {
+          "min": 7,
+          "max": 10
+        },
+        "Medium": {
+          "min": 4,
+          "max": 6
+        },
+        "Small": {
+          "min": 1,
+          "max": 3
+        }
+      }
+    }
+  ]
+}

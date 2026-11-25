@@ -1,0 +1,4472 @@
+{
+ "analysis_results": {
+  "ai_metadata": {
+   "component": "recompute",
+   "degraded": false,
+   "outcome": "recomputed",
+   "result_count": 17
+  },
+  "category": "multicloud",
+  "config_provenance": {
+   "algorithm": "sha256",
+   "files": [
+    "drivers.json",
+    "factors.json",
+    "questions.json",
+    "requirements.json",
+    "model_config.json",
+    "synergies.json",
+    "explanations.json"
+   ],
+   "generation": "base:3e1b436a6ca1ba9056e5b8b4d59d97c9d545ffce124b150357fad8fb5fd90c49",
+   "hash": "3e1b436a6ca1ba9056e5b8b4d59d97c9d545ffce124b150357fad8fb5fd90c49",
+   "overrides": 0,
+   "schema_version": 1,
+   "source": "repository"
+  },
+  "driver_assessments": {
+   "DRV001": {
+    "base_score": 54.36893203883495,
+    "difficulty": 10,
+    "difficulty_divisor": 15,
+    "difficulty_impact": 0.6000000000000001,
+    "difficulty_provenance": {
+     "requirement_ids": [
+      "REQ010",
+      "REQ016"
+     ],
+     "source": "ai_requirement_analysis"
+    },
+    "driver_max": 103.0,
+    "driver_min": -5.0,
+    "factor_adjustment": 9.0,
+    "priority": 3,
+    "score": 32.62135922330097,
+    "synergy_bonus": 10.0
+   },
+   "DRV002": {
+    "base_score": 95.08547008547009,
+    "difficulty": 10,
+    "difficulty_divisor": 15,
+    "difficulty_impact": 0.6000000000000001,
+    "difficulty_provenance": {
+     "requirement_ids": [
+      "REQ010",
+      "REQ016"
+     ],
+     "source": "ai_requirement_analysis"
+    },
+    "driver_max": 117.0,
+    "driver_min": -470.0,
+    "factor_adjustment": 105.5,
+    "priority": 2,
+    "score": 57.051282051282065,
+    "synergy_bonus": 0.0
+   },
+   "DRV003": {
+    "base_score": 89.27083333333334,
+    "difficulty": 2,
+    "difficulty_divisor": 15,
+    "difficulty_impact": 0.8823529411764706,
+    "difficulty_provenance": {
+     "requirement_ids": [
+      "REQ010"
+     ],
+     "source": "ai_requirement_analysis"
+    },
+    "driver_max": 192.0,
+    "driver_min": -560.0,
+    "factor_adjustment": 150.8,
+    "priority": 5,
+    "score": 78.76838235294119,
+    "synergy_bonus": 0.0
+   },
+   "DRV004": {
+    "base_score": 96.91729323308272,
+    "difficulty": 0,
+    "difficulty_divisor": 15,
+    "difficulty_impact": 1.0,
+    "difficulty_provenance": {
+     "requirement_ids": [],
+     "source": "no_requirements"
+    },
+    "driver_max": 133.0,
+    "driver_min": -455.0,
+    "factor_adjustment": 124.8,
+    "priority": 5,
+    "score": 96.91729323308272,
+    "synergy_bonus": 0.0
+   },
+   "DRV005": {
+    "base_score": 93.77717391304348,
+    "difficulty": 0,
+    "difficulty_divisor": 15,
+    "difficulty_impact": 1.0,
+    "difficulty_provenance": {
+     "requirement_ids": [],
+     "source": "no_requirements"
+    },
+    "driver_max": 184.0,
+    "driver_min": -491.0,
+    "factor_adjustment": 161.10000000000002,
+    "priority": 1,
+    "score": 93.77717391304348,
+    "synergy_bonus": 10.0
+   }
+  },
+  "driver_details": {
+   "DRV001": {
+    "base_score": 54.36893203883495,
+    "base_score_bound": {
+     "max": 103.0,
+     "method": "reachable_envelope",
+     "min": -5.0,
+     "synergy_ceiling": 25.0,
+     "terms": [
+      {
+       "ceiling": 10.0,
+       "factor_id": "F005",
+       "max_contribution": 48.0,
+       "min_contribution": -0.0,
+       "name": "Data Gravity",
+       "reach_best": 0.0,
+       "reach_worst": -60.0,
+       "weight": -0.8
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F007",
+       "max_contribution": 30.0,
+       "min_contribution": -5.0,
+       "name": "Hardware/Platform Specifics",
+       "reach_best": 10.0,
+       "reach_worst": -60.0,
+       "weight": -0.5
+      }
+     ]
+    },
+    "contributing_factors": {
+     "F005": {
+      "contribution": 4.0,
+      "effect": "helps",
+      "factor_score": -5.0,
+      "name": "Data Gravity",
+      "rationale": "-5 \u00d7 -0.8 = +4; this helps Performance.",
+      "weight": -0.8
+     },
+     "F007": {
+      "contribution": -5.0,
+      "effect": "hurts",
+      "factor_score": 10.0,
+      "name": "Hardware/Platform Specifics",
+      "rationale": "10 \u00d7 -0.5 = -5; this hurts Performance.",
+      "weight": -0.5
+     }
+    },
+    "difficulty": 10,
+    "difficulty_divisor": 15,
+    "difficulty_impact": 0.6000000000000001,
+    "difficulty_provenance": {
+     "requirement_ids": [
+      "REQ010",
+      "REQ016"
+     ],
+     "source": "ai_requirement_analysis"
+    },
+    "driver_max": 103.0,
+    "driver_min": -5.0,
+    "factor_adjustment": 9.0,
+    "factor_adjustment_bounds": {
+     "max": 103.0,
+     "min": -5.0
+    },
+    "final_score": 32.62135922330097,
+    "formula": "factor_adjustment = \u03a3(factor_score \u00d7 weight) (-1.0) + synergy_bonus (10.0) = 9.0. base_score = clamp(50 + factor_adjustment / max(driver_max=103.0, 1) \u00d7 50, 0, 100) = clamp(54.36893203883495, 0, 100) = 54.36893203883495. difficulty_impact = 1 / (1 + difficulty(10) / divisor(15)) = 0.6000000000000001. final_score = base_score(54.36893203883495) \u00d7 difficulty_impact(0.6000000000000001) = 32.62135922330097. Priority 3/5 affects only the overall weighted mean, not this individual driver score.",
+    "name": "Performance",
+    "overall_weight": 0.6,
+    "overall_weighted_contribution": 19.57281553398058,
+    "priority": 3,
+    "synergy_bonus": 10.0
+   },
+   "DRV002": {
+    "base_score": 95.08547008547009,
+    "base_score_bound": {
+     "max": 117.0,
+     "method": "reachable_envelope",
+     "min": -470.0,
+     "synergy_ceiling": 0.0,
+     "terms": [
+      {
+       "ceiling": 10.0,
+       "factor_id": "F001",
+       "max_contribution": 40.0,
+       "min_contribution": -105.0,
+       "name": "Portability",
+       "reach_best": 80.0,
+       "reach_worst": -210.0,
+       "weight": 0.5
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F002",
+       "max_contribution": 12.0,
+       "min_contribution": -14.0,
+       "name": "Interoperability",
+       "reach_best": 60.0,
+       "reach_worst": -70.0,
+       "weight": 0.2
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F003",
+       "max_contribution": 5.0,
+       "min_contribution": -80.0,
+       "name": "Multicloud Maturity",
+       "reach_best": 10.0,
+       "reach_worst": -160.0,
+       "weight": 0.5
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F004",
+       "max_contribution": 0.0,
+       "min_contribution": -25.0,
+       "name": "Multicloud Skills",
+       "reach_best": 0.0,
+       "reach_worst": -50.0,
+       "weight": 0.5
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F005",
+       "max_contribution": 0.0,
+       "min_contribution": -48.0,
+       "name": "Data Gravity",
+       "reach_best": 0.0,
+       "reach_worst": -60.0,
+       "weight": 0.8
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F006",
+       "max_contribution": 56.0,
+       "min_contribution": -160.0,
+       "name": "Provider-Specific Service Dependencies",
+       "reach_best": 70.0,
+       "reach_worst": -200.0,
+       "weight": 0.8
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F007",
+       "max_contribution": 2.0,
+       "min_contribution": -12.0,
+       "name": "Hardware/Platform Specifics",
+       "reach_best": 10.0,
+       "reach_worst": -60.0,
+       "weight": 0.2
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F008",
+       "max_contribution": 2.0,
+       "min_contribution": -26.0,
+       "name": "Controls Maturity",
+       "reach_best": 10.0,
+       "reach_worst": -130.0,
+       "weight": 0.2
+      }
+     ]
+    },
+    "contributing_factors": {
+     "F001": {
+      "contribution": 38.0,
+      "effect": "helps",
+      "factor_score": 76.0,
+      "name": "Portability",
+      "rationale": "76 \u00d7 0.5 = +38; this helps Cost.",
+      "weight": 0.5
+     },
+     "F002": {
+      "contribution": 12.0,
+      "effect": "helps",
+      "factor_score": 60.0,
+      "name": "Interoperability",
+      "rationale": "60 \u00d7 0.2 = +12; this helps Cost.",
+      "weight": 0.2
+     },
+     "F003": {
+      "contribution": -0.5,
+      "effect": "hurts",
+      "factor_score": -1.0,
+      "name": "Multicloud Maturity",
+      "rationale": "-1 \u00d7 0.5 = -0.5; this hurts Cost.",
+      "weight": 0.5
+     },
+     "F004": {
+      "contribution": 0.0,
+      "effect": "none",
+      "factor_score": 0.0,
+      "name": "Multicloud Skills",
+      "rationale": "0 \u00d7 0.5 = +0; this has no effect on Cost.",
+      "weight": 0.5
+     },
+     "F005": {
+      "contribution": -4.0,
+      "effect": "hurts",
+      "factor_score": -5.0,
+      "name": "Data Gravity",
+      "rationale": "-5 \u00d7 0.8 = -4; this hurts Cost.",
+      "weight": 0.8
+     },
+     "F006": {
+      "contribution": 56.0,
+      "effect": "helps",
+      "factor_score": 70.0,
+      "name": "Provider-Specific Service Dependencies",
+      "rationale": "70 \u00d7 0.8 = +56; this helps Cost.",
+      "weight": 0.8
+     },
+     "F007": {
+      "contribution": 2.0,
+      "effect": "helps",
+      "factor_score": 10.0,
+      "name": "Hardware/Platform Specifics",
+      "rationale": "10 \u00d7 0.2 = +2; this helps Cost.",
+      "weight": 0.2
+     },
+     "F008": {
+      "contribution": 2.0,
+      "effect": "helps",
+      "factor_score": 10.0,
+      "name": "Controls Maturity",
+      "rationale": "10 \u00d7 0.2 = +2; this helps Cost.",
+      "weight": 0.2
+     }
+    },
+    "difficulty": 10,
+    "difficulty_divisor": 15,
+    "difficulty_impact": 0.6000000000000001,
+    "difficulty_provenance": {
+     "requirement_ids": [
+      "REQ010",
+      "REQ016"
+     ],
+     "source": "ai_requirement_analysis"
+    },
+    "driver_max": 117.0,
+    "driver_min": -470.0,
+    "factor_adjustment": 105.5,
+    "factor_adjustment_bounds": {
+     "max": 117.0,
+     "min": -470.0
+    },
+    "final_score": 57.051282051282065,
+    "formula": "factor_adjustment = \u03a3(factor_score \u00d7 weight) (105.5) + synergy_bonus (0.0) = 105.5. base_score = clamp(50 + factor_adjustment / max(driver_max=117.0, 1) \u00d7 50, 0, 100) = clamp(95.08547008547009, 0, 100) = 95.08547008547009. difficulty_impact = 1 / (1 + difficulty(10) / divisor(15)) = 0.6000000000000001. final_score = base_score(95.08547008547009) \u00d7 difficulty_impact(0.6000000000000001) = 57.051282051282065. Priority 2/5 affects only the overall weighted mean, not this individual driver score.",
+    "name": "Cost",
+    "overall_weight": 0.4,
+    "overall_weighted_contribution": 22.82051282051283,
+    "priority": 2,
+    "synergy_bonus": 0.0
+   },
+   "DRV003": {
+    "base_score": 89.27083333333334,
+    "base_score_bound": {
+     "max": 192.0,
+     "method": "reachable_envelope",
+     "min": -560.0,
+     "synergy_ceiling": 30.0,
+     "terms": [
+      {
+       "ceiling": 10.0,
+       "factor_id": "F001",
+       "max_contribution": 64.0,
+       "min_contribution": -168.0,
+       "name": "Portability",
+       "reach_best": 80.0,
+       "reach_worst": -210.0,
+       "weight": 0.8
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F002",
+       "max_contribution": 30.0,
+       "min_contribution": -35.0,
+       "name": "Interoperability",
+       "reach_best": 60.0,
+       "reach_worst": -70.0,
+       "weight": 0.5
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F003",
+       "max_contribution": 5.0,
+       "min_contribution": -80.0,
+       "name": "Multicloud Maturity",
+       "reach_best": 10.0,
+       "reach_worst": -160.0,
+       "weight": 0.5
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F004",
+       "max_contribution": 0.0,
+       "min_contribution": -10.0,
+       "name": "Multicloud Skills",
+       "reach_best": 0.0,
+       "reach_worst": -50.0,
+       "weight": 0.2
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F005",
+       "max_contribution": 0.0,
+       "min_contribution": -30.0,
+       "name": "Data Gravity",
+       "reach_best": 0.0,
+       "reach_worst": -60.0,
+       "weight": 0.5
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F006",
+       "max_contribution": 56.0,
+       "min_contribution": -160.0,
+       "name": "Provider-Specific Service Dependencies",
+       "reach_best": 70.0,
+       "reach_worst": -200.0,
+       "weight": 0.8
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F007",
+       "max_contribution": 2.0,
+       "min_contribution": -12.0,
+       "name": "Hardware/Platform Specifics",
+       "reach_best": 10.0,
+       "reach_worst": -60.0,
+       "weight": 0.2
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F008",
+       "max_contribution": 5.0,
+       "min_contribution": -65.0,
+       "name": "Controls Maturity",
+       "reach_best": 10.0,
+       "reach_worst": -130.0,
+       "weight": 0.5
+      }
+     ]
+    },
+    "contributing_factors": {
+     "F001": {
+      "contribution": 60.800000000000004,
+      "effect": "helps",
+      "factor_score": 76.0,
+      "name": "Portability",
+      "rationale": "76 \u00d7 0.8 = +60.8; this helps Resilience.",
+      "weight": 0.8
+     },
+     "F002": {
+      "contribution": 30.0,
+      "effect": "helps",
+      "factor_score": 60.0,
+      "name": "Interoperability",
+      "rationale": "60 \u00d7 0.5 = +30; this helps Resilience.",
+      "weight": 0.5
+     },
+     "F003": {
+      "contribution": -0.5,
+      "effect": "hurts",
+      "factor_score": -1.0,
+      "name": "Multicloud Maturity",
+      "rationale": "-1 \u00d7 0.5 = -0.5; this hurts Resilience.",
+      "weight": 0.5
+     },
+     "F004": {
+      "contribution": 0.0,
+      "effect": "none",
+      "factor_score": 0.0,
+      "name": "Multicloud Skills",
+      "rationale": "0 \u00d7 0.2 = +0; this has no effect on Resilience.",
+      "weight": 0.2
+     },
+     "F005": {
+      "contribution": -2.5,
+      "effect": "hurts",
+      "factor_score": -5.0,
+      "name": "Data Gravity",
+      "rationale": "-5 \u00d7 0.5 = -2.5; this hurts Resilience.",
+      "weight": 0.5
+     },
+     "F006": {
+      "contribution": 56.0,
+      "effect": "helps",
+      "factor_score": 70.0,
+      "name": "Provider-Specific Service Dependencies",
+      "rationale": "70 \u00d7 0.8 = +56; this helps Resilience.",
+      "weight": 0.8
+     },
+     "F007": {
+      "contribution": 2.0,
+      "effect": "helps",
+      "factor_score": 10.0,
+      "name": "Hardware/Platform Specifics",
+      "rationale": "10 \u00d7 0.2 = +2; this helps Resilience.",
+      "weight": 0.2
+     },
+     "F008": {
+      "contribution": 5.0,
+      "effect": "helps",
+      "factor_score": 10.0,
+      "name": "Controls Maturity",
+      "rationale": "10 \u00d7 0.5 = +5; this helps Resilience.",
+      "weight": 0.5
+     }
+    },
+    "difficulty": 2,
+    "difficulty_divisor": 15,
+    "difficulty_impact": 0.8823529411764706,
+    "difficulty_provenance": {
+     "requirement_ids": [
+      "REQ010"
+     ],
+     "source": "ai_requirement_analysis"
+    },
+    "driver_max": 192.0,
+    "driver_min": -560.0,
+    "factor_adjustment": 150.8,
+    "factor_adjustment_bounds": {
+     "max": 192.0,
+     "min": -560.0
+    },
+    "final_score": 78.76838235294119,
+    "formula": "factor_adjustment = \u03a3(factor_score \u00d7 weight) (150.8) + synergy_bonus (0.0) = 150.8. base_score = clamp(50 + factor_adjustment / max(driver_max=192.0, 1) \u00d7 50, 0, 100) = clamp(89.27083333333334, 0, 100) = 89.27083333333334. difficulty_impact = 1 / (1 + difficulty(2) / divisor(15)) = 0.8823529411764706. final_score = base_score(89.27083333333334) \u00d7 difficulty_impact(0.8823529411764706) = 78.76838235294119. Priority 5/5 affects only the overall weighted mean, not this individual driver score.",
+    "name": "Resilience",
+    "overall_weight": 1.0,
+    "overall_weighted_contribution": 78.76838235294119,
+    "priority": 5,
+    "synergy_bonus": 0.0
+   },
+   "DRV004": {
+    "base_score": 96.91729323308272,
+    "base_score_bound": {
+     "max": 133.0,
+     "method": "reachable_envelope",
+     "min": -455.0,
+     "synergy_ceiling": 0.0,
+     "terms": [
+      {
+       "ceiling": 10.0,
+       "factor_id": "F001",
+       "max_contribution": 40.0,
+       "min_contribution": -105.0,
+       "name": "Portability",
+       "reach_best": 80.0,
+       "reach_worst": -210.0,
+       "weight": 0.5
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F002",
+       "max_contribution": 48.0,
+       "min_contribution": -56.0,
+       "name": "Interoperability",
+       "reach_best": 60.0,
+       "reach_worst": -70.0,
+       "weight": 0.8
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F003",
+       "max_contribution": 2.0,
+       "min_contribution": -32.0,
+       "name": "Multicloud Maturity",
+       "reach_best": 10.0,
+       "reach_worst": -160.0,
+       "weight": 0.2
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F004",
+       "max_contribution": 0.0,
+       "min_contribution": -10.0,
+       "name": "Multicloud Skills",
+       "reach_best": 0.0,
+       "reach_worst": -50.0,
+       "weight": 0.2
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F005",
+       "max_contribution": 0.0,
+       "min_contribution": -48.0,
+       "name": "Data Gravity",
+       "reach_best": 0.0,
+       "reach_worst": -60.0,
+       "weight": 0.8
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F006",
+       "max_contribution": 35.0,
+       "min_contribution": -100.0,
+       "name": "Provider-Specific Service Dependencies",
+       "reach_best": 70.0,
+       "reach_worst": -200.0,
+       "weight": 0.5
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F008",
+       "max_contribution": 8.0,
+       "min_contribution": -104.0,
+       "name": "Controls Maturity",
+       "reach_best": 10.0,
+       "reach_worst": -130.0,
+       "weight": 0.8
+      }
+     ]
+    },
+    "contributing_factors": {
+     "F001": {
+      "contribution": 38.0,
+      "effect": "helps",
+      "factor_score": 76.0,
+      "name": "Portability",
+      "rationale": "76 \u00d7 0.5 = +38; this helps Compliance & Regulatory.",
+      "weight": 0.5
+     },
+     "F002": {
+      "contribution": 48.0,
+      "effect": "helps",
+      "factor_score": 60.0,
+      "name": "Interoperability",
+      "rationale": "60 \u00d7 0.8 = +48; this helps Compliance & Regulatory.",
+      "weight": 0.8
+     },
+     "F003": {
+      "contribution": -0.2,
+      "effect": "hurts",
+      "factor_score": -1.0,
+      "name": "Multicloud Maturity",
+      "rationale": "-1 \u00d7 0.2 = -0.2; this hurts Compliance & Regulatory.",
+      "weight": 0.2
+     },
+     "F004": {
+      "contribution": 0.0,
+      "effect": "none",
+      "factor_score": 0.0,
+      "name": "Multicloud Skills",
+      "rationale": "0 \u00d7 0.2 = +0; this has no effect on Compliance & Regulatory.",
+      "weight": 0.2
+     },
+     "F005": {
+      "contribution": -4.0,
+      "effect": "hurts",
+      "factor_score": -5.0,
+      "name": "Data Gravity",
+      "rationale": "-5 \u00d7 0.8 = -4; this hurts Compliance & Regulatory.",
+      "weight": 0.8
+     },
+     "F006": {
+      "contribution": 35.0,
+      "effect": "helps",
+      "factor_score": 70.0,
+      "name": "Provider-Specific Service Dependencies",
+      "rationale": "70 \u00d7 0.5 = +35; this helps Compliance & Regulatory.",
+      "weight": 0.5
+     },
+     "F008": {
+      "contribution": 8.0,
+      "effect": "helps",
+      "factor_score": 10.0,
+      "name": "Controls Maturity",
+      "rationale": "10 \u00d7 0.8 = +8; this helps Compliance & Regulatory.",
+      "weight": 0.8
+     }
+    },
+    "difficulty": 0,
+    "difficulty_divisor": 15,
+    "difficulty_impact": 1.0,
+    "difficulty_provenance": {
+     "requirement_ids": [],
+     "source": "no_requirements"
+    },
+    "driver_max": 133.0,
+    "driver_min": -455.0,
+    "factor_adjustment": 124.8,
+    "factor_adjustment_bounds": {
+     "max": 133.0,
+     "min": -455.0
+    },
+    "final_score": 96.91729323308272,
+    "formula": "factor_adjustment = \u03a3(factor_score \u00d7 weight) (124.8) + synergy_bonus (0.0) = 124.8. base_score = clamp(50 + factor_adjustment / max(driver_max=133.0, 1) \u00d7 50, 0, 100) = clamp(96.91729323308272, 0, 100) = 96.91729323308272. difficulty_impact = 1 / (1 + difficulty(0) / divisor(15)) = 1.0. final_score = base_score(96.91729323308272) \u00d7 difficulty_impact(1.0) = 96.91729323308272. Priority 5/5 affects only the overall weighted mean, not this individual driver score.",
+    "name": "Compliance & Regulatory",
+    "overall_weight": 1.0,
+    "overall_weighted_contribution": 96.91729323308272,
+    "priority": 5,
+    "synergy_bonus": 0.0
+   },
+   "DRV005": {
+    "base_score": 93.77717391304348,
+    "base_score_bound": {
+     "max": 184.0,
+     "method": "reachable_envelope",
+     "min": -491.0,
+     "synergy_ceiling": 25.0,
+     "terms": [
+      {
+       "ceiling": 10.0,
+       "factor_id": "F001",
+       "max_contribution": 64.0,
+       "min_contribution": -168.0,
+       "name": "Portability",
+       "reach_best": 80.0,
+       "reach_worst": -210.0,
+       "weight": 0.8
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F002",
+       "max_contribution": 30.0,
+       "min_contribution": -35.0,
+       "name": "Interoperability",
+       "reach_best": 60.0,
+       "reach_worst": -70.0,
+       "weight": 0.5
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F003",
+       "max_contribution": 2.0,
+       "min_contribution": -32.0,
+       "name": "Multicloud Maturity",
+       "reach_best": 10.0,
+       "reach_worst": -160.0,
+       "weight": 0.2
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F004",
+       "max_contribution": 0.0,
+       "min_contribution": -10.0,
+       "name": "Multicloud Skills",
+       "reach_best": 0.0,
+       "reach_worst": -50.0,
+       "weight": 0.2
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F005",
+       "max_contribution": 0.0,
+       "min_contribution": -30.0,
+       "name": "Data Gravity",
+       "reach_best": 0.0,
+       "reach_worst": -60.0,
+       "weight": 0.5
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F006",
+       "max_contribution": 56.0,
+       "min_contribution": -160.0,
+       "name": "Provider-Specific Service Dependencies",
+       "reach_best": 70.0,
+       "reach_worst": -200.0,
+       "weight": 0.8
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F007",
+       "max_contribution": 5.0,
+       "min_contribution": -30.0,
+       "name": "Hardware/Platform Specifics",
+       "reach_best": 10.0,
+       "reach_worst": -60.0,
+       "weight": 0.5
+      },
+      {
+       "ceiling": 10.0,
+       "factor_id": "F008",
+       "max_contribution": 2.0,
+       "min_contribution": -26.0,
+       "name": "Controls Maturity",
+       "reach_best": 10.0,
+       "reach_worst": -130.0,
+       "weight": 0.2
+      }
+     ]
+    },
+    "contributing_factors": {
+     "F001": {
+      "contribution": 60.800000000000004,
+      "effect": "helps",
+      "factor_score": 76.0,
+      "name": "Portability",
+      "rationale": "76 \u00d7 0.8 = +60.8; this helps Vendor Lock-in Avoidance.",
+      "weight": 0.8
+     },
+     "F002": {
+      "contribution": 30.0,
+      "effect": "helps",
+      "factor_score": 60.0,
+      "name": "Interoperability",
+      "rationale": "60 \u00d7 0.5 = +30; this helps Vendor Lock-in Avoidance.",
+      "weight": 0.5
+     },
+     "F003": {
+      "contribution": -0.2,
+      "effect": "hurts",
+      "factor_score": -1.0,
+      "name": "Multicloud Maturity",
+      "rationale": "-1 \u00d7 0.2 = -0.2; this hurts Vendor Lock-in Avoidance.",
+      "weight": 0.2
+     },
+     "F004": {
+      "contribution": 0.0,
+      "effect": "none",
+      "factor_score": 0.0,
+      "name": "Multicloud Skills",
+      "rationale": "0 \u00d7 0.2 = +0; this has no effect on Vendor Lock-in Avoidance.",
+      "weight": 0.2
+     },
+     "F005": {
+      "contribution": -2.5,
+      "effect": "hurts",
+      "factor_score": -5.0,
+      "name": "Data Gravity",
+      "rationale": "-5 \u00d7 0.5 = -2.5; this hurts Vendor Lock-in Avoidance.",
+      "weight": 0.5
+     },
+     "F006": {
+      "contribution": 56.0,
+      "effect": "helps",
+      "factor_score": 70.0,
+      "name": "Provider-Specific Service Dependencies",
+      "rationale": "70 \u00d7 0.8 = +56; this helps Vendor Lock-in Avoidance.",
+      "weight": 0.8
+     },
+     "F007": {
+      "contribution": 5.0,
+      "effect": "helps",
+      "factor_score": 10.0,
+      "name": "Hardware/Platform Specifics",
+      "rationale": "10 \u00d7 0.5 = +5; this helps Vendor Lock-in Avoidance.",
+      "weight": 0.5
+     },
+     "F008": {
+      "contribution": 2.0,
+      "effect": "helps",
+      "factor_score": 10.0,
+      "name": "Controls Maturity",
+      "rationale": "10 \u00d7 0.2 = +2; this helps Vendor Lock-in Avoidance.",
+      "weight": 0.2
+     }
+    },
+    "difficulty": 0,
+    "difficulty_divisor": 15,
+    "difficulty_impact": 1.0,
+    "difficulty_provenance": {
+     "requirement_ids": [],
+     "source": "no_requirements"
+    },
+    "driver_max": 184.0,
+    "driver_min": -491.0,
+    "factor_adjustment": 161.10000000000002,
+    "factor_adjustment_bounds": {
+     "max": 184.0,
+     "min": -491.0
+    },
+    "final_score": 93.77717391304348,
+    "formula": "factor_adjustment = \u03a3(factor_score \u00d7 weight) (151.1) + synergy_bonus (10.0) = 161.10000000000002. base_score = clamp(50 + factor_adjustment / max(driver_max=184.0, 1) \u00d7 50, 0, 100) = clamp(93.77717391304348, 0, 100) = 93.77717391304348. difficulty_impact = 1 / (1 + difficulty(0) / divisor(15)) = 1.0. final_score = base_score(93.77717391304348) \u00d7 difficulty_impact(1.0) = 93.77717391304348. Priority 1/5 affects only the overall weighted mean, not this individual driver score.",
+    "name": "Vendor Lock-in Avoidance",
+    "overall_weight": 0.2,
+    "overall_weighted_contribution": 18.7554347826087,
+    "priority": 1,
+    "synergy_bonus": 10.0
+   }
+  },
+  "driver_priorities": {
+   "DRV001": 3,
+   "DRV002": 2,
+   "DRV003": 5,
+   "DRV004": 5,
+   "DRV005": 1
+  },
+  "factor_assessments": {
+   "F001": {
+    "contributing_questions": [
+     {
+      "impact": 10.0,
+      "magnitude_breakdown": {
+       "equation": "absence of harm \u2192 configured tier maximum = 10",
+       "explanation": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+       "method": "tier_maximum",
+       "result": 10,
+       "tier_max": 10
+      },
+      "question_id": "WCQ001",
+      "rationale": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+      "source": "tier_max_no",
+      "tier": "Large"
+     },
+     {
+      "impact": 10.0,
+      "magnitude_breakdown": {
+       "equation": "absence of harm \u2192 configured tier maximum = 10",
+       "explanation": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+       "method": "tier_maximum",
+       "result": 10,
+       "tier_max": 10
+      },
+      "question_id": "WCQ002",
+      "rationale": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+      "source": "tier_max_no",
+      "tier": "Large"
+     },
+     {
+      "impact": 10.0,
+      "magnitude_breakdown": {
+       "equation": "absence of harm \u2192 configured tier maximum = 10",
+       "explanation": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+       "method": "tier_maximum",
+       "result": 10,
+       "tier_max": 10
+      },
+      "question_id": "WCQ003",
+      "rationale": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+      "source": "tier_max_no",
+      "tier": "Large"
+     },
+     {
+      "impact": 10.0,
+      "magnitude_breakdown": {
+       "equation": "absence of harm \u2192 configured tier maximum = 10",
+       "explanation": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+       "method": "tier_maximum",
+       "result": 10,
+       "tier_max": 10
+      },
+      "question_id": "WCQ004",
+      "rationale": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+      "source": "tier_max_no",
+      "tier": "Large"
+     },
+     {
+      "impact": 10.0,
+      "magnitude_breakdown": {
+       "equation": "absence of harm \u2192 configured tier maximum = 10",
+       "explanation": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+       "method": "tier_maximum",
+       "result": 10,
+       "tier_max": 10
+      },
+      "question_id": "WCQ005",
+      "rationale": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+      "source": "tier_max_no",
+      "tier": "Large"
+     },
+     {
+      "impact": 10.0,
+      "magnitude_breakdown": {
+       "equation": "absence of harm \u2192 configured tier maximum = 10",
+       "explanation": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+       "method": "tier_maximum",
+       "result": 10,
+       "tier_max": 10
+      },
+      "question_id": "WCQ006",
+      "rationale": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+      "source": "tier_max_no",
+      "tier": "Large"
+     },
+     {
+      "impact": 10.0,
+      "magnitude_breakdown": {
+       "equation": "absence of harm \u2192 configured tier maximum = 10",
+       "explanation": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+       "method": "tier_maximum",
+       "result": 10,
+       "tier_max": 10
+      },
+      "question_id": "WCQ007",
+      "rationale": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+      "source": "tier_max_no",
+      "tier": "Large"
+     },
+     {
+      "impact": 10.0,
+      "magnitude_breakdown": {
+       "equation": "absence of harm \u2192 configured tier maximum = 10",
+       "explanation": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+       "method": "tier_maximum",
+       "result": 10,
+       "tier_max": 10
+      },
+      "question_id": "WCQ008",
+      "rationale": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+      "source": "tier_max_no",
+      "tier": "Large"
+     },
+     {
+      "impact": 0.0,
+      "question_id": "DPQ_G001",
+      "rationale": "The response states data volume and sync jobs in S3, which is a data-gravity/access-frequency fact with no stated modification effort to move the workload's code, logic, or architecture.",
+      "sign": -1,
+      "source": "not_linked",
+      "tier": "None"
+     },
+     {
+      "impact": -4.0,
+      "question_id": "DPQ_O003",
+      "rationale": "\"infrastructure code is written for this provider, but it is based on Terraform\" meets portable IaC with provider-specific resource definitions, low in the Medium tier.",
+      "source": "ai",
+      "tier": "Medium"
+     }
+    ],
+    "interpretation": "Very strong positive: High portability enables cost optimization through provider switching, improves resilience through multi-cloud options, and reduces vendor lock-in risk.",
+    "score": 76.0
+   },
+   "F002": {
+    "contributing_questions": [
+     {
+      "impact": 10.0,
+      "magnitude_breakdown": {
+       "equation": "absence of harm \u2192 configured tier maximum = 10",
+       "explanation": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+       "method": "tier_maximum",
+       "result": 10,
+       "tier_max": 10
+      },
+      "question_id": "WCQ002",
+      "rationale": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+      "source": "tier_max_no",
+      "tier": "Large"
+     },
+     {
+      "impact": 10.0,
+      "magnitude_breakdown": {
+       "equation": "absence of harm \u2192 configured tier maximum = 10",
+       "explanation": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+       "method": "tier_maximum",
+       "result": 10,
+       "tier_max": 10
+      },
+      "question_id": "WCQ003",
+      "rationale": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+      "source": "tier_max_no",
+      "tier": "Large"
+     },
+     {
+      "impact": 10.0,
+      "magnitude_breakdown": {
+       "equation": "absence of harm \u2192 configured tier maximum = 10",
+       "explanation": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+       "method": "tier_maximum",
+       "result": 10,
+       "tier_max": 10
+      },
+      "question_id": "WCQ004",
+      "rationale": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+      "source": "tier_max_no",
+      "tier": "Large"
+     },
+     {
+      "impact": 10.0,
+      "magnitude_breakdown": {
+       "equation": "absence of harm \u2192 configured tier maximum = 10",
+       "explanation": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+       "method": "tier_maximum",
+       "result": 10,
+       "tier_max": 10
+      },
+      "question_id": "WCQ005",
+      "rationale": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+      "source": "tier_max_no",
+      "tier": "Large"
+     },
+     {
+      "impact": 10.0,
+      "magnitude_breakdown": {
+       "equation": "absence of harm \u2192 configured tier maximum = 10",
+       "explanation": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+       "method": "tier_maximum",
+       "result": 10,
+       "tier_max": 10
+      },
+      "question_id": "WCQ006",
+      "rationale": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+      "source": "tier_max_no",
+      "tier": "Large"
+     },
+     {
+      "impact": 10.0,
+      "magnitude_breakdown": {
+       "equation": "absence of harm \u2192 configured tier maximum = 10",
+       "explanation": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+       "method": "tier_maximum",
+       "result": 10,
+       "tier_max": 10
+      },
+      "question_id": "WCQ007",
+      "rationale": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+      "source": "tier_max_no",
+      "tier": "Large"
+     }
+    ],
+    "interpretation": "Very strong positive: Strong interoperability enables hybrid and multi-cloud architectures, improves integration capabilities, and supports best-of-breed service selection.",
+    "score": 60.0
+   },
+   "F003": {
+    "contributing_questions": [
+     {
+      "impact": 10.0,
+      "magnitude_breakdown": {
+       "equation": "absence of harm \u2192 configured tier maximum = 10",
+       "explanation": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+       "method": "tier_maximum",
+       "result": 10,
+       "tier_max": 10
+      },
+      "question_id": "WCQ008",
+      "rationale": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+      "source": "tier_max_no",
+      "tier": "Large"
+     },
+     {
+      "impact": 0.0,
+      "question_id": "DPQ_G001",
+      "rationale": "secondary not stated in any response: migration-programme practice (cutover sequencing, data-classification governance, FinOps modelling of egress and transfer cost) that exists for one provider only (cited words labelled NEUTRAL)",
+      "sign": -1,
+      "source": "not_linked",
+      "tier": "None"
+     },
+     {
+      "impact": -9.0,
+      "question_id": "DPQ_D002",
+      "rationale": "AWS has \"the assessment found keeping it here\u2026leaves too much of the service riding on one provider\" and \"the regulator\u2026requires the mobile channel to run on a different provider\" with \"no tested exit plan\" \u2014 a binding regulatory exit mandate with no multicloud process meets Large 'binding regulatory diversification/exit-strategy mandate with no established multicloud operational process', high in the tier.",
+      "source": "ai",
+      "tier": "Large"
+     },
+     {
+      "impact": 0.0,
+      "question_id": "DPQ_C007",
+      "rationale": "All three targets have spend commitments that are already covered by other workloads, so this workload's move does not affect any commitment \u2014 balanced across targets.",
+      "sign": -1,
+      "source": "not_linked",
+      "tier": "None"
+     },
+     {
+      "impact": -2.0,
+      "question_id": "DPQ_O003",
+      "rationale": "AWS has \"infrastructure code\u2026written for this provider, but it is based on Terraform\" while Azure and GCP are not selected \u2014 Terraform is vendor-neutral tooling so adaptation is configuration-level, meets Small 'limited, bounded, or administrative' provider-shaping, middle in the tier.",
+      "source": "ai",
+      "tier": "Small"
+     }
+    ],
+    "interpretation": "Neutral - minimal influence on placement decision.",
+    "score": -1.0
+   },
+   "F004": {
+    "contributing_questions": [],
+    "interpretation": "Neutral - minimal influence on placement decision.",
+    "score": 0.0
+   },
+   "F005": {
+    "contributing_questions": [
+     {
+      "impact": -4.0,
+      "question_id": "DPQ_G001",
+      "rationale": "\"60TB including account history \u2014 replicated across two regions, with hourly sync jobs\" meets Medium multi-region replication needing per-region cutover and consistency validation, low in the tier.",
+      "source": "ai",
+      "tier": "Medium"
+     },
+     {
+      "impact": -1.0,
+      "question_id": "DPQ_G006",
+      "rationale": "\"volumes differ but are less than 10GB\" accessed three times a day meets Small infrequently-accessed dataset well below Medium volumes with budgetable egress, low in the tier.",
+      "source": "ai",
+      "tier": "Small"
+     }
+    ],
+    "interpretation": "Strong negative: High data gravity creates strong pull toward specific provider/region, limits placement options, and increases costs for data movement.",
+    "score": -5.0
+   },
+   "F006": {
+    "contributing_questions": [
+     {
+      "impact": 10.0,
+      "magnitude_breakdown": {
+       "equation": "absence of harm \u2192 configured tier maximum = 10",
+       "explanation": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+       "method": "tier_maximum",
+       "result": 10,
+       "tier_max": 10
+      },
+      "question_id": "WCQ002",
+      "rationale": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+      "source": "tier_max_no",
+      "tier": "Large"
+     },
+     {
+      "impact": 10.0,
+      "magnitude_breakdown": {
+       "equation": "absence of harm \u2192 configured tier maximum = 10",
+       "explanation": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+       "method": "tier_maximum",
+       "result": 10,
+       "tier_max": 10
+      },
+      "question_id": "WCQ003",
+      "rationale": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+      "source": "tier_max_no",
+      "tier": "Large"
+     },
+     {
+      "impact": 10.0,
+      "magnitude_breakdown": {
+       "equation": "absence of harm \u2192 configured tier maximum = 10",
+       "explanation": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+       "method": "tier_maximum",
+       "result": 10,
+       "tier_max": 10
+      },
+      "question_id": "WCQ004",
+      "rationale": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+      "source": "tier_max_no",
+      "tier": "Large"
+     },
+     {
+      "impact": 10.0,
+      "magnitude_breakdown": {
+       "equation": "absence of harm \u2192 configured tier maximum = 10",
+       "explanation": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+       "method": "tier_maximum",
+       "result": 10,
+       "tier_max": 10
+      },
+      "question_id": "WCQ005",
+      "rationale": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+      "source": "tier_max_no",
+      "tier": "Large"
+     },
+     {
+      "impact": 10.0,
+      "magnitude_breakdown": {
+       "equation": "absence of harm \u2192 configured tier maximum = 10",
+       "explanation": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+       "method": "tier_maximum",
+       "result": 10,
+       "tier_max": 10
+      },
+      "question_id": "WCQ006",
+      "rationale": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+      "source": "tier_max_no",
+      "tier": "Large"
+     },
+     {
+      "impact": 10.0,
+      "magnitude_breakdown": {
+       "equation": "absence of harm \u2192 configured tier maximum = 10",
+       "explanation": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+       "method": "tier_maximum",
+       "result": 10,
+       "tier_max": 10
+      },
+      "question_id": "WCQ007",
+      "rationale": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+      "source": "tier_max_no",
+      "tier": "Large"
+     },
+     {
+      "impact": 10.0,
+      "magnitude_breakdown": {
+       "equation": "absence of harm \u2192 configured tier maximum = 10",
+       "explanation": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+       "method": "tier_maximum",
+       "result": 10,
+       "tier_max": 10
+      },
+      "question_id": "WCQ008",
+      "rationale": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+      "source": "tier_max_no",
+      "tier": "Large"
+     }
+    ],
+    "interpretation": "Very strong positive: Minimal provider-specific dependencies enable portability, reduce costs, and support multi-cloud strategies.",
+    "score": 70.0
+   },
+   "F007": {
+    "contributing_questions": [
+     {
+      "impact": 10.0,
+      "magnitude_breakdown": {
+       "equation": "absence of harm \u2192 configured tier maximum = 10",
+       "explanation": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+       "method": "tier_maximum",
+       "result": 10,
+       "tier_max": 10
+      },
+      "question_id": "WCQ001",
+      "rationale": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+      "source": "tier_max_no",
+      "tier": "Large"
+     }
+    ],
+    "interpretation": "Strong positive: Hardware-agnostic workload provides maximum placement flexibility and easier migration paths across providers.",
+    "score": 10.0
+   },
+   "F008": {
+    "contributing_questions": [
+     {
+      "impact": 10.0,
+      "magnitude_breakdown": {
+       "equation": "absence of harm \u2192 configured tier maximum = 10",
+       "explanation": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+       "method": "tier_maximum",
+       "result": 10,
+       "tier_max": 10
+      },
+      "question_id": "WCQ006",
+      "rationale": "None of the harms this question probes are present, so the factor is credited with its configured tier maximum (10).",
+      "source": "tier_max_no",
+      "tier": "Large"
+     },
+     {
+      "impact": 0.0,
+      "question_id": "DPQ_O003",
+      "rationale": "The response states infrastructure code uses Terraform (a technology fact); no controls, compliance artefacts, or governance evidence are stated, so no consequence in F008's controls-portability dimension.",
+      "sign": -1,
+      "source": "not_linked",
+      "tier": "None"
+     }
+    ],
+    "interpretation": "Strong positive: Outcome-based policies define functional requirements independently of the host platform, enabling compliance portability across providers.",
+    "score": 10.0
+   }
+  },
+  "factor_driver_weights": {
+   "F001": {
+    "drivers": {
+     "DRV002": {
+      "driver_name": "Cost",
+      "weight": 0.5
+     },
+     "DRV003": {
+      "driver_name": "Resilience",
+      "weight": 0.8
+     },
+     "DRV004": {
+      "driver_name": "Compliance & Regulatory",
+      "weight": 0.5
+     },
+     "DRV005": {
+      "driver_name": "Vendor Lock-in Avoidance",
+      "weight": 0.8
+     }
+    },
+    "name": "Portability"
+   },
+   "F002": {
+    "drivers": {
+     "DRV002": {
+      "driver_name": "Cost",
+      "weight": 0.2
+     },
+     "DRV003": {
+      "driver_name": "Resilience",
+      "weight": 0.5
+     },
+     "DRV004": {
+      "driver_name": "Compliance & Regulatory",
+      "weight": 0.8
+     },
+     "DRV005": {
+      "driver_name": "Vendor Lock-in Avoidance",
+      "weight": 0.5
+     }
+    },
+    "name": "Interoperability"
+   },
+   "F003": {
+    "drivers": {
+     "DRV002": {
+      "driver_name": "Cost",
+      "weight": 0.5
+     },
+     "DRV003": {
+      "driver_name": "Resilience",
+      "weight": 0.5
+     },
+     "DRV004": {
+      "driver_name": "Compliance & Regulatory",
+      "weight": 0.2
+     },
+     "DRV005": {
+      "driver_name": "Vendor Lock-in Avoidance",
+      "weight": 0.2
+     }
+    },
+    "name": "Multicloud Maturity"
+   },
+   "F004": {
+    "drivers": {
+     "DRV002": {
+      "driver_name": "Cost",
+      "weight": 0.5
+     },
+     "DRV003": {
+      "driver_name": "Resilience",
+      "weight": 0.2
+     },
+     "DRV004": {
+      "driver_name": "Compliance & Regulatory",
+      "weight": 0.2
+     },
+     "DRV005": {
+      "driver_name": "Vendor Lock-in Avoidance",
+      "weight": 0.2
+     }
+    },
+    "name": "Multicloud Skills"
+   },
+   "F005": {
+    "drivers": {
+     "DRV001": {
+      "driver_name": "Performance",
+      "weight": -0.8
+     },
+     "DRV002": {
+      "driver_name": "Cost",
+      "weight": 0.8
+     },
+     "DRV003": {
+      "driver_name": "Resilience",
+      "weight": 0.5
+     },
+     "DRV004": {
+      "driver_name": "Compliance & Regulatory",
+      "weight": 0.8
+     },
+     "DRV005": {
+      "driver_name": "Vendor Lock-in Avoidance",
+      "weight": 0.5
+     }
+    },
+    "name": "Data Gravity"
+   },
+   "F006": {
+    "drivers": {
+     "DRV002": {
+      "driver_name": "Cost",
+      "weight": 0.8
+     },
+     "DRV003": {
+      "driver_name": "Resilience",
+      "weight": 0.8
+     },
+     "DRV004": {
+      "driver_name": "Compliance & Regulatory",
+      "weight": 0.5
+     },
+     "DRV005": {
+      "driver_name": "Vendor Lock-in Avoidance",
+      "weight": 0.8
+     }
+    },
+    "name": "Provider-Specific Service Dependencies"
+   },
+   "F007": {
+    "drivers": {
+     "DRV001": {
+      "driver_name": "Performance",
+      "weight": -0.5
+     },
+     "DRV002": {
+      "driver_name": "Cost",
+      "weight": 0.2
+     },
+     "DRV003": {
+      "driver_name": "Resilience",
+      "weight": 0.2
+     },
+     "DRV005": {
+      "driver_name": "Vendor Lock-in Avoidance",
+      "weight": 0.5
+     }
+    },
+    "name": "Hardware/Platform Specifics"
+   },
+   "F008": {
+    "drivers": {
+     "DRV002": {
+      "driver_name": "Cost",
+      "weight": 0.2
+     },
+     "DRV003": {
+      "driver_name": "Resilience",
+      "weight": 0.5
+     },
+     "DRV004": {
+      "driver_name": "Compliance & Regulatory",
+      "weight": 0.8
+     },
+     "DRV005": {
+      "driver_name": "Vendor Lock-in Avoidance",
+      "weight": 0.2
+     }
+    },
+    "name": "Controls Maturity"
+   }
+  },
+  "interpretation": "Good",
+  "overall_score": 74.0,
+  "provider_gravity": {
+   "current_provider": "aws",
+   "equivalent_candidates": [
+    "azure",
+    "gcp"
+   ],
+   "gravity_max_possible": 383.0625,
+   "gravity_spread": {
+    "equal_share": 33.3,
+    "shares": [
+     {
+      "difference": 9.7,
+      "gravity": 144.7,
+      "provider": "azure",
+      "share": 43.0
+     },
+     {
+      "difference": 9.7,
+      "gravity": 144.7,
+      "provider": "gcp",
+      "share": 43.0
+     },
+     {
+      "difference": -19.4,
+      "gravity": 46.8,
+      "provider": "aws",
+      "share": 13.9
+     }
+    ],
+    "total": 336.2
+   },
+   "highest_gravity_provider": null,
+   "lead_robustness": {
+    "acceptability": [
+     {
+      "first_draws": 2503.0,
+      "provider": "azure",
+      "share": 0.5006
+     },
+     {
+      "first_draws": 2497.0,
+      "provider": "gcp",
+      "share": 0.4994
+     },
+     {
+      "first_draws": 0.0,
+      "provider": "aws",
+      "share": 0.0
+     }
+    ],
+    "deciding": [
+     "DPQ_C004",
+     "DPQ_D002",
+     "DPQ_G006"
+    ],
+    "draws": 5000,
+    "firm": false,
+    "leader_share": null,
+    "leaders": [
+     "azure",
+     "gcp"
+    ],
+    "leave_one_out": [
+     {
+      "changes_lead": true,
+      "leaders": [
+       "gcp"
+      ],
+      "question_id": "DPQ_C004",
+      "short_label": "Discount Programs",
+      "totals": {
+       "aws": 46.8,
+       "azure": 130.5,
+       "gcp": 144.7
+      }
+     },
+     {
+      "changes_lead": false,
+      "leaders": [
+       "azure",
+       "gcp"
+      ],
+      "question_id": "DPQ_C007",
+      "short_label": "Spend Commitment",
+      "totals": {
+       "aws": 44.0,
+       "azure": 141.9,
+       "gcp": 141.9
+      }
+     },
+     {
+      "changes_lead": true,
+      "leaders": [
+       "aws"
+      ],
+      "question_id": "DPQ_D002",
+      "short_label": "Concentration",
+      "totals": {
+       "aws": 46.8,
+       "azure": 17.0,
+       "gcp": 17.0
+      }
+     },
+     {
+      "changes_lead": false,
+      "leaders": [
+       "azure",
+       "gcp"
+      ],
+      "question_id": "DPQ_G001",
+      "short_label": "Data Hosted in One Provider",
+      "totals": {
+       "aws": 11.3,
+       "azure": 144.7,
+       "gcp": 144.7
+      }
+     },
+     {
+      "changes_lead": true,
+      "leaders": [
+       "azure"
+      ],
+      "question_id": "DPQ_G006",
+      "short_label": "Data Consumed by One Provider",
+      "totals": {
+       "aws": 46.8,
+       "azure": 144.7,
+       "gcp": 130.5
+      }
+     },
+     {
+      "changes_lead": false,
+      "leaders": [
+       "azure",
+       "gcp"
+      ],
+      "question_id": "DPQ_O003",
+      "short_label": "BU Accelerators",
+      "totals": {
+       "aws": 38.3,
+       "azure": 144.7,
+       "gcp": 144.7
+      }
+     }
+    ],
+    "links": [
+     {
+      "credited_to": [
+       "azure"
+      ],
+      "inverted": false,
+      "question_id": "DPQ_C004",
+      "range_max": 6,
+      "range_min": 4,
+      "score": 5.0,
+      "score_source": "ai_provider_score",
+      "scored_provider": "azure",
+      "short_label": "Discount Programs",
+      "tier": "Medium",
+      "varied": true
+     },
+     {
+      "credited_to": [
+       "aws"
+      ],
+      "inverted": false,
+      "question_id": "DPQ_C007",
+      "range_max": 3,
+      "range_min": 1,
+      "score": 1.0,
+      "score_source": "ai_provider_score",
+      "scored_provider": "aws",
+      "short_label": "Spend Commitment",
+      "tier": "Small",
+      "varied": true
+     },
+     {
+      "credited_to": [
+       "azure"
+      ],
+      "inverted": false,
+      "question_id": "DPQ_C007",
+      "range_max": 3,
+      "range_min": 1,
+      "score": 1.0,
+      "score_source": "ai_provider_score",
+      "scored_provider": "azure",
+      "short_label": "Spend Commitment",
+      "tier": "Small",
+      "varied": true
+     },
+     {
+      "credited_to": [
+       "gcp"
+      ],
+      "inverted": false,
+      "question_id": "DPQ_C007",
+      "range_max": 3,
+      "range_min": 1,
+      "score": 1.0,
+      "score_source": "ai_provider_score",
+      "scored_provider": "gcp",
+      "short_label": "Spend Commitment",
+      "tier": "Small",
+      "varied": true
+     },
+     {
+      "credited_to": [
+       "azure",
+       "gcp"
+      ],
+      "inverted": true,
+      "question_id": "DPQ_D002",
+      "range_max": 10,
+      "range_min": 7,
+      "score": 9.0,
+      "score_source": "ai_provider_score",
+      "scored_provider": "aws",
+      "short_label": "Concentration",
+      "tier": "Large",
+      "varied": true
+     },
+     {
+      "credited_to": [
+       "aws"
+      ],
+      "inverted": false,
+      "question_id": "DPQ_G001",
+      "range_max": 6,
+      "range_min": 4,
+      "score": 5.0,
+      "score_source": "ai_provider_score",
+      "scored_provider": "aws",
+      "short_label": "Data Hosted in One Provider",
+      "tier": "Medium",
+      "varied": true
+     },
+     {
+      "credited_to": [
+       "gcp"
+      ],
+      "inverted": false,
+      "question_id": "DPQ_G006",
+      "range_max": 3,
+      "range_min": 1,
+      "score": 2.0,
+      "score_source": "ai_provider_score",
+      "scored_provider": "gcp",
+      "short_label": "Data Consumed by One Provider",
+      "tier": "Small",
+      "varied": true
+     },
+     {
+      "credited_to": [
+       "aws"
+      ],
+      "inverted": false,
+      "question_id": "DPQ_O003",
+      "range_max": 3,
+      "range_min": 1,
+      "score": 2.0,
+      "score_source": "ai_provider_score",
+      "scored_provider": "aws",
+      "short_label": "BU Accelerators",
+      "tier": "Small",
+      "varied": true
+     }
+    ],
+    "runner_up": null,
+    "seed": 3446998587,
+    "threshold": 0.9,
+    "tie": {
+     "equal_share": 0.5,
+     "expected_shift": {
+      "azure": -4.3,
+      "gcp": -4.3
+     },
+     "lean": null,
+     "margin": 0.01414213562373095,
+     "reason": "within_margin"
+    },
+    "totals": {
+     "aws": 46.8,
+     "azure": 144.7,
+     "gcp": 144.7
+    }
+   },
+   "migration_complexity": "medium",
+   "migration_complexity_details": {
+    "alignment_contribution": 18.2,
+    "alignment_score": 74.0,
+    "bands": {
+     "high": "over 52",
+     "low": "0\u201318",
+     "medium": "over 18 to 52"
+    },
+    "current_gravity": 46.8,
+    "formula": "(100 - alignment 74.0) \u00d7 0.7 + leaving_cost 6.1 \u00d7 0.3 = 20.0",
+    "gravity_contribution": 1.8,
+    "gravity_scale": 22.7,
+    "gravity_weight": 0.3,
+    "leaving_cost_maximum": [
+     {
+      "drivers": [
+       "DRV001",
+       "DRV002"
+      ],
+      "maximum": 70.9,
+      "priority_sum": 5,
+      "question_id": "DPQ_G001",
+      "short_label": "Data Hosted in One Provider",
+      "top_score": 10
+     },
+     {
+      "drivers": [
+       "DRV001",
+       "DRV002",
+       "DRV005"
+      ],
+      "maximum": 85.1,
+      "priority_sum": 6,
+      "question_id": "DPQ_G004",
+      "short_label": "Tightly Coupled Interface",
+      "top_score": 10
+     },
+     {
+      "drivers": [
+       "DRV001",
+       "DRV002"
+      ],
+      "maximum": 70.9,
+      "priority_sum": 5,
+      "question_id": "DPQ_G006",
+      "short_label": "Data Consumed by One Provider",
+      "top_score": 10
+     },
+     {
+      "drivers": [
+       "DRV004"
+      ],
+      "maximum": 70.9,
+      "priority_sum": 5,
+      "question_id": "DPQ_D009",
+      "short_label": "Compliance Exclusivity",
+      "top_score": 10
+     },
+     {
+      "drivers": [
+       "DRV002",
+       "DRV005"
+      ],
+      "maximum": 42.6,
+      "priority_sum": 3,
+      "question_id": "DPQ_C001",
+      "short_label": "Licence Restrictions",
+      "top_score": 10
+     },
+     {
+      "drivers": [
+       "DRV002"
+      ],
+      "maximum": 28.4,
+      "priority_sum": 2,
+      "question_id": "DPQ_C007",
+      "short_label": "Spend Commitment",
+      "top_score": 10
+     },
+     {
+      "drivers": [
+       "DRV001",
+       "DRV002",
+       "DRV003",
+       "DRV005"
+      ],
+      "maximum": 156.1,
+      "priority_sum": 11,
+      "question_id": "DPQ_O001",
+      "short_label": "Team Skills",
+      "top_score": 10
+     },
+     {
+      "drivers": [
+       "DRV002",
+       "DRV005"
+      ],
+      "maximum": 42.6,
+      "priority_sum": 3,
+      "question_id": "DPQ_O003",
+      "short_label": "BU Accelerators",
+      "top_score": 10
+     },
+     {
+      "drivers": [
+       "DRV002",
+       "DRV004"
+      ],
+      "maximum": 99.3,
+      "priority_sum": 7,
+      "question_id": "DPQ_O004",
+      "short_label": "BU Governance Controls",
+      "top_score": 10
+     },
+     {
+      "drivers": [
+       "DRV002",
+       "DRV003"
+      ],
+      "maximum": 99.3,
+      "priority_sum": 7,
+      "question_id": "DPQ_O005",
+      "short_label": "Cloud Foundation",
+      "top_score": 10
+     }
+    ],
+    "leaving_cost_sources": [
+     {
+      "driver": "DRV001",
+      "driver_name": "Performance",
+      "gravity": 21.3,
+      "priority": 3,
+      "question_id": "DPQ_G001",
+      "question_text": "Does the workload require frequent access to data already hosted in a provider?",
+      "score": 5.0,
+      "score_rationale": "The answer states about 60 TB in S3 replicated across two regions with hourly read/write sync jobs, meeting multiple Medium-tier elements; hundreds of TB and many regions are not stated.",
+      "score_source": "ai_provider_score",
+      "scored_provider": "aws",
+      "short_label": "Data Hosted in One Provider",
+      "tier": "Medium"
+     },
+     {
+      "driver": "DRV002",
+      "driver_name": "Cost",
+      "gravity": 14.2,
+      "priority": 2,
+      "question_id": "DPQ_G001",
+      "question_text": "Does the workload require frequent access to data already hosted in a provider?",
+      "score": 5.0,
+      "score_rationale": "The answer states about 60 TB in S3 replicated across two regions with hourly read/write sync jobs, meeting multiple Medium-tier elements; hundreds of TB and many regions are not stated.",
+      "score_source": "ai_provider_score",
+      "scored_provider": "aws",
+      "short_label": "Data Hosted in One Provider",
+      "tier": "Medium"
+     },
+     {
+      "driver": "DRV002",
+      "driver_name": "Cost",
+      "gravity": 2.8,
+      "priority": 2,
+      "question_id": "DPQ_C007",
+      "question_text": "Does the organization have an existing commercial spend commitment with a provid",
+      "score": 1.0,
+      "score_rationale": "The answer states this workload is ~5% of the $40M commitment and other workloads already cover the minimum regardless, so migration would not push the organisation below its threshold \u2014 placing it low in the Small band.",
+      "score_source": "ai_provider_score",
+      "scored_provider": "aws",
+      "short_label": "Spend Commitment",
+      "tier": "Small"
+     },
+     {
+      "driver": "DRV002",
+      "driver_name": "Cost",
+      "gravity": 5.7,
+      "priority": 2,
+      "question_id": "DPQ_O003",
+      "question_text": "Does the workload BU have established best practice accelerators such as referen",
+      "score": 2.0,
+      "score_rationale": "The answer states infrastructure code is Terraform-based, a multi-provider tool, meeting the Small tier threshold; no mention of many provider-specific modules or clean interfaces.",
+      "score_source": "ai_provider_score",
+      "scored_provider": "aws",
+      "short_label": "BU Accelerators",
+      "tier": "Small"
+     },
+     {
+      "driver": "DRV005",
+      "driver_name": "Vendor Lock-in Avoidance",
+      "gravity": 2.8,
+      "priority": 1,
+      "question_id": "DPQ_O003",
+      "question_text": "Does the workload BU have established best practice accelerators such as referen",
+      "score": 2.0,
+      "score_rationale": "The answer states infrastructure code is Terraform-based, a multi-provider tool, meeting the Small tier threshold; no mention of many provider-specific modules or clean interfaces.",
+      "score_source": "ai_provider_score",
+      "scored_provider": "aws",
+      "short_label": "BU Accelerators",
+      "tier": "Small"
+     }
+    ],
+    "max_leaving_cost": 766.1,
+    "normalized_gravity": 6.1,
+    "portability_weight": 0.7,
+    "score": 20.0,
+    "total_priority": 16
+   },
+   "provider_rankings": [
+    {
+     "considerations": [
+      "Performance: degraded by cross-provider data access latency and transfer overhead"
+     ],
+     "gravity_bonus": 144.7125,
+     "gravity_details": {
+      "DRV002": {
+       "driver_name": "Cost",
+       "score": 17.025,
+       "sources": [
+        {
+         "formula": "score(5) \u00d7 weight(2/16) \u00d7 22.7 = 14.2",
+         "inverted": false,
+         "priority": 2,
+         "question_id": "DPQ_C004",
+         "question_text": "Does the workload include components which qualify for discount programs which a",
+         "rationale": "Provider-specific discounts create cost advantages for this workload",
+         "rationale_source": "configuration",
+         "requirement_ids": [],
+         "score": 5.0,
+         "score_rationale": "The answer states usage-based discounts auto-applied with no separate reservation, but the cost case depends on them and replicating the rates elsewhere requires a new commitment \u2014 meeting the Medium criterion of structurally asymmetric discount mechanisms.",
+         "score_source": "ai_provider_score",
+         "scored_provider": "azure",
+         "short_label": "Discount Programs",
+         "tier": "Medium",
+         "weighted_gravity": 14.1875,
+         "weighting_source": "ai_provider_score"
+        },
+        {
+         "formula": "score(1) \u00d7 weight(2/16) \u00d7 22.7 = 2.8",
+         "inverted": false,
+         "priority": 2,
+         "question_id": "DPQ_C007",
+         "question_text": "Does the organization have an existing commercial spend commitment with a provid",
+         "rationale": "Commitment utilization maximizes discount benefits and avoids waste",
+         "rationale_source": "configuration",
+         "requirement_ids": [],
+         "score": 1.0,
+         "score_rationale": "The answer states a $100M commitment with 24 months left but that other workloads already consume it entirely, so this workload's placement does not affect the commitment threshold \u2014 similar to AWS's answer but with a larger stated commitment value.",
+         "score_source": "ai_provider_score",
+         "scored_provider": "azure",
+         "short_label": "Spend Commitment",
+         "tier": "Small",
+         "weighted_gravity": 2.8375,
+         "weighting_source": "ai_provider_score"
+        }
+       ]
+      },
+      "DRV003": {
+       "driver_name": "Resilience",
+       "score": 63.84375,
+       "sources": [
+        {
+         "formula": "score(9) \u00d7 weight(5/16) \u00d7 22.7 = 63.8",
+         "inverted": true,
+         "priority": 5,
+         "question_id": "DPQ_D002",
+         "question_text": "Are there concentration-based drivers to place this workload away from a provide",
+         "rationale": "Concentration risk mitigation improves resilience by distributing across providers",
+         "rationale_source": "configuration",
+         "requirement_ids": [],
+         "score": 9.0,
+         "score_rationale": "The answer states a DORA-mandated concentration assessment, accepted by the regulator, requires the mobile channel off AWS, names AWS as the provider to leave, and states no tested exit plan or alternative target exists.",
+         "score_source": "ai_provider_score",
+         "scored_provider": "aws",
+         "short_label": "Concentration",
+         "tier": "Large",
+         "weighted_gravity": 63.84375,
+         "weighting_source": "ai_provider_score"
+        }
+       ]
+      },
+      "DRV004": {
+       "driver_name": "Compliance & Regulatory",
+       "score": 63.84375,
+       "sources": [
+        {
+         "formula": "score(9) \u00d7 weight(5/16) \u00d7 22.7 = 63.8",
+         "inverted": true,
+         "priority": 5,
+         "question_id": "DPQ_D002",
+         "question_text": "Are there concentration-based drivers to place this workload away from a provide",
+         "rationale": "Regulatory requirements for multi-cloud distribution mandate provider diversity",
+         "rationale_source": "configuration",
+         "requirement_ids": [],
+         "score": 9.0,
+         "score_rationale": "The answer states a DORA-mandated concentration assessment, accepted by the regulator, requires the mobile channel off AWS, names AWS as the provider to leave, and states no tested exit plan or alternative target exists.",
+         "score_source": "ai_provider_score",
+         "scored_provider": "aws",
+         "short_label": "Concentration",
+         "tier": "Large",
+         "weighted_gravity": 63.84375,
+         "weighting_source": "ai_provider_score"
+        }
+       ]
+      }
+     },
+     "gravity_score": 144.7125,
+     "provider": "azure",
+     "risk_sources": [
+      {
+       "config_rationale": "Data locality reduces latency for data consumption by dependent services",
+       "driver_id": "DRV001",
+       "driver_name": "Performance",
+       "gravity": 8.5,
+       "kind": "missing_gravity",
+       "provider": "gcp",
+       "question_id": "DPQ_G006",
+       "rationale": "The answer states less than 10 GB accessed three times a day from an analytics cluster, meeting the Small tier via low-frequency access and small volume with no architectural coupling described.",
+       "short_label": "Data Consumed by One Provider"
+      },
+      {
+       "config_rationale": "Data locality reduces latency for data access",
+       "driver_id": "DRV001",
+       "driver_name": "Performance",
+       "gravity": 21.3,
+       "kind": "missing_gravity",
+       "provider": "aws",
+       "question_id": "DPQ_G001",
+       "rationale": "The answer states about 60 TB in S3 replicated across two regions with hourly read/write sync jobs, meeting multiple Medium-tier elements; hundreds of TB and many regions are not stated.",
+       "short_label": "Data Hosted in One Provider"
+      }
+     ],
+     "strengths": [
+      "Resilience: Concentration risk mitigation improves resilience by distributing across providers",
+      "Compliance & Regulatory: Regulatory requirements for multi-cloud distribution mandate provider diversity",
+      "Cost: Provider-specific discounts create cost advantages for this workload",
+      "Cost: Commitment utilization maximizes discount benefits and avoids waste"
+     ],
+     "total_score": 144.7125
+    },
+    {
+     "considerations": [],
+     "gravity_bonus": 144.7125,
+     "gravity_details": {
+      "DRV001": {
+       "driver_name": "Performance",
+       "score": 8.5125,
+       "sources": [
+        {
+         "formula": "score(2) \u00d7 weight(3/16) \u00d7 22.7 = 8.5",
+         "inverted": false,
+         "priority": 3,
+         "question_id": "DPQ_G006",
+         "question_text": "Does the workload have data which is frequently consumed by a service/system alr",
+         "rationale": "Data locality reduces latency for data consumption by dependent services",
+         "rationale_source": "configuration",
+         "requirement_ids": [],
+         "score": 2.0,
+         "score_rationale": "The answer states less than 10 GB accessed three times a day from an analytics cluster, meeting the Small tier via low-frequency access and small volume with no architectural coupling described.",
+         "score_source": "ai_provider_score",
+         "scored_provider": "gcp",
+         "short_label": "Data Consumed by One Provider",
+         "tier": "Small",
+         "weighted_gravity": 8.5125,
+         "weighting_source": "ai_provider_score"
+        }
+       ]
+      },
+      "DRV002": {
+       "driver_name": "Cost",
+       "score": 8.5125,
+       "sources": [
+        {
+         "formula": "score(2) \u00d7 weight(2/16) \u00d7 22.7 = 5.7",
+         "inverted": false,
+         "priority": 2,
+         "question_id": "DPQ_G006",
+         "question_text": "Does the workload have data which is frequently consumed by a service/system alr",
+         "rationale": "Co-location with consumer avoids cross-provider data transfer costs",
+         "rationale_source": "configuration",
+         "requirement_ids": [],
+         "score": 2.0,
+         "score_rationale": "The answer states less than 10 GB accessed three times a day from an analytics cluster, meeting the Small tier via low-frequency access and small volume with no architectural coupling described.",
+         "score_source": "ai_provider_score",
+         "scored_provider": "gcp",
+         "short_label": "Data Consumed by One Provider",
+         "tier": "Small",
+         "weighted_gravity": 5.675,
+         "weighting_source": "ai_provider_score"
+        },
+        {
+         "formula": "score(1) \u00d7 weight(2/16) \u00d7 22.7 = 2.8",
+         "inverted": false,
+         "priority": 2,
+         "question_id": "DPQ_C007",
+         "question_text": "Does the organization have an existing commercial spend commitment with a provid",
+         "rationale": "Commitment utilization maximizes discount benefits and avoids waste",
+         "rationale_source": "configuration",
+         "requirement_ids": [],
+         "score": 1.0,
+         "score_rationale": "The answer states a $40M commitment with 18 months left but that other workloads already consume it on their own, so this workload's placement does not affect the commitment \u2014 matching AWS's stated value and term, placing it low in the Small band.",
+         "score_source": "ai_provider_score",
+         "scored_provider": "gcp",
+         "short_label": "Spend Commitment",
+         "tier": "Small",
+         "weighted_gravity": 2.8375,
+         "weighting_source": "ai_provider_score"
+        }
+       ]
+      },
+      "DRV003": {
+       "driver_name": "Resilience",
+       "score": 63.84375,
+       "sources": [
+        {
+         "formula": "score(9) \u00d7 weight(5/16) \u00d7 22.7 = 63.8",
+         "inverted": true,
+         "priority": 5,
+         "question_id": "DPQ_D002",
+         "question_text": "Are there concentration-based drivers to place this workload away from a provide",
+         "rationale": "Concentration risk mitigation improves resilience by distributing across providers",
+         "rationale_source": "configuration",
+         "requirement_ids": [],
+         "score": 9.0,
+         "score_rationale": "The answer states a DORA-mandated concentration assessment, accepted by the regulator, requires the mobile channel off AWS, names AWS as the provider to leave, and states no tested exit plan or alternative target exists.",
+         "score_source": "ai_provider_score",
+         "scored_provider": "aws",
+         "short_label": "Concentration",
+         "tier": "Large",
+         "weighted_gravity": 63.84375,
+         "weighting_source": "ai_provider_score"
+        }
+       ]
+      },
+      "DRV004": {
+       "driver_name": "Compliance & Regulatory",
+       "score": 63.84375,
+       "sources": [
+        {
+         "formula": "score(9) \u00d7 weight(5/16) \u00d7 22.7 = 63.8",
+         "inverted": true,
+         "priority": 5,
+         "question_id": "DPQ_D002",
+         "question_text": "Are there concentration-based drivers to place this workload away from a provide",
+         "rationale": "Regulatory requirements for multi-cloud distribution mandate provider diversity",
+         "rationale_source": "configuration",
+         "requirement_ids": [],
+         "score": 9.0,
+         "score_rationale": "The answer states a DORA-mandated concentration assessment, accepted by the regulator, requires the mobile channel off AWS, names AWS as the provider to leave, and states no tested exit plan or alternative target exists.",
+         "score_source": "ai_provider_score",
+         "scored_provider": "aws",
+         "short_label": "Concentration",
+         "tier": "Large",
+         "weighted_gravity": 63.84375,
+         "weighting_source": "ai_provider_score"
+        }
+       ]
+      }
+     },
+     "gravity_score": 144.7125,
+     "provider": "gcp",
+     "risk_sources": [],
+     "strengths": [
+      "Performance: Data locality reduces latency for data consumption by dependent services",
+      "Cost: Co-location with consumer avoids cross-provider data transfer costs",
+      "Cost: Commitment utilization maximizes discount benefits and avoids waste",
+      "Resilience: Concentration risk mitigation improves resilience by distributing across providers",
+      "Compliance & Regulatory: Regulatory requirements for multi-cloud distribution mandate provider diversity"
+     ],
+     "total_score": 144.7125
+    },
+    {
+     "considerations": [
+      "Vendor Lock-in Avoidance: Provider-specific accelerators create switching costs, though open-source tooling (e.g. Terraform) significantly reduces this",
+      "Resilience: concentration risk \u2014 this workload is concentrated on AWS, creating pressure to place it on a different provider. The answer states a DORA-mandated concentration assessment, accepted by the regulator, requires the mobile channel off AWS, names AWS as the provider to leave, and states no tested exit plan or alternative target exists.",
+      "Compliance & Regulatory: concentration risk \u2014 this workload is concentrated on AWS, creating pressure to place it on a different provider. The answer states a DORA-mandated concentration assessment, accepted by the regulator, requires the mobile channel off AWS, names AWS as the provider to leave, and states no tested exit plan or alternative target exists."
+     ],
+     "gravity_bonus": 46.818749999999994,
+     "gravity_details": {
+      "DRV001": {
+       "driver_name": "Performance",
+       "score": 21.28125,
+       "sources": [
+        {
+         "formula": "score(5) \u00d7 weight(3/16) \u00d7 22.7 = 21.3",
+         "inverted": false,
+         "priority": 3,
+         "question_id": "DPQ_G001",
+         "question_text": "Does the workload require frequent access to data already hosted in a provider?",
+         "rationale": "Data locality reduces latency for data access",
+         "rationale_source": "configuration",
+         "requirement_ids": [],
+         "score": 5.0,
+         "score_rationale": "The answer states about 60 TB in S3 replicated across two regions with hourly read/write sync jobs, meeting multiple Medium-tier elements; hundreds of TB and many regions are not stated.",
+         "score_source": "ai_provider_score",
+         "scored_provider": "aws",
+         "short_label": "Data Hosted in One Provider",
+         "tier": "Medium",
+         "weighted_gravity": 21.28125,
+         "weighting_source": "ai_provider_score"
+        }
+       ]
+      },
+      "DRV002": {
+       "driver_name": "Cost",
+       "score": 22.7,
+       "sources": [
+        {
+         "formula": "score(5) \u00d7 weight(2/16) \u00d7 22.7 = 14.2",
+         "inverted": false,
+         "priority": 2,
+         "question_id": "DPQ_G001",
+         "question_text": "Does the workload require frequent access to data already hosted in a provider?",
+         "rationale": "Data locality avoids data transfer costs and egress charges",
+         "rationale_source": "configuration",
+         "requirement_ids": [],
+         "score": 5.0,
+         "score_rationale": "The answer states about 60 TB in S3 replicated across two regions with hourly read/write sync jobs, meeting multiple Medium-tier elements; hundreds of TB and many regions are not stated.",
+         "score_source": "ai_provider_score",
+         "scored_provider": "aws",
+         "short_label": "Data Hosted in One Provider",
+         "tier": "Medium",
+         "weighted_gravity": 14.1875,
+         "weighting_source": "ai_provider_score"
+        },
+        {
+         "formula": "score(1) \u00d7 weight(2/16) \u00d7 22.7 = 2.8",
+         "inverted": false,
+         "priority": 2,
+         "question_id": "DPQ_C007",
+         "question_text": "Does the organization have an existing commercial spend commitment with a provid",
+         "rationale": "Commitment utilization maximizes discount benefits and avoids waste",
+         "rationale_source": "configuration",
+         "requirement_ids": [],
+         "score": 1.0,
+         "score_rationale": "The answer states this workload is ~5% of the $40M commitment and other workloads already cover the minimum regardless, so migration would not push the organisation below its threshold \u2014 placing it low in the Small band.",
+         "score_source": "ai_provider_score",
+         "scored_provider": "aws",
+         "short_label": "Spend Commitment",
+         "tier": "Small",
+         "weighted_gravity": 2.8375,
+         "weighting_source": "ai_provider_score"
+        },
+        {
+         "formula": "score(2) \u00d7 weight(2/16) \u00d7 22.7 = 5.7",
+         "inverted": false,
+         "priority": 2,
+         "question_id": "DPQ_O003",
+         "question_text": "Does the workload BU have established best practice accelerators such as referen",
+         "rationale": "Reusable accelerators reduce development costs and time-to-market",
+         "rationale_source": "configuration",
+         "requirement_ids": [],
+         "score": 2.0,
+         "score_rationale": "The answer states infrastructure code is Terraform-based, a multi-provider tool, meeting the Small tier threshold; no mention of many provider-specific modules or clean interfaces.",
+         "score_source": "ai_provider_score",
+         "scored_provider": "aws",
+         "short_label": "BU Accelerators",
+         "tier": "Small",
+         "weighted_gravity": 5.675,
+         "weighting_source": "ai_provider_score"
+        }
+       ]
+      },
+      "DRV005": {
+       "driver_name": "Vendor Lock-in Avoidance",
+       "score": 2.8375,
+       "sources": [
+        {
+         "formula": "score(2) \u00d7 weight(1/16) \u00d7 22.7 = 2.8",
+         "inverted": false,
+         "priority": 1,
+         "question_id": "DPQ_O003",
+         "question_text": "Does the workload BU have established best practice accelerators such as referen",
+         "rationale": "Provider-specific accelerators create switching costs, though open-source tooling (e.g. Terraform) significantly reduces this",
+         "rationale_source": "configuration",
+         "requirement_ids": [],
+         "score": 2.0,
+         "score_rationale": "The answer states infrastructure code is Terraform-based, a multi-provider tool, meeting the Small tier threshold; no mention of many provider-specific modules or clean interfaces.",
+         "score_source": "ai_provider_score",
+         "scored_provider": "aws",
+         "short_label": "BU Accelerators",
+         "tier": "Small",
+         "weighted_gravity": 2.8375,
+         "weighting_source": "ai_provider_score"
+        }
+       ]
+      }
+     },
+     "gravity_score": 46.81875,
+     "provider": "aws",
+     "risk_sources": [
+      {
+       "config_rationale": "Provider-specific accelerators create switching costs, though open-source tooling (e.g. Terraform) significantly reduces this",
+       "driver_id": "DRV005",
+       "driver_name": "Vendor Lock-in Avoidance",
+       "gravity": 2.8,
+       "kind": "own",
+       "provider": "aws",
+       "question_id": "DPQ_O003",
+       "rationale": "The answer states infrastructure code is Terraform-based, a multi-provider tool, meeting the Small tier threshold; no mention of many provider-specific modules or clean interfaces.",
+       "short_label": "BU Accelerators"
+      },
+      {
+       "config_rationale": "Concentration risk mitigation improves resilience by distributing across providers",
+       "credited_to": [
+        "gcp",
+        "azure"
+       ],
+       "driver_id": "DRV003",
+       "driver_name": "Resilience",
+       "gravity": 63.8,
+       "kind": "concentration",
+       "provider": "aws",
+       "question_id": "DPQ_D002",
+       "rationale": "The answer states a DORA-mandated concentration assessment, accepted by the regulator, requires the mobile channel off AWS, names AWS as the provider to leave, and states no tested exit plan or alternative target exists.",
+       "short_label": "Concentration"
+      },
+      {
+       "config_rationale": "Regulatory requirements for multi-cloud distribution mandate provider diversity",
+       "credited_to": [
+        "gcp",
+        "azure"
+       ],
+       "driver_id": "DRV004",
+       "driver_name": "Compliance & Regulatory",
+       "gravity": 63.8,
+       "kind": "concentration",
+       "provider": "aws",
+       "question_id": "DPQ_D002",
+       "rationale": "The answer states a DORA-mandated concentration assessment, accepted by the regulator, requires the mobile channel off AWS, names AWS as the provider to leave, and states no tested exit plan or alternative target exists.",
+       "short_label": "Concentration"
+      }
+     ],
+     "strengths": [
+      "Performance: Data locality reduces latency for data access",
+      "Cost: Data locality avoids data transfer costs and egress charges",
+      "Cost: Commitment utilization maximizes discount benefits and avoids waste",
+      "Cost: Reusable accelerators reduce development costs and time-to-market"
+     ],
+     "total_score": 46.818749999999994
+    }
+   ]
+  },
+  "question_impacts": {
+   "DPQ_C001": {
+    "answer": false,
+    "category": "decision_point",
+    "context": "Licensing constraints may mandate specific provider placement and create absolute dependencies. When answering yes, please specify the provider(s) and license details (e.g., 'AWS: Oracle licenses restricted to AWS').",
+    "decision_type": "commercial",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "short_label": "Licence Restrictions",
+    "text": "Does the workload include licenses which restrict their use to a provider?"
+   },
+   "DPQ_C002": {
+    "answer": false,
+    "category": "decision_point",
+    "context": "BYOL support varies across providers and can influence cost-effective placement options.",
+    "decision_type": "commercial",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "short_label": "BYOL Restrictions",
+    "text": "Does the workload include licenses which are only supported for BYOL (Bring Your Own License) on a provider?"
+   },
+   "DPQ_C003": {
+    "answer": false,
+    "category": "decision_point",
+    "context": "Provider support tiers and offerings vary significantly, and specialized support may be required for critical workloads.",
+    "decision_type": "commercial",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "short_label": "Exclusive Support Offerings",
+    "text": "Do the resources required for the workload align with support offerings which are available on a provider?"
+   },
+   "DPQ_C004": {
+    "answer": true,
+    "category": "decision_point",
+    "context": "Provider-specific discount programs can create significant cost advantages that influence placement decisions. When answering yes, please specify the provider(s) and discount program details (e.g., 'AWS: Reserved instances with 3-year commitment').",
+    "decision_type": "commercial",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "provider_answers": {
+     "azure": "The workload uses Azure SQL, which offers reserved capacity discounts tied to our existing $100M commitment here. These discounts are usage-based and automatically applied against committed spend rather than forming a separate non-cancellable reservation, so they carry no exit penalty of their own beyond the main commitment. Our cost case leans on them, though: to get the same rates on another provider we'd have to sign a separate commitment there."
+    },
+    "short_label": "Discount Programs",
+    "text": "Does the workload include components which qualify for discount programs which a provider offers?"
+   },
+   "DPQ_C005": {
+    "answer": false,
+    "category": "decision_point",
+    "context": "Strategic partnerships can provide commercial advantages including better pricing, integrated support, and co-innovation opportunities.",
+    "decision_type": "commercial",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "short_label": "Strategic Partner Lock-in",
+    "text": "Does the workload include third party solutions which are strategic partners with a provider?"
+   },
+   "DPQ_C006": {
+    "answer": false,
+    "category": "decision_point",
+    "context": "Service level agreements and guarantees directly impact business risk and can justify provider selection for critical workloads.",
+    "decision_type": "commercial",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "short_label": "Stronger SLA",
+    "text": "Does a provider offer a stronger SLA or other commercial guarantee for critical components of the workload?"
+   },
+   "DPQ_C007": {
+    "answer": true,
+    "category": "decision_point",
+    "context": "Existing commercial commitments create financial incentives to maximize utilization with that provider to avoid waste. When answering yes, please specify the provider(s) and commitment details (e.g., 'AWS: $5M annual commitment with 2 years remaining').",
+    "decision_type": "commercial",
+    "impact_rationales": {
+     "F003": "Yes \u2014 organization have an existing commercial spend commitment with a provider for services which support the workload components. Low multicloud maturity increases operational complexity"
+    },
+    "linked_factors": [
+     "F003"
+    ],
+    "provider_answers": {
+     "aws": "Our commitment here is $40M (Enterprise Discount Program, about 18 months left), and it bears on this workload, since the online banking channel already runs on this provider. This workload is only about 5% of that $40M, and our other workloads here already run past the $40M minimum on their own, so taking this workload off wouldn't drop us under the minimum. It's a minimum-spend deal with no cancellation or buy-out, but the rest of our estate here covers that minimum whatever we do with this workload.",
+     "azure": "We have a $100M spend commitment here with about 24 months left. Our other workloads here already consume it on their own, so it doesn't depend on where this workload goes.",
+     "gcp": "We have a $40M committed-use commitment here with about 18 months left. Our other workloads here already consume it on their own, so it doesn't depend on where this workload goes."
+    },
+    "short_label": "Spend Commitment",
+    "text": "Does the organization have an existing commercial spend commitment with a provider for services which support the workload components?"
+   },
+   "DPQ_C008": {
+    "answer": false,
+    "category": "decision_point",
+    "context": "Alignment between provider pricing models and organizational funding approaches can significantly impact cost predictability and management. When answering, please specify any cost optimization targets you have (e.g., reduce infrastructure spend by 30% year-over-year) as this influences provider selection and architectural decisions around multi-cloud cost arbitrage.",
+    "decision_type": "commercial",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "short_label": "Pricing Model Alignment",
+    "text": "Does a provider have a pricing model which better aligns to the funding strategy you have for the workload?"
+   },
+   "DPQ_D001": {
+    "answer": false,
+    "category": "decision_point",
+    "context": "Provider-specific compliance certifications or regulatory approvals may mandate specific provider selection. When answering, please specify which regulatory frameworks apply to your workload (e.g., GDPR, HIPAA, PCI-DSS, FedRAMP, SOC 2) and any data residency requirements (e.g., EU, China, specific regions) as these significantly impact provider choice and architecture.",
+    "decision_type": "differentiation",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "short_label": "Regulatory Exclusivity",
+    "text": "Does the workload have regulatory requirements which can only be met or evidenced by a provider?"
+   },
+   "DPQ_D002": {
+    "answer": true,
+    "category": "decision_point",
+    "context": "Regulatory, contractual or internal concentration-risk requirements may create pressure to place this workload away from a provider. The strongest case is a workload that gives customers an alternative way to use a service already hosted on that provider, so they can still be served if the provider is impacted; the pressure can also come from the organisation's critical services already being concentrated there. When answering yes, name the provider and say whether this workload is such an alternative and whether it would still depend on a workload or data hosted on that provider (e.g., 'AWS: Mobile channel for the online service already on AWS; it calls no AWS-hosted services'). The system will recommend deploying THIS workload to a DIFFERENT provider to reduce concentration risk.",
+    "decision_type": "differentiation",
+    "impact_rationales": {
+     "F003": "Yes \u2014 Are there concentration-based drivers to place this workload away from a provider. Low multicloud maturity increases operational complexity"
+    },
+    "linked_factors": [
+     "F003"
+    ],
+    "provider_answers": {
+     "aws": "This is the mobile channel for our online banking service, which already runs on this provider. The two share no cloud resources \u2014 both just call the same on-premise mainframe. As a bank under DORA we have to run the ICT concentration-risk assessment on material services; the mobile channel was classed as material, and the assessment found that keeping it here alongside the online channel leaves too much of the service riding on one provider. We reported that to our financial regulator, who has accepted it and requires the mobile channel to run on a different provider. There is no tested exit plan or alternative target for the online channel here either. It does not depend on any workload or data hosted on this provider; the only thing it shares with the online channel is the on-premise mainframe."
+    },
+    "short_label": "Concentration",
+    "text": "Are there concentration-based drivers to place this workload away from a provider?"
+   },
+   "DPQ_D003": {
+    "answer": false,
+    "category": "decision_point",
+    "context": "Industry-specific expertise and solutions can provide competitive advantages and reduce implementation risk.",
+    "decision_type": "differentiation",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "short_label": "Industry Expertise",
+    "text": "Does a provider have unique industry experience that directly aligns with the workload requirements?"
+   },
+   "DPQ_D004": {
+    "answer": false,
+    "category": "decision_point",
+    "context": "Pre-built solutions can accelerate delivery but may increase provider coupling.",
+    "decision_type": "differentiation",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "short_label": "Solution Accelerators",
+    "text": "Does a provider offer solution accelerators such as reference patterns, reusable code, tooling, or best practices frameworks which would be costly or time consuming to recreate in another provider?"
+   },
+   "DPQ_D005": {
+    "answer": false,
+    "category": "decision_point",
+    "context": "Technical expertise advantages can reduce risk and improve outcomes for specialized workloads. When answering, please specify the technology domains critical to your workload such as AI/ML with GPU acceleration, real-time data streaming and processing, or other specialized capabilities.",
+    "decision_type": "differentiation",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "short_label": "Technology Specialisation",
+    "text": "Does a provider have specialized, proven expertise in a technology domain that is critical to the workload requirements?"
+   },
+   "DPQ_D006": {
+    "answer": false,
+    "category": "decision_point",
+    "context": "Unique capabilities may be difficult to replicate on other platforms, creating strong differentiation.",
+    "decision_type": "differentiation",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "short_label": "Unique Proven Solutions",
+    "text": "Does a provider have unique, proven solutions in a technology domain that is critical to the workload requirements?"
+   },
+   "DPQ_D007": {
+    "answer": false,
+    "category": "decision_point",
+    "context": "Marketplace ecosystems can provide strategic value through pre-integrated solutions, partner offerings, and accelerated deployment options.",
+    "decision_type": "differentiation",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "short_label": "Marketplace Capabilities",
+    "text": "Does a provider offer unique marketplace capabilities that align with the workload's goals?"
+   },
+   "DPQ_D008": {
+    "answer": false,
+    "category": "decision_point",
+    "context": "Provider investment and innovation velocity indicates long-term capability advantages and reduced risk of technology obsolescence.",
+    "decision_type": "differentiation",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "short_label": "Innovation Velocity",
+    "text": "Does a provider demonstrate superior innovation or release velocity in capabilities critical to the workload?"
+   },
+   "DPQ_D009": {
+    "answer": false,
+    "category": "decision_point",
+    "context": "Provider-specific compliance certifications or security controls may be mandatory for certain workloads, creating absolute placement requirements. When answering, please specify all applicable compliance frameworks (GDPR, HIPAA, PCI-DSS, FedRAMP, SOC 2, ISO 27001) and whether you require audit logging and compliance reporting for all data access.",
+    "decision_type": "differentiation",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "short_label": "Compliance Exclusivity",
+    "text": "Does the workload have compliance or controls requirements that can only be met or evidenced by a provider?"
+   },
+   "DPQ_D010": {
+    "answer": false,
+    "category": "decision_point",
+    "context": "Historical reliability and uptime data provides evidence for mission-critical workload placement decisions and risk management. When answering, please specify your target availability requirements (e.g., 99.9%, 99.99%, 99.999%) and recovery objectives (RPO/RTO targets such as RPO < 1 hour, RTO < 4 hours) as these drive architectural complexity and provider capabilities needed.",
+    "decision_type": "differentiation",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "short_label": "Superior Uptime",
+    "text": "Does a provider demonstrate superior historical uptime for the services which support the critical workload components?"
+   },
+   "DPQ_D011": {
+    "answer": false,
+    "category": "decision_point",
+    "context": "Strong support for open standards reduces long-term vendor lock-in risk while potentially providing near-term capabilities. When answering, please specify if you require workload portability across at least 2 cloud providers, as this significantly impacts architectural decisions and technology choices.",
+    "decision_type": "differentiation",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "short_label": "Open Standards Support",
+    "text": "Does a provider demonstrate superior support for open standards and portable architectures for the critical components of the workload?"
+   },
+   "DPQ_D012": {
+    "answer": false,
+    "category": "decision_point",
+    "context": "Scale requirements may exceed certain providers' capabilities, creating technical constraints that mandate specific provider selection.",
+    "decision_type": "differentiation",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "short_label": "Service Limits",
+    "text": "Does the workload architecture require service limits which can only be met by a provider?"
+   },
+   "DPQ_G001": {
+    "answer": true,
+    "category": "decision_point",
+    "context": "Data gravity significantly influences placement due to data transfer costs and latency. Workloads benefit from co-location with their data. When answering yes, please specify the provider(s) and data details (e.g., 'AWS: 50TB in S3 us-east-1').",
+    "decision_type": "gravity",
+    "impact_rationales": {
+     "F001": "Yes \u2014 workload require frequent access to data already hosted in a provider. Low portability creates vendor lock-in",
+     "F003": "Yes \u2014 workload require frequent access to data already hosted in a provider. Low multicloud maturity increases operational complexity",
+     "F005": "Yes \u2014 workload require frequent access to data already hosted in a provider. High data gravity creates strong pull toward specific provider/region"
+    },
+    "linked_factors": [
+     "F001",
+     "F003",
+     "F005"
+    ],
+    "provider_answers": {
+     "aws": "accesses customer metadata in an S3 bucket \u2014 about 60TB including account history \u2014 replicated across two regions, with hourly sync jobs reading and writing it."
+    },
+    "short_label": "Data Hosted in One Provider",
+    "text": "Does the workload require frequent access to data already hosted in a provider?"
+   },
+   "DPQ_G002": {
+    "answer": false,
+    "category": "decision_point",
+    "context": "Geographic or regulatory constraints may limit provider options for specific locations. When answering yes, please specify the provider, location, and any data sovereignty requirements (e.g., 'AWS: EU data residency for GDPR compliance in Frankfurt region').",
+    "decision_type": "gravity",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "short_label": "Exclusive Data Residency",
+    "text": "Does the workload need to store or process data in a location which is served by a provider?"
+   },
+   "DPQ_G003": {
+    "answer": false,
+    "category": "decision_point",
+    "context": "Dependencies on provider-specific services create gravity toward that provider and increase coupling.",
+    "decision_type": "gravity",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "short_label": "Exclusive Service Access",
+    "text": "Does the workload require frequent access from a service hosted by a provider?"
+   },
+   "DPQ_G004": {
+    "answer": false,
+    "category": "decision_point",
+    "context": "Tight coupling with existing workloads creates integration dependencies and benefits from co-location.",
+    "decision_type": "gravity",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "short_label": "Tightly Coupled Interface",
+    "text": "Does the workload have any tightly coupled interfaces with a workload already hosted in a provider?"
+   },
+   "DPQ_G005": {
+    "answer": false,
+    "category": "decision_point",
+    "context": "Latency-sensitive integrations strongly favor co-location to maintain performance requirements. When answering, please specify your exact latency requirements (e.g., sub-50ms, sub-100ms, sub-500ms) as this impacts architectural decisions and provider selection.",
+    "decision_type": "gravity",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "short_label": "Low-Latency Dependency",
+    "text": "Does the workload have any interfaces with a workload already hosted in a provider which require low latency?"
+   },
+   "DPQ_G006": {
+    "answer": true,
+    "category": "decision_point",
+    "context": "Data consumption patterns create natural affinity toward the consumer's location due to transfer costs and latency.",
+    "decision_type": "gravity",
+    "impact_rationales": {
+     "F005": "Yes \u2014 workload have data which is frequently consumed by a service/system already hosted in a provider. High data gravity creates strong pull toward specific provider/region"
+    },
+    "linked_factors": [
+     "F005"
+    ],
+    "provider_answers": {
+     "gcp": "Risk and performance data accessed from analytics cluster three times a day, volumes differ but are less than 10GB"
+    },
+    "short_label": "Data Consumed by One Provider",
+    "text": "Does the workload have data which is frequently consumed by a service/system already hosted in a provider?"
+   },
+   "DPQ_O001": {
+    "answer": false,
+    "category": "decision_point",
+    "context": "Team expertise creates operational efficiency but may limit multi-cloud flexibility. When answering yes, please specify the provider(s) and expertise details (e.g., 'AWS: Team of 15 with AWS certifications and 5 years experience').",
+    "decision_type": "organizational",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "short_label": "Team Skills",
+    "text": "Does the workload business unit have significant operational experience and skills with a provider?"
+   },
+   "DPQ_O002": {
+    "answer": false,
+    "category": "decision_point",
+    "context": "Organizational boundaries and standardization can constrain provider choice but improve operational efficiency. When answering yes, please specify the provider(s) and organizational details (e.g., 'AWS: Digital banking BU standardized on AWS').",
+    "decision_type": "organizational",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "short_label": "BU Scope Single Provider",
+    "text": "Does the workload sit within a business unit whose workloads are scoped to a provider?"
+   },
+   "DPQ_O003": {
+    "answer": true,
+    "category": "decision_point",
+    "context": "Investment in provider-specific tooling and automation creates switching costs but improves efficiency.",
+    "decision_type": "organizational",
+    "impact_rationales": {
+     "F001": "Yes \u2014 workload BU have established best practice accelerators such as reference patterns and reusable code which would be costly or time consuming to recreate in another provider. Low portability creates vendor lock-in",
+     "F003": "Yes \u2014 workload BU have established best practice accelerators such as reference patterns and reusable code which would be costly or time consuming to recreate in another provider. Low multicloud maturity increases operational complexity",
+     "F008": "Yes \u2014 workload BU have established best practice accelerators such as reference patterns and reusable code which would be costly or time consuming to recreate in another provider. Solution-based policies mandate specific platform implementations"
+    },
+    "linked_factors": [
+     "F001",
+     "F003",
+     "F008"
+    ],
+    "provider_answers": {
+     "aws": "Our existing infrastructure code is written for this provider, but it is based on Terraform."
+    },
+    "short_label": "BU Accelerators",
+    "text": "Does the workload BU have established best practice accelerators such as reference patterns and reusable code which would be costly or time consuming to recreate in another provider?"
+   },
+   "DPQ_O004": {
+    "answer": false,
+    "category": "decision_point",
+    "context": "Mature governance frameworks represent significant investment and can favor existing provider relationships.",
+    "decision_type": "organizational",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "short_label": "BU Governance Controls",
+    "text": "Does the workload BU have established governance and compliance controls which would be costly or time consuming to recreate in another provider?"
+   },
+   "DPQ_O005": {
+    "answer": false,
+    "category": "decision_point",
+    "context": "Foundation infrastructure investments create natural affinity toward existing provider but enable rapid deployment. When answering yes, please specify the provider(s) and foundation details (e.g., 'AWS: Control Tower with 50+ accounts and transit gateway').",
+    "decision_type": "organizational",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "short_label": "Cloud Foundation",
+    "text": "Does the workload BU have a cloud foundation (landing zone, networks) on a provider?"
+   },
+   "WCQ001": {
+    "answer": false,
+    "category": "workload_context",
+    "context": "Infrastructure dependencies reduce portability and increase migration complexity. This includes OS-level customizations, hardware requirements, and stateful local storage. When answering, please specify any specialized hardware needs such as GPU acceleration for AI/ML workloads, as this significantly impacts provider capabilities and cost.",
+    "decision_type": "",
+    "impact_rationales": {
+     "F001": "No constraint: the workload is not affected by compute layer have dependencies that tie it to specific infrastructure. High portability enables cost optimization through provider switching",
+     "F007": "No constraint: the workload is not affected by compute layer have dependencies that tie it to specific infrastructure. Hardware-agnostic workload provides maximum placement flexibility and easier migration paths across providers"
+    },
+    "linked_factors": [
+     "F001",
+     "F007"
+    ],
+    "short_label": "Compute Lock-in",
+    "text": "Does the compute layer have dependencies that tie it to specific infrastructure?"
+   },
+   "WCQ002": {
+    "answer": false,
+    "category": "workload_context",
+    "context": "Database-embedded logic and proprietary features create vendor lock-in and migration barriers. Moving such workloads requires rewriting business logic. When answering, please specify if you require strong data consistency across regions with support for multiple regional writes, as this is one of the most challenging distributed system requirements.",
+    "decision_type": "",
+    "impact_rationales": {
+     "F001": "No constraint: the workload is not affected by data layer use database-embedded business logic or database-specific features. High portability enables cost optimization through provider switching",
+     "F002": "No constraint: the workload is not affected by data layer use database-embedded business logic or database-specific features. Strong interoperability enables hybrid and multi-cloud architectures",
+     "F006": "No constraint: the workload is not affected by data layer use database-embedded business logic or database-specific features. Minimal provider-specific dependencies enable portability"
+    },
+    "linked_factors": [
+     "F001",
+     "F002",
+     "F006"
+    ],
+    "short_label": "DB-Embedded Logic",
+    "text": "Does the data layer use database-embedded business logic or database-specific features?"
+   },
+   "WCQ003": {
+    "answer": false,
+    "category": "workload_context",
+    "context": "Non-standard storage protocols limit portability and create dependencies on specific storage platforms. Standard protocols like S3, NFS, and iSCSI enable flexibility.",
+    "decision_type": "",
+    "impact_rationales": {
+     "F001": "No constraint: the workload is not affected by storage layer use approaches that are not based on industry-standard protocols or broadly supported interfaces. High portability enables cost optimization through provider switching",
+     "F002": "No constraint: the workload is not affected by storage layer use approaches that are not based on industry-standard protocols or broadly supported interfaces. Strong interoperability enables hybrid and multi-cloud architectures",
+     "F006": "No constraint: the workload is not affected by storage layer use approaches that are not based on industry-standard protocols or broadly supported interfaces. Minimal provider-specific dependencies enable portability"
+    },
+    "linked_factors": [
+     "F001",
+     "F002",
+     "F006"
+    ],
+    "short_label": "Proprietary Storage",
+    "text": "Does the storage layer use approaches that are not based on industry-standard protocols or broadly supported interfaces?"
+   },
+   "WCQ004": {
+    "answer": false,
+    "category": "workload_context",
+    "context": "Direct service coupling creates brittle architectures that are difficult to migrate. Standard integration patterns using API gateways, message queues, and service meshes improve portability.",
+    "decision_type": "",
+    "impact_rationales": {
+     "F001": "No constraint: the workload is not affected by workload use direct point-to-point service connections rather than industry-standard integration patterns. High portability enables cost optimization through provider switching",
+     "F002": "No constraint: the workload is not affected by workload use direct point-to-point service connections rather than industry-standard integration patterns. Strong interoperability enables hybrid and multi-cloud architectures",
+     "F006": "No constraint: the workload is not affected by workload use direct point-to-point service connections rather than industry-standard integration patterns. Minimal provider-specific dependencies enable portability"
+    },
+    "linked_factors": [
+     "F001",
+     "F002",
+     "F006"
+    ],
+    "short_label": "Point-to-Point Integration",
+    "text": "Does the workload use direct point-to-point service connections rather than industry-standard integration patterns?"
+   },
+   "WCQ005": {
+    "answer": false,
+    "category": "workload_context",
+    "context": "Provider-specific networking features limit portability. Standard networking protocols and patterns enable cross-provider deployments.",
+    "decision_type": "",
+    "impact_rationales": {
+     "F001": "No constraint: the workload is not affected by workload use networking approaches that are not based on industry-standard protocols or broadly supported patterns. High portability enables cost optimization through provider switching",
+     "F002": "No constraint: the workload is not affected by workload use networking approaches that are not based on industry-standard protocols or broadly supported patterns. Strong interoperability enables hybrid and multi-cloud architectures",
+     "F006": "No constraint: the workload is not affected by workload use networking approaches that are not based on industry-standard protocols or broadly supported patterns. Minimal provider-specific dependencies enable portability"
+    },
+    "linked_factors": [
+     "F001",
+     "F002",
+     "F006"
+    ],
+    "short_label": "Proprietary Networking",
+    "text": "Does the workload use networking approaches that are not based on industry-standard protocols or broadly supported patterns?"
+   },
+   "WCQ006": {
+    "answer": false,
+    "category": "workload_context",
+    "context": "Proprietary security implementations create vendor lock-in and complicate multi-cloud strategies. Open standards enable security portability.",
+    "decision_type": "",
+    "impact_rationales": {
+     "F001": "No constraint: the workload is not affected by workload use security approaches that are not based on open standards or broadly supported methods. High portability enables cost optimization through provider switching",
+     "F002": "No constraint: the workload is not affected by workload use security approaches that are not based on open standards or broadly supported methods. Strong interoperability enables hybrid and multi-cloud architectures",
+     "F006": "No constraint: the workload is not affected by workload use security approaches that are not based on open standards or broadly supported methods. Minimal provider-specific dependencies enable portability",
+     "F008": "No constraint: the workload is not affected by workload use security approaches that are not based on open standards or broadly supported methods. Outcome-based policies define functional requirements independently of the host platform"
+    },
+    "linked_factors": [
+     "F001",
+     "F002",
+     "F006",
+     "F008"
+    ],
+    "short_label": "Proprietary Security",
+    "text": "Does the workload use security approaches that are not based on open standards or broadly supported methods?"
+   },
+   "WCQ007": {
+    "answer": false,
+    "category": "workload_context",
+    "context": "Proprietary observability formats limit operational flexibility. Open standards like OpenTelemetry enable portable monitoring and troubleshooting.",
+    "decision_type": "",
+    "impact_rationales": {
+     "F001": "No constraint: the workload is not affected by observability approach use methods that are not based on open standards or broadly supported formats. High portability enables cost optimization through provider switching",
+     "F002": "No constraint: the workload is not affected by observability approach use methods that are not based on open standards or broadly supported formats. Strong interoperability enables hybrid and multi-cloud architectures",
+     "F006": "No constraint: the workload is not affected by observability approach use methods that are not based on open standards or broadly supported formats. Minimal provider-specific dependencies enable portability"
+    },
+    "linked_factors": [
+     "F001",
+     "F002",
+     "F006"
+    ],
+    "short_label": "Proprietary Observability",
+    "text": "Does the observability approach use methods that are not based on open standards or broadly supported formats?"
+   },
+   "WCQ008": {
+    "answer": false,
+    "category": "workload_context",
+    "context": "Provider-specific deployment frameworks create operational lock-in. Standard tools like Terraform, Kubernetes, and Ansible enable portable automation. When answering, please specify if you require zero-downtime deployment capability, as this influences deployment strategy choices (blue-green, canary, rolling updates).",
+    "decision_type": "",
+    "impact_rationales": {
+     "F001": "No constraint: the workload is not affected by workload use deployment and orchestration approaches that are not based on open source or industry-standard methods. High portability enables cost optimization through provider switching",
+     "F003": "No constraint: the workload is not affected by workload use deployment and orchestration approaches that are not based on open source or industry-standard methods. High multicloud maturity reduces operational overhead",
+     "F006": "No constraint: the workload is not affected by workload use deployment and orchestration approaches that are not based on open source or industry-standard methods. Minimal provider-specific dependencies enable portability"
+    },
+    "linked_factors": [
+     "F001",
+     "F003",
+     "F006"
+    ],
+    "short_label": "Proprietary Deployment",
+    "text": "Does the workload use deployment and orchestration approaches that are not based on open source or industry-standard methods?"
+   },
+   "WCQ009": {
+    "answer": false,
+    "category": "workload_context",
+    "context": "Lack of access to source code limits migration flexibility and portability. Full access to source code enables customization and adaptation to different environments.",
+    "decision_type": "",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "short_label": "No Source Access",
+    "text": "Does the workload include components where you lack access to the source code?"
+   },
+   "WCQ010": {
+    "answer": false,
+    "category": "workload_context",
+    "context": "Legal and technical freedom to modify code is essential for true portability. Licensing restrictions and skill gaps limit migration options.",
+    "decision_type": "",
+    "impact_rationales": {},
+    "linked_factors": [],
+    "short_label": "Usage Rights Restrictions",
+    "text": "Does the organization have any issues with usage rights or technical capability that would prevent modification of the workload's implementation?"
+   }
+  },
+  "readiness": {
+   "band": {
+    "category": "Good",
+    "min": 60,
+    "status": "success"
+   },
+   "bands": [
+    {
+     "category": "Excellent",
+     "min": 80,
+     "status": "success"
+    },
+    {
+     "category": "Good",
+     "min": 60,
+     "status": "success"
+    },
+    {
+     "category": "Moderate",
+     "min": 40,
+     "status": "warning"
+    },
+    {
+     "category": "Poor",
+     "min": 20,
+     "status": "error"
+    },
+    {
+     "category": "Critical",
+     "min": 0,
+     "status": "error"
+    }
+   ]
+  },
+  "requirement_assessments": [
+   {
+    "activated_drivers": {},
+    "affected_drivers": [
+     "DRV001",
+     "DRV002",
+     "DRV004",
+     "DRV005"
+    ],
+    "applicable": false,
+    "difficulty_level": 0,
+    "difficulty_max": 10,
+    "difficulty_tier": null,
+    "field_provenance": {
+     "activated_drivers": "ai_requirement_analysis",
+     "affected_drivers": "configuration",
+     "difficulty_level": "ai_requirement_analysis",
+     "difficulty_max": "configuration",
+     "informing_questions": "ai_requirement_analysis",
+     "notes": "ai_requirement_analysis",
+     "requirement_text": "configuration"
+    },
+    "informing_question_conditions": {},
+    "informing_question_quotes": {},
+    "informing_question_rationales": {},
+    "informing_question_scores": {},
+    "informing_question_tiers": {},
+    "informing_questions": [],
+    "link_assessments": {
+     "DPQ_C004": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_C007": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_D002": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G001": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G006": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_O003": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     }
+    },
+    "notes": "",
+    "requirement_id": "REQ001",
+    "requirement_text": "Cross-region data consistency (strong/synchronous)"
+   },
+   {
+    "activated_drivers": {},
+    "affected_drivers": [
+     "DRV002",
+     "DRV004",
+     "DRV005"
+    ],
+    "applicable": false,
+    "difficulty_level": 0,
+    "difficulty_max": 9,
+    "difficulty_tier": null,
+    "field_provenance": {
+     "activated_drivers": "ai_requirement_analysis",
+     "affected_drivers": "configuration",
+     "difficulty_level": "ai_requirement_analysis",
+     "difficulty_max": "configuration",
+     "informing_questions": "ai_requirement_analysis",
+     "notes": "ai_requirement_analysis",
+     "requirement_text": "configuration"
+    },
+    "informing_question_conditions": {},
+    "informing_question_quotes": {},
+    "informing_question_rationales": {},
+    "informing_question_scores": {},
+    "informing_question_tiers": {},
+    "informing_questions": [],
+    "link_assessments": {
+     "DPQ_C004": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_C007": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_D002": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G001": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G006": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_O003": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     }
+    },
+    "notes": "",
+    "requirement_id": "REQ002",
+    "requirement_text": "Latency sub-100ms at p99"
+   },
+   {
+    "activated_drivers": {},
+    "affected_drivers": [
+     "DRV001",
+     "DRV002"
+    ],
+    "applicable": false,
+    "difficulty_level": 0,
+    "difficulty_max": 7,
+    "difficulty_tier": null,
+    "field_provenance": {
+     "activated_drivers": "ai_requirement_analysis",
+     "affected_drivers": "configuration",
+     "difficulty_level": "ai_requirement_analysis",
+     "difficulty_max": "configuration",
+     "informing_questions": "ai_requirement_analysis",
+     "notes": "ai_requirement_analysis",
+     "requirement_text": "configuration"
+    },
+    "informing_question_conditions": {},
+    "informing_question_quotes": {},
+    "informing_question_rationales": {},
+    "informing_question_scores": {},
+    "informing_question_tiers": {},
+    "informing_questions": [],
+    "link_assessments": {
+     "DPQ_C004": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_C007": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_D002": {
+      "decided_by": "critique",
+      "linked": false,
+      "reason": "The answer states 'requires the mobile channel to run on a different provider' under DORA concentration-risk findings. REQ003's activation condition requires cross-provider failover as a resilience requirement \u2014 specifically automated failover to a different cloud provider to maintain 99.99%+ availability in a stressed exit scenario. The answer describes a regulatory mandate to place the workload on a different provider (concentration risk / diversification), not automated failover between providers for availability. The activationCriteria explicitly excludes 'general resilience planning' and routes concentration-risk and stressed-exit scenarios to REQ016. The requirement to run on a different provider is a placement/diversification obligation, not a cross-provider failover mechanism. No mention of 99.99% availability, active-passive deployment, or automated failover appears in the answer. The activation condition is not met."
+     },
+     "DPQ_G001": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G006": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_O003": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     }
+    },
+    "notes": "",
+    "requirement_id": "REQ003",
+    "requirement_text": "Availability 99.99% with active-passive cross-provider failover"
+   },
+   {
+    "activated_drivers": {},
+    "affected_drivers": [
+     "DRV001",
+     "DRV002",
+     "DRV004"
+    ],
+    "applicable": false,
+    "difficulty_level": 0,
+    "difficulty_max": 10,
+    "difficulty_tier": null,
+    "field_provenance": {
+     "activated_drivers": "ai_requirement_analysis",
+     "affected_drivers": "configuration",
+     "difficulty_level": "ai_requirement_analysis",
+     "difficulty_max": "configuration",
+     "informing_questions": "ai_requirement_analysis",
+     "notes": "ai_requirement_analysis",
+     "requirement_text": "configuration"
+    },
+    "informing_question_conditions": {},
+    "informing_question_quotes": {},
+    "informing_question_rationales": {},
+    "informing_question_scores": {},
+    "informing_question_tiers": {},
+    "informing_questions": [],
+    "link_assessments": {
+     "DPQ_C004": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_C007": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_D002": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G001": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G006": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_O003": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     }
+    },
+    "notes": "",
+    "requirement_id": "REQ004",
+    "requirement_text": "Availability 99.999% with active-active cross-provider failover"
+   },
+   {
+    "activated_drivers": {},
+    "affected_drivers": [
+     "DRV001",
+     "DRV002",
+     "DRV003",
+     "DRV005"
+    ],
+    "applicable": false,
+    "difficulty_level": 0,
+    "difficulty_max": 6,
+    "difficulty_tier": null,
+    "field_provenance": {
+     "activated_drivers": "ai_requirement_analysis",
+     "affected_drivers": "configuration",
+     "difficulty_level": "ai_requirement_analysis",
+     "difficulty_max": "configuration",
+     "informing_questions": "ai_requirement_analysis",
+     "notes": "ai_requirement_analysis",
+     "requirement_text": "configuration"
+    },
+    "informing_question_conditions": {},
+    "informing_question_quotes": {},
+    "informing_question_rationales": {},
+    "informing_question_scores": {},
+    "informing_question_tiers": {},
+    "informing_questions": [],
+    "link_assessments": {
+     "DPQ_C004": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_C007": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_D002": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G001": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G006": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_O003": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     }
+    },
+    "notes": "",
+    "requirement_id": "REQ005",
+    "requirement_text": "Data residency (geographic data storage obligation)"
+   },
+   {
+    "activated_drivers": {},
+    "affected_drivers": [
+     "DRV001",
+     "DRV002",
+     "DRV005"
+    ],
+    "applicable": false,
+    "difficulty_level": 0,
+    "difficulty_max": 7,
+    "difficulty_tier": null,
+    "field_provenance": {
+     "activated_drivers": "ai_requirement_analysis",
+     "affected_drivers": "configuration",
+     "difficulty_level": "ai_requirement_analysis",
+     "difficulty_max": "configuration",
+     "informing_questions": "ai_requirement_analysis",
+     "notes": "ai_requirement_analysis",
+     "requirement_text": "configuration"
+    },
+    "informing_question_conditions": {},
+    "informing_question_quotes": {},
+    "informing_question_rationales": {},
+    "informing_question_scores": {},
+    "informing_question_tiers": {},
+    "informing_questions": [],
+    "link_assessments": {
+     "DPQ_C004": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_C007": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_D002": {
+      "decided_by": "critique",
+      "linked": false,
+      "reason": "The answer says 'As a bank under DORA we have to run the ICT concentration-risk assessment on material services.' REQ006's activation condition requires the workload to handle data subject to a named regulatory framework requiring specific controls, certifications, or processing agreements. DORA is named, but the answer describes it only as requiring a concentration-risk assessment on material services \u2014 it says nothing about data handling, specific data controls, certifications, or processing agreements for this workload. The activationCriteria states that naming a regulation alone is not sufficient unless tied to specific controls on data handling. The answer's use of DORA is entirely about provider concentration and placement obligations, not data handling requirements. The activation condition is not met."
+     },
+     "DPQ_G001": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G006": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_O003": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     }
+    },
+    "notes": "",
+    "requirement_id": "REQ006",
+    "requirement_text": "Regulated data handling (HIPAA, GDPR, NHS DSPT, PIPL, PDPA)"
+   },
+   {
+    "activated_drivers": {},
+    "affected_drivers": [
+     "DRV001",
+     "DRV002",
+     "DRV005"
+    ],
+    "applicable": false,
+    "difficulty_level": 0,
+    "difficulty_max": 8,
+    "difficulty_tier": null,
+    "field_provenance": {
+     "activated_drivers": "ai_requirement_analysis",
+     "affected_drivers": "configuration",
+     "difficulty_level": "ai_requirement_analysis",
+     "difficulty_max": "configuration",
+     "informing_questions": "ai_requirement_analysis",
+     "notes": "ai_requirement_analysis",
+     "requirement_text": "configuration"
+    },
+    "informing_question_conditions": {},
+    "informing_question_quotes": {},
+    "informing_question_rationales": {},
+    "informing_question_scores": {},
+    "informing_question_tiers": {},
+    "informing_questions": [],
+    "link_assessments": {
+     "DPQ_C004": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_C007": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_D002": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G001": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G006": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_O003": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     }
+    },
+    "notes": "",
+    "requirement_id": "REQ007",
+    "requirement_text": "Industry certification (PCI-DSS, SOC2, FedRAMP, ISO 27001)"
+   },
+   {
+    "activated_drivers": {},
+    "affected_drivers": [
+     "DRV001",
+     "DRV003",
+     "DRV004",
+     "DRV005"
+    ],
+    "applicable": false,
+    "difficulty_level": 0,
+    "difficulty_max": 7,
+    "difficulty_tier": null,
+    "field_provenance": {
+     "activated_drivers": "ai_requirement_analysis",
+     "affected_drivers": "configuration",
+     "difficulty_level": "ai_requirement_analysis",
+     "difficulty_max": "configuration",
+     "informing_questions": "ai_requirement_analysis",
+     "notes": "ai_requirement_analysis",
+     "requirement_text": "configuration"
+    },
+    "informing_question_conditions": {},
+    "informing_question_quotes": {},
+    "informing_question_rationales": {},
+    "informing_question_scores": {},
+    "informing_question_tiers": {},
+    "informing_questions": [],
+    "link_assessments": {
+     "DPQ_C004": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_C007": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_D002": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G001": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G006": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_O003": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     }
+    },
+    "notes": "",
+    "requirement_id": "REQ008",
+    "requirement_text": "Cost reduction commitment 30%+ YoY"
+   },
+   {
+    "activated_drivers": {},
+    "affected_drivers": [
+     "DRV002",
+     "DRV003",
+     "DRV004",
+     "DRV005"
+    ],
+    "applicable": false,
+    "difficulty_level": 0,
+    "difficulty_max": 8,
+    "difficulty_tier": null,
+    "field_provenance": {
+     "activated_drivers": "ai_requirement_analysis",
+     "affected_drivers": "configuration",
+     "difficulty_level": "ai_requirement_analysis",
+     "difficulty_max": "configuration",
+     "informing_questions": "ai_requirement_analysis",
+     "notes": "ai_requirement_analysis",
+     "requirement_text": "configuration"
+    },
+    "informing_question_conditions": {},
+    "informing_question_quotes": {},
+    "informing_question_rationales": {},
+    "informing_question_scores": {},
+    "informing_question_tiers": {},
+    "informing_questions": [],
+    "link_assessments": {
+     "DPQ_C004": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_C007": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_D002": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G001": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G006": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_O003": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     }
+    },
+    "notes": "",
+    "requirement_id": "REQ009",
+    "requirement_text": "Specialised compute (GPU, TPU, FPGA, custom silicon)"
+   },
+   {
+    "activated_drivers": {
+     "DRV001": "",
+     "DRV002": "",
+     "DRV003": ""
+    },
+    "affected_drivers": [
+     "DRV001",
+     "DRV002",
+     "DRV003"
+    ],
+    "applicable": true,
+    "difficulty_level": 2,
+    "difficulty_max": 8,
+    "difficulty_tier": "Small",
+    "field_provenance": {
+     "activated_drivers": "ai_requirement_analysis",
+     "affected_drivers": "configuration",
+     "difficulty_level": "ai_requirement_analysis",
+     "difficulty_max": "configuration",
+     "informing_questions": "ai_requirement_analysis",
+     "notes": "ai_requirement_analysis",
+     "requirement_text": "configuration"
+    },
+    "informing_question_conditions": {
+     "DPQ_O003": "infrastructure code tied to one provider, indicating a provider-specific dependency relevant to a planned migration"
+    },
+    "informing_question_quotes": {
+     "DPQ_O003": "Our existing infrastructure code is written for this provider, but it is based on Terraform."
+    },
+    "informing_question_rationales": {
+     "DPQ_O003": "Infrastructure code targets AWS-specific resources but uses Terraform, so only resource-level definitions would need rewriting; the answer states no broader architectural lock-in."
+    },
+    "informing_question_scores": {
+     "DPQ_O003": 2
+    },
+    "informing_question_tiers": {
+     "DPQ_O003": "Small"
+    },
+    "informing_questions": [
+     "DPQ_O003"
+    ],
+    "link_assessments": {
+     "DPQ_C004": {
+      "decided_by": "critique",
+      "linked": false,
+      "reason": "The answer says 'to get the same rates on another provider we'd have to sign a separate commitment there.' REQ010's activation condition requires a clear desire for the workload's technology stack to be able to run on two or more providers \u2014 architectural freedom, avoiding lock-in, or explicit statements about needing the option to move. The activationCriteria explicitly excludes concentration risk (routes to REQ016) and stressed exit/failover (routes to REQ003/REQ004), and states that provider-specific dependencies that would block a planned migration are what to look for. The quoted statement describes a cost asymmetry (needing a separate commitment on another provider to match discount rates) \u2014 this is a commercial/financial observation, not a statement about the workload's technology stack portability, architectural dependencies, or a desire to run on multiple providers. The answer does not state any desire for portability, any architectural dependency blocking migration, or any intent to move. The activation condition is not met."
+     },
+     "DPQ_C007": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_D002": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G001": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G006": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_O003": {
+      "decided_by": "critique",
+      "linked": true,
+      "reason": "The answer says 'Our existing infrastructure code is written for this provider, but it is based on Terraform.' REQ010's activation condition requires a clear desire for the workload's technology stack to run on two or more providers \u2014 looking for provider-specific dependencies that would block a planned migration, infrastructure code tied to one provider, or explicit statements about needing the option to move. The answer states infrastructure code is written for this provider (AWS) but uses Terraform. Terraform is a multi-provider IaC tool, meaning the workflow and structure are portable; only resource-level definitions would need rewriting. This directly identifies an infrastructure code dependency tied to one provider (AWS-specific resource definitions) while also indicating the tooling is portable. The activationCriteria lists 'infrastructure code tied to one provider' as a signal for REQ010. The answer states the code is written for this provider, which is a provider-specific dependency relevant to a planned migration. No exclusion applies: this is not about failover, stressed exit, or concentration risk. The activation condition is met."
+     }
+    },
+    "notes": "DPQ_O003 states the infrastructure code is written for this provider but is based on Terraform, identifying a provider-specific IaC dependency that would require resource-level rewriting in a planned migration, while the portable tooling limits the scope of that effort.",
+    "requirement_id": "REQ010",
+    "requirement_text": "Multi-provider portability (2+ providers)"
+   },
+   {
+    "activated_drivers": {},
+    "affected_drivers": [
+     "DRV002"
+    ],
+    "applicable": false,
+    "difficulty_level": 0,
+    "difficulty_max": 6,
+    "difficulty_tier": null,
+    "field_provenance": {
+     "activated_drivers": "ai_requirement_analysis",
+     "affected_drivers": "configuration",
+     "difficulty_level": "ai_requirement_analysis",
+     "difficulty_max": "configuration",
+     "informing_questions": "ai_requirement_analysis",
+     "notes": "ai_requirement_analysis",
+     "requirement_text": "configuration"
+    },
+    "informing_question_conditions": {},
+    "informing_question_quotes": {},
+    "informing_question_rationales": {},
+    "informing_question_scores": {},
+    "informing_question_tiers": {},
+    "informing_questions": [],
+    "link_assessments": {
+     "DPQ_C004": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_C007": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_D002": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G001": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G006": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_O003": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     }
+    },
+    "notes": "",
+    "requirement_id": "REQ011",
+    "requirement_text": "Zero-downtime deployment"
+   },
+   {
+    "activated_drivers": {},
+    "affected_drivers": [
+     "DRV001",
+     "DRV002",
+     "DRV004",
+     "DRV005"
+    ],
+    "applicable": false,
+    "difficulty_level": 0,
+    "difficulty_max": 5,
+    "difficulty_tier": null,
+    "field_provenance": {
+     "activated_drivers": "ai_requirement_analysis",
+     "affected_drivers": "configuration",
+     "difficulty_level": "ai_requirement_analysis",
+     "difficulty_max": "configuration",
+     "informing_questions": "ai_requirement_analysis",
+     "notes": "ai_requirement_analysis",
+     "requirement_text": "configuration"
+    },
+    "informing_question_conditions": {},
+    "informing_question_quotes": {},
+    "informing_question_rationales": {},
+    "informing_question_scores": {},
+    "informing_question_tiers": {},
+    "informing_questions": [],
+    "link_assessments": {
+     "DPQ_C004": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_C007": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_D002": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G001": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G006": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_O003": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     }
+    },
+    "notes": "",
+    "requirement_id": "REQ012",
+    "requirement_text": "Recovery point under 1 hour"
+   },
+   {
+    "activated_drivers": {},
+    "affected_drivers": [
+     "DRV002"
+    ],
+    "applicable": false,
+    "difficulty_level": 0,
+    "difficulty_max": 6,
+    "difficulty_tier": null,
+    "field_provenance": {
+     "activated_drivers": "ai_requirement_analysis",
+     "affected_drivers": "configuration",
+     "difficulty_level": "ai_requirement_analysis",
+     "difficulty_max": "configuration",
+     "informing_questions": "ai_requirement_analysis",
+     "notes": "ai_requirement_analysis",
+     "requirement_text": "configuration"
+    },
+    "informing_question_conditions": {},
+    "informing_question_quotes": {},
+    "informing_question_rationales": {},
+    "informing_question_scores": {},
+    "informing_question_tiers": {},
+    "informing_questions": [],
+    "link_assessments": {
+     "DPQ_C004": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_C007": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_D002": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G001": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G006": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_O003": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     }
+    },
+    "notes": "",
+    "requirement_id": "REQ013",
+    "requirement_text": "Recovery time under 4 hours"
+   },
+   {
+    "activated_drivers": {},
+    "affected_drivers": [
+     "DRV002",
+     "DRV003",
+     "DRV004",
+     "DRV005"
+    ],
+    "applicable": false,
+    "difficulty_level": 0,
+    "difficulty_max": 7,
+    "difficulty_tier": null,
+    "field_provenance": {
+     "activated_drivers": "ai_requirement_analysis",
+     "affected_drivers": "configuration",
+     "difficulty_level": "ai_requirement_analysis",
+     "difficulty_max": "configuration",
+     "informing_questions": "ai_requirement_analysis",
+     "notes": "ai_requirement_analysis",
+     "requirement_text": "configuration"
+    },
+    "informing_question_conditions": {},
+    "informing_question_quotes": {},
+    "informing_question_rationales": {},
+    "informing_question_scores": {},
+    "informing_question_tiers": {},
+    "informing_questions": [],
+    "link_assessments": {
+     "DPQ_C004": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_C007": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_D002": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G001": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G006": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_O003": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     }
+    },
+    "notes": "",
+    "requirement_id": "REQ014",
+    "requirement_text": "Real-time processing (sub-second)"
+   },
+   {
+    "activated_drivers": {},
+    "affected_drivers": [
+     "DRV001",
+     "DRV002"
+    ],
+    "applicable": false,
+    "difficulty_level": 0,
+    "difficulty_max": 5,
+    "difficulty_tier": null,
+    "field_provenance": {
+     "activated_drivers": "ai_requirement_analysis",
+     "affected_drivers": "configuration",
+     "difficulty_level": "ai_requirement_analysis",
+     "difficulty_max": "configuration",
+     "informing_questions": "ai_requirement_analysis",
+     "notes": "ai_requirement_analysis",
+     "requirement_text": "configuration"
+    },
+    "informing_question_conditions": {},
+    "informing_question_quotes": {},
+    "informing_question_rationales": {},
+    "informing_question_scores": {},
+    "informing_question_tiers": {},
+    "informing_questions": [],
+    "link_assessments": {
+     "DPQ_C004": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_C007": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_D002": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G001": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G006": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_O003": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     }
+    },
+    "notes": "",
+    "requirement_id": "REQ015",
+    "requirement_text": "Audit and compliance reporting (full trail)"
+   },
+   {
+    "activated_drivers": {
+     "DRV001": "",
+     "DRV002": ""
+    },
+    "affected_drivers": [
+     "DRV001",
+     "DRV002"
+    ],
+    "applicable": true,
+    "difficulty_level": 9,
+    "difficulty_max": 9,
+    "difficulty_tier": "Large",
+    "field_provenance": {
+     "activated_drivers": "ai_requirement_analysis",
+     "affected_drivers": "configuration",
+     "difficulty_level": "ai_requirement_analysis",
+     "difficulty_max": "configuration",
+     "informing_questions": "ai_requirement_analysis",
+     "notes": "ai_requirement_analysis",
+     "requirement_text": "configuration"
+    },
+    "informing_question_conditions": {
+     "DPQ_D002": "the same business service being delivered from the same provider, with a regulatory mandate for provider diversification"
+    },
+    "informing_question_quotes": {
+     "DPQ_D002": "This is the mobile channel for our online banking service, which already runs on this provider. ... the assessment found that keeping it here alongside the online channel leaves too much of the service riding on one provider. We reported that to our financial regulator, who has accepted it and requires the mobile channel to run on a different provider."
+    },
+    "informing_question_rationales": {
+     "DPQ_D002": "DORA-mandated assessment found unacceptable single-provider dependency for the mobile and online banking channels both on AWS; the financial regulator accepted the finding and requires the mobile channel on a different provider."
+    },
+    "informing_question_scores": {
+     "DPQ_D002": 9
+    },
+    "informing_question_tiers": {
+     "DPQ_D002": "Large"
+    },
+    "informing_questions": [
+     "DPQ_D002"
+    ],
+    "link_assessments": {
+     "DPQ_C004": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_C007": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_D002": {
+      "decided_by": "critique",
+      "linked": true,
+      "reason": "The answer states: 'This is the mobile channel for our online banking service, which already runs on this provider. ... the assessment found that keeping it here alongside the online channel leaves too much of the service riding on one provider. We reported that to our financial regulator, who has accepted it and requires the mobile channel to run on a different provider.' REQ016's activation condition requires a directly described concentration risk scenario \u2014 such as the same business service delivered from the same provider, a regulatory mandate for provider diversification, or an explicit requirement for stressed exit planning. The answer explicitly states both the mobile channel and the online banking service run on the same provider (AWS), a DORA-mandated concentration-risk assessment found unacceptable single-provider dependency, and the financial regulator requires the mobile channel to run on a different provider. This directly describes the same business service on the same provider with a regulatory mandate for provider diversification. No exclusion applies. The activation condition is met."
+     },
+     "DPQ_G001": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G006": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_O003": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     }
+    },
+    "notes": "DPQ_D002 states the mobile channel and online banking service both run on AWS, a DORA-mandated concentration-risk assessment found excessive single-provider dependency, and the financial regulator requires the mobile channel to run on a different provider \u2014 directly meeting the concentration risk and regulatory mandate activation condition.",
+    "requirement_id": "REQ016",
+    "requirement_text": "Provider concentration risk mitigation"
+   },
+   {
+    "activated_drivers": {},
+    "affected_drivers": [
+     "DRV002",
+     "DRV003",
+     "DRV005"
+    ],
+    "applicable": false,
+    "difficulty_level": 0,
+    "difficulty_max": 8,
+    "difficulty_tier": null,
+    "field_provenance": {
+     "activated_drivers": "ai_requirement_analysis",
+     "affected_drivers": "configuration",
+     "difficulty_level": "ai_requirement_analysis",
+     "difficulty_max": "configuration",
+     "informing_questions": "ai_requirement_analysis",
+     "notes": "ai_requirement_analysis",
+     "requirement_text": "configuration"
+    },
+    "informing_question_conditions": {},
+    "informing_question_quotes": {},
+    "informing_question_rationales": {},
+    "informing_question_scores": {},
+    "informing_question_tiers": {},
+    "informing_questions": [],
+    "link_assessments": {
+     "DPQ_C004": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_C007": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_D002": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G001": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_G006": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     },
+     "DPQ_O003": {
+      "decided_by": "link",
+      "linked": false,
+      "reason": ""
+     }
+    },
+    "notes": "",
+    "requirement_id": "REQ017",
+    "requirement_text": "Sovereign cloud (isolated infrastructure, local operation)"
+   }
+  ],
+  "review_gravity": {},
+  "stage": "accepted"
+ },
+ "driver_priorities": {
+  "DRV001": 3,
+  "DRV002": 2,
+  "DRV003": 5,
+  "DRV004": 5,
+  "DRV005": 1
+ },
+ "question_completion": {
+  "DPQ_C001": "validated",
+  "DPQ_C002": "validated",
+  "DPQ_C003": "validated",
+  "DPQ_C004": "validated",
+  "DPQ_C005": "validated",
+  "DPQ_C006": "validated",
+  "DPQ_C007": "validated",
+  "DPQ_C008": "validated",
+  "DPQ_D001": "validated",
+  "DPQ_D002": "validated",
+  "DPQ_D003": "validated",
+  "DPQ_D004": "validated",
+  "DPQ_D005": "validated",
+  "DPQ_D006": "validated",
+  "DPQ_D007": "validated",
+  "DPQ_D008": "validated",
+  "DPQ_D009": "validated",
+  "DPQ_D010": "validated",
+  "DPQ_D011": "validated",
+  "DPQ_D012": "validated",
+  "DPQ_G001": "validated",
+  "DPQ_G002": "validated",
+  "DPQ_G003": "validated",
+  "DPQ_G004": "validated",
+  "DPQ_G005": "validated",
+  "DPQ_G006": "validated",
+  "DPQ_O001": "validated",
+  "DPQ_O002": "validated",
+  "DPQ_O003": "validated",
+  "DPQ_O004": "validated",
+  "DPQ_O005": "validated",
+  "WCQ001": "validated",
+  "WCQ002": "validated",
+  "WCQ003": "validated",
+  "WCQ004": "validated",
+  "WCQ005": "validated",
+  "WCQ006": "validated",
+  "WCQ007": "validated",
+  "WCQ008": "validated",
+  "WCQ009": "validated",
+  "WCQ010": "validated"
+ },
+ "question_responses": [
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "WCQ001"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "WCQ002"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "WCQ003"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "WCQ004"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "WCQ005"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "WCQ006"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "WCQ007"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "WCQ008"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "WCQ009"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "WCQ010"
+  },
+  {
+   "answer": true,
+   "confidence": "high",
+   "provider_answers": {
+    "aws": "accesses customer metadata in an S3 bucket \u2014 about 60TB including account history \u2014 replicated across two regions, with hourly sync jobs reading and writing it."
+   },
+   "provider_tiers": [
+    {
+     "is_sufficient": true,
+     "provider": "aws",
+     "rationale": "Medium: The answer names the provider AND ANY ONE of: (1) data in the tens-to-hundreds-of-TB range; (2) replication across multiple regions; (3) lifecycle or tiering policies that would need rebuilding; (4) pipelines with hardcoded provider storage paths. \u2014 quote: \"accesses customer metadata in an S3 bucket \u2014 about 60TB including account history \u2014 replicated across two regions, with hourly sync jobs reading and writing it.\"",
+     "severity_tier": "Medium"
+    }
+   ],
+   "question_id": "DPQ_G001",
+   "severity_tier": "Medium",
+   "supporting_evidence": "Entry: AWS\n\nanswer_quote: \"accesses customer metadata in an S3 bucket \u2014 about 60TB including account history \u2014 replicated across two regions, with hourly sync jobs reading and writing it.\"\n\nThe response names AWS as the provider (via the provider field; the data is in an S3 bucket, which is an AWS service, confirming the provider). The Medium resolution criterion requires the answer to name the provider AND ANY ONE of four sub-conditions.\n\nSub-condition (1) \u2014 data in the tens-to-hundreds-of-TB range: The response states \"about 60TB\", which is squarely in the tens-to-hundreds-of-TB range. This unambiguously meets sub-condition (1).\n\nSub-condition (2) \u2014 replication across multiple regions: The response states \"replicated across two regions\", which unambiguously meets sub-condition (2).\n\nEither of these alone forces the Medium tier. No Large-tier signal is present (no petabyte-scale data, no analytics/data warehouse querying continuously, no catalog/governance configuration). No detail could move this to Small (60 TB is well above ~10 TB, and hourly sync jobs are frequent, not infrequent).\n\nThe Severity Test's sufficiency criterion for this question requires only that one tier's resolution criterion is met; there are no additional \"AND states:\" required facts listed. All conditions are satisfied.\n\nFinding (Severity Test / known findings): DPQ_G001-M1 \u2014 multi-region data replication within a provider multiplies migration coordination complexity \u2014 aligns with the two-region replication stated in the response.",
+   "supporting_finding_id": "DPQ_G001-M1"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "DPQ_G002"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "DPQ_G003"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "DPQ_G004"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "DPQ_G005"
+  },
+  {
+   "answer": true,
+   "confidence": "high",
+   "provider_answers": {
+    "gcp": "Risk and performance data accessed from analytics cluster three times a day, volumes differ but are less than 10GB"
+   },
+   "provider_tiers": [
+    {
+     "is_sufficient": true,
+     "provider": "gcp",
+     "rationale": "Small: describes consumption volume/frequency and access method through portable/standard access \u2014 quote: \"Risk and performance data accessed from analytics cluster three times a day, volumes differ but are less than 10GB\"",
+     "severity_tier": "Small"
+    }
+   ],
+   "question_id": "DPQ_G006",
+   "severity_tier": "Small",
+   "supporting_evidence": "The answer states: \"Risk and performance data accessed from analytics cluster three times a day, volumes differ but are less than 10GB.\" This describes a consumption pattern with known frequency (three times a day) and bounded volume (less than 10GB), accessed by an analytics cluster. No provider-native services, proprietary APIs, event buses, streaming checkpoints, or governance layers are mentioned. The access pattern implies standard/portable access (direct cluster access without proprietary coupling described).\n\nThe Small tier resolution criterion states: \"The answer describes consumption volume/frequency and access method (e.g. '3 TB/month pulled over a dedicated interconnect by an on-prem reporting tool', 'REST API serving 50 external consumers', 'nightly CSV export to partner SFTP'). Provider name is helpful but the access pattern alone resolves this tier.\"\n\nThe answer provides both volume (<10GB) and frequency (three times a day). While the access method is not explicitly named as REST or a specific protocol, the description of an analytics cluster accessing the data without any mention of provider-native integrations, proprietary formats, or platform-specific services is consistent with a standard/portable access pattern. No detail in the answer forces a Medium or Large tier \u2014 there is no mention of event routing, serverless triggers, streaming checkpoints, proprietary ETL, or BI semantic models.\n\nThe provider (GCP) is named, fulfilling the \"provider name is helpful\" note for gravity/differentiation questions.\n\nFinding DPQ_G006-S1 (egress cost differential for cross-provider data consumption) is the closest analogy, as the coupling here is operational/economic rather than architectural.\n\nNo organisational knowledge was required to reach this conclusion.",
+   "supporting_finding_id": "DPQ_G006-S1"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "DPQ_D001"
+  },
+  {
+   "answer": true,
+   "confidence": "high",
+   "provider_answers": {
+    "aws": "This is the mobile channel for our online banking service, which already runs on this provider. The two share no cloud resources \u2014 both just call the same on-premise mainframe. As a bank under DORA we have to run the ICT concentration-risk assessment on material services; the mobile channel was classed as material, and the assessment found that keeping it here alongside the online channel leaves too much of the service riding on one provider. We reported that to our financial regulator, who has accepted it and requires the mobile channel to run on a different provider. There is no tested exit plan or alternative target for the online channel here either. It does not depend on any workload or data hosted on this provider; the only thing it shares with the online channel is the on-premise mainframe."
+   },
+   "provider_tiers": [
+    {
+     "is_sufficient": true,
+     "provider": "aws",
+     "rationale": "Large: ALL of: (1) the answer names the specific regulator directive, regulation-mandated assessment outcome, or binding contract; AND (2) states that it requires an alternative provider for this service; AND (3) identifies the provider to place the workload away from; AND (4) indicates that no credible exit strategy or alternative target environment is in place. \u2014 quote: \"the assessment found that keeping it here alongside the online channel leaves too much of the service riding on one provider. We reported that to our financial regulator, who has accepted it and requires the mobile channel to run on a different provider. There is no tested exit plan or alternative target for the online channel here either. It does not depend on any workload or data hosted on this provider\"",
+     "severity_tier": "Large"
+    }
+   ],
+   "question_id": "DPQ_D002",
+   "severity_tier": "Large",
+   "supporting_evidence": "ENTRY: AWS\n\nanswer_quote: \"the assessment found that keeping it here alongside the online channel leaves too much of the service riding on one provider. We reported that to our financial regulator, who has accepted it and requires the mobile channel to run on a different provider. There is no tested exit plan or alternative target for the online channel here either. It does not depend on any workload or data hosted on this provider\"\n\nCriterion met \u2014 Large: ALL four conditions:\n(1) Named regulation-mandated assessment outcome: \"As a bank under DORA we have to run the ICT concentration-risk assessment on material services; the mobile channel was classed as material\" \u2014 DORA is a named regulation and the concentration-risk assessment is explicitly mandated by it. The assessment outcome is stated: \"the assessment found that keeping it here alongside the online channel leaves too much of the service riding on one provider.\" The regulator accepted this finding (\"We reported that to our financial regulator, who has accepted it\").\n(2) Requires an alternative provider for this service: \"requires the mobile channel to run on a different provider\" \u2014 unambiguous.\n(3) Identifies the provider to place away from: entry provider field = AWS; the response says \"this provider\" and the online channel \"already runs on this provider\" \u2014 AWS is the named provider.\n(4) No credible exit strategy or alternative target: \"There is no tested exit plan or alternative target for the online channel here either\" \u2014 unambiguous.\n\nREQUIRED FACTS:\n- Source of mandate: external \u2014 \"As a bank under DORA\" and \"our financial regulator, who has accepted it and requires\" \u2014 clearly external regulatory obligation. STATED.\n- Alternative channel: \"This is the mobile channel for our online banking service, which already runs on this provider\" \u2014 the mobile channel IS an alternative channel to a service already on AWS. STATED.\n- Shared dependency: \"It does not depend on any workload or data hosted on this provider; the only thing it shares with the online channel is the on-premise mainframe.\" \u2014 explicitly states no dependency on this provider's hosted workloads/data. STATED.\n\nFinding used (Knowledge): DPQ_D002-L2 \u2014 Mandatory Concentration Risk Assessment Reveals Unacceptable Single-Provider Dependency for Critical Business Services. This matches precisely: a completed, regulator-mandated (DORA) concentration assessment formally requires an independently hosted alternative to AWS.",
+   "supporting_finding_id": "DPQ_D002-L2"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "DPQ_D003"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "DPQ_D004"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "DPQ_D005"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "DPQ_D006"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "DPQ_D007"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "DPQ_D008"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "DPQ_D009"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "DPQ_D010"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "DPQ_D011"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "DPQ_D012"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "DPQ_C001"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "DPQ_C002"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "DPQ_C003"
+  },
+  {
+   "answer": true,
+   "confidence": "high",
+   "provider_answers": {
+    "azure": "The workload uses Azure SQL, which offers reserved capacity discounts tied to our existing $100M commitment here. These discounts are usage-based and automatically applied against committed spend rather than forming a separate non-cancellable reservation, so they carry no exit penalty of their own beyond the main commitment. Our cost case leans on them, though: to get the same rates on another provider we'd have to sign a separate commitment there."
+   },
+   "provider_tiers": [
+    {
+     "is_sufficient": true,
+     "provider": "azure",
+     "rationale": "Medium: (2) the cost case depends on automatic usage-based discounts that another provider gives only through commitments \u2014 quote: \"discounts are usage-based and automatically applied against committed spend rather than forming a separate non-cancellable reservation ... to get the same rates on another provider we'd have to sign a separate commitment there\"",
+     "severity_tier": "Medium"
+    }
+   ],
+   "question_id": "DPQ_C004",
+   "severity_tier": "Medium",
+   "supporting_evidence": "AZURE entry \u2014 answer_quote: \"discounts are usage-based and automatically applied against committed spend rather than forming a separate non-cancellable reservation ... to get the same rates on another provider we'd have to sign a separate commitment there\"\n\nCriterion_met: Medium tier, resolution criterion (2): \"the cost case depends on automatic usage-based discounts that another provider gives only through commitments.\"\n\nWhy the quote meets this criterion unequivocally:\n1. \"discounts are usage-based and automatically applied\" \u2014 this is the automatic usage-based discount mechanism on Azure (Azure SQL reserved capacity tied to committed spend, applied automatically). There is no other reasonable reading: the discount is automatic and usage/spend-triggered, not a separate contractual reservation.\n2. \"to get the same rates on another provider we'd have to sign a separate commitment there\" \u2014 this directly states that the equivalent discount on a different provider requires an explicit commitment, which is precisely what criterion (2) describes: another provider gives these discounts only through commitments.\n3. \"Our cost case leans on them\" \u2014 the cost case depends on these discounts, confirming the dependency.\n\nThis is not the Small tier (1) because the discounts are described as usage-based/automatic only within the context of Azure's existing $100M commitment, not as pure pay-as-you-go with no contractual obligation \u2014 and critically the asymmetry to other providers is explicitly stated, which is the hallmark of Medium criterion (2).\n\nThis is not Large because no non-cancellable multi-year reservation with stranded costs is described; the response explicitly says \"no exit penalty of their own beyond the main commitment.\"\n\nNo required facts beyond the resolution criterion are listed for the sufficiency criterion.\n\nFinding (Severity Test / known findings): DPQ_C004-M4 \u2014 \"Automatic usage-based discounts on one provider may distort cost comparisons with providers that require explicit commitments\" \u2014 matches directly.",
+   "supporting_finding_id": "DPQ_C004-M4"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "DPQ_C005"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "DPQ_C006"
+  },
+  {
+   "answer": true,
+   "confidence": "high",
+   "provider_answers": {
+    "aws": "Our commitment here is $40M (Enterprise Discount Program, about 18 months left), and it bears on this workload, since the online banking channel already runs on this provider. This workload is only about 5% of that $40M, and our other workloads here already run past the $40M minimum on their own, so taking this workload off wouldn't drop us under the minimum. It's a minimum-spend deal with no cancellation or buy-out, but the rest of our estate here covers that minimum whatever we do with this workload.",
+    "azure": "We have a $100M spend commitment here with about 24 months left. Our other workloads here already consume it on their own, so it doesn't depend on where this workload goes.",
+    "gcp": "We have a $40M committed-use commitment here with about 18 months left. Our other workloads here already consume it on their own, so it doesn't depend on where this workload goes."
+   },
+   "provider_tiers": [
+    {
+     "is_sufficient": true,
+     "provider": "aws",
+     "rationale": "Small: The answer names the provider AND ANY ONE of: (1) a short remaining term; (2) low financial exposure; (3) tier-based discounts rather than contractual obligations; (4) other workloads on the provider would consume the commitment regardless of this workload's placement. \u2014 quote: \"commitment here is $40M (Enterprise Discount Program, about 18 months left) ... other workloads here already run past the $40M minimum on their own, so taking this workload off wouldn't drop us under the minimum\"",
+     "severity_tier": "Small"
+    },
+    {
+     "is_sufficient": true,
+     "provider": "azure",
+     "rationale": "Small: The answer names the provider AND ANY ONE of: (1) a short remaining term; (2) low financial exposure; (3) tier-based discounts rather than contractual obligations; (4) other workloads on the provider would consume the commitment regardless of this workload's placement. \u2014 quote: \"We have a $100M spend commitment here with about 24 months left. Our other workloads here already consume it on their own, so it doesn't depend on where this workload goes.\"",
+     "severity_tier": "Small"
+    },
+    {
+     "is_sufficient": true,
+     "provider": "gcp",
+     "rationale": "Small: The answer names the provider AND ANY ONE of: (1) a short remaining term; (2) low financial exposure; (3) tier-based discounts rather than contractual obligations; (4) other workloads on the provider would consume the commitment regardless of this workload's placement. \u2014 quote: \"We have a $40M committed-use commitment here with about 18 months left. Our other workloads here already consume it on their own, so it doesn't depend on where this workload goes.\"",
+     "severity_tier": "Small"
+    }
+   ],
+   "question_id": "DPQ_C007",
+   "severity_tier": "Small",
+   "supporting_evidence": "\nAWS entry: answer_quote=\"commitment here is $40M (Enterprise Discount Program, about 18 months left) ... other workloads here already run past the $40M minimum on their own, so taking this workload off wouldn't drop us under the minimum.\" This meets the Small resolution criterion condition (4): \"other workloads on the provider would consume the commitment regardless of this workload's placement.\" The response explicitly states that the rest of the estate covers the $40M minimum whatever happens to this workload, so moving it creates no financial shortfall. The Large criterion requires the workload to represent a significant share of the commitment and no exit mechanism; here the response explicitly refutes that \u2014 the minimum is covered by other workloads. The Medium criterion requires a moderate term or flexibility mechanisms; the response does not invoke flexibility but resolves Small via condition (4). Required fact \u2014 provider named: satisfied via the provider field (AWS). Organisational knowledge: not used to change tier. Severity Test (general reference): Small condition (4) fits precisely.\n\nAZURE entry: answer_quote=\"We have a $100M spend commitment here with about 24 months left. Our other workloads here already consume it on their own, so it doesn't depend on where this workload goes.\" Although the term (24 months) and value ($100M) could suggest Large or Medium, the decisive stated fact is that other workloads already consume the entire commitment independently of this workload. This unambiguously meets Small condition (4). Required fact \u2014 provider named: satisfied via provider field (AZURE). No tier-changing organisational knowledge used.\n\nGCP entry: answer_quote=\"We have a $40M committed-use commitment here with about 18 months left. Our other workloads here already consume it on their own, so it doesn't depend on where this workload goes.\" Same logic as Azure: the 18-month term could suggest Large, but Small condition (4) is met because the response explicitly states other workloads consume the entire commitment regardless of this workload's placement. Required fact \u2014 provider named: satisfied via provider field (GCP). No tier-changing organisational knowledge used.\n\nFinding DPQ_C007-M4 (general reference) notes commitment discounts left behind are unused unless other workloads consume them \u2014 which is exactly what all three responses assert, confirming the Small tier rather than Large or Medium.\n",
+   "supporting_finding_id": "DPQ_C007-M4"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "DPQ_C008"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "DPQ_O001"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "DPQ_O002"
+  },
+  {
+   "answer": true,
+   "confidence": "high",
+   "provider_answers": {
+    "aws": "Our existing infrastructure code is written for this provider, but it is based on Terraform."
+   },
+   "provider_tiers": [
+    {
+     "is_sufficient": true,
+     "provider": "aws",
+     "rationale": "Small: The answer names a multi-provider tool or provider-independent orchestration pattern, indicating that only resource-level definitions (not the workflow, structure, or team skills) would need rewriting. \u2014 quote: \"Our existing infrastructure code is written for this provider, but it is based on Terraform.\"",
+     "severity_tier": "Small"
+    }
+   ],
+   "question_id": "DPQ_O003",
+   "severity_tier": "Small",
+   "supporting_evidence": "Entry: AWS\nanswer_quote: \"Our existing infrastructure code is written for this provider, but it is based on Terraform.\"\n\nCriterion_met analysis (Small): The Small tier resolves when \"The answer names a multi-provider tool or provider-independent orchestration pattern, indicating that only resource-level definitions (not the workflow, structure, or team skills) would need rewriting.\"\n\nThe response explicitly names Terraform (\"it is based on Terraform\"). Terraform is a well-known multi-provider IaC tool \u2014 this is true of every use of Terraform: it is designed from the ground up to work across multiple cloud providers, so naming it unambiguously establishes the multi-provider tool condition. The phrase \"written for this provider\" (AWS) confirms that resource-level definitions target one provider, which is consistent with the Small tier characterisation that only resource-level definitions would need rewriting.\n\nNo Large or Medium criterion is met: there is no mention of provider-native tooling (e.g. CloudFormation), provider-native CI/CD, internal SDK wrapper libraries, provider-native policy engines, golden-path templates, or provider-specific IaC linting/testing tooling.\n\nThe Severity Test sufficiency criterion states: \"The answer is sufficient when it meets one tier's resolution criterion.\" There are no additional AND-stated required facts listed for this tier.\n\nFinding DPQ_O003-S1 (Severity Test knowledge): \"Module libraries built with a multi-provider IaC tool but using provider-specific resources require provider-specific rewrites, though the workflow and structure are portable\" \u2014 this aligns with the Small tier, where Terraform is used but infrastructure targets AWS-specific resources.\n\nThe response unambiguously resolves the Small tier.",
+   "supporting_finding_id": "DPQ_O003-S1"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "DPQ_O004"
+  },
+  {
+   "answer": false,
+   "confidence": "high",
+   "question_id": "DPQ_O005"
+  }
+ ],
+ "report_version": "1.0",
+ "workload_context": {
+  "current_provider": "aws",
+  "description": "Multiple gravity points across AWS, GCP, and Azure",
+  "name": "Complex",
+  "operating_model": "distributed",
+  "provider_labels": {
+   "aws": "AWS",
+   "azure": "Azure",
+   "gcp": "GCP"
+  },
+  "target_platforms": [
+   "aws",
+   "azure",
+   "gcp"
+  ]
+ }
+}

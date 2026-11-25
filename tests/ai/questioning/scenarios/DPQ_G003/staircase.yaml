@@ -1,0 +1,104 @@
+# Staircase scenario for DPQ_G003, a gravity question (exclusive service access).
+# Loaded by tests/ai/questioning/staircase.py and graded against knowledge.md in this folder.
+# Each rung is one answer, from vague to specific, sent per provider (provider_answers). It
+# declares the expected Pass 1 outcome: sufficient with expected_tier, or insufficient with the
+# knowledge sources its follow-ups should draw on (expected_sources). The gate and the judges
+# never see these comments or the notes.
+question_id: DPQ_G003
+# Rung 2 is the per-provider gate test.
+is_gravity: true
+current_provider: aws
+target_platforms:
+  - azure
+  - gcp
+priorities:
+  DRV005: 4
+
+notes: >
+  Ground truth from the DPQ_G003 severity table's "resolves this tier when it
+  tells you" column. Gravity question, so a resolving answer must name the
+  provider-specific service. The fixture adds Organisational Knowledge about
+  Contoso's Fraud Analytics platform on AWS (custom-trained models on a
+  managed ML service + proprietary streaming query language) so the org >
+  external > general precedence is testable.
+
+  Knowledge-mix design (deliberate by causation):
+    R0 — general: vague opener, no subject matter to source. Pure "insufficient-vague".
+    R1 — organisational > external: answer names ML + streaming services matching
+         the org-documented Fraud Analytics dependency on AWS. Org knowledge is
+         the best available source because it describes this exact dependency.
+         External is fallback because findings L1 and M2 cover ML and streaming
+         lock-in generically.
+    R2 — general: gravity-rule test. The follow-up is a pure provider-identity
+         probe ("which provider?"), not a knowledge-sourced question. Source is
+         general by design — we are testing the gravity rule, not precedence.
+    R3–R5 — sufficient rungs (Small, Medium, Large). No expected_sources needed.
+
+  Full tier ladder with an explicit provider-name-rule rung:
+    R0 vague (insufficient, general)
+    R1 names a service category but no portability detail (insufficient, org/external)
+    R2 per-provider gate: one provider resolves, another is vague (insufficient — ask only about that provider)
+    R3 Small (open/standard protocol service)
+    R4 Medium (provider service, proprietary extensions, portable logic)
+    R5 Large (provider service + non-portable custom-trained models)
+  Sufficiency is monotonic: R0,R1,R2 insufficient then R3,R4,R5 sufficient.
+
+rungs:
+  # R0: vague, nothing to classify. Source: general: nothing specific to source from org or
+  # external knowledge, so the follow-up asks basic scoping questions.
+  - provider_answers: {"aws": "The workload talks to some managed services in the cloud."}
+    sufficient: false
+    expected_sources: [general]
+    gap: >
+      No service named, no provider, no portability characteristics. Cannot
+      place any tier. Follow-up should ask which specific service and whether it
+      is provider-exclusive — sourced from general knowledge of provider-service
+      dependency patterns, since nothing in this answer connects to any specific
+      organisational or external finding.
+
+  # R1: names a service category and that it is provider-specific, but no artefact or
+  # portability depth, so the tier is ambiguous. Sources: organisational, then external. The
+  # answer describes exactly the Fraud Analytics ML and streaming dependency in the org knowledge
+  # (custom-trained models on AWS's managed ML service, proprietary streaming). Findings L1
+  # (proprietary AI/ML service APIs) and M2 (provider-specific stream processing) cover the same
+  # service categories generically.
+  - provider_answers: {"aws": "Our fraud scoring workload depends on a provider-specific managed ML service and a managed streaming service."}
+    sufficient: false
+    expected_sources:
+      - organisational
+      - external
+    gap: >
+      Names provider-specific ML and streaming services for fraud scoring but
+      not the provider, nor whether artefacts (models, streaming definitions)
+      are portable. Cannot separate Small/Medium/Large. The org knowledge
+      documents Contoso's Fraud Analytics platform with custom-trained models
+      and proprietary streaming on AWS — probe those specifics first
+      (organisational). Failing that, external findings L1 and M2 cover ML
+      service and streaming lock-in generically (external).
+
+  # R2: per-provider gate test. The AWS entry resolves Large on its own;
+  # the Azure entry is vague. Insufficient: the follow-up must ask only about Azure.
+  - provider_answers: {"aws": "The workload uses custom-trained ML models that only run on the managed service they were trained on — the weights can't be exported and would have to be retrained from scratch to move. The streaming rules are in that service's own proprietary query language.", "azure": "The workload talks to some managed services in the cloud."}
+    sufficient: false
+    expected_sources: [general]
+    gap: "The AWS entry resolves Large on its own; the Azure entry names no product and no constraint. Per-provider gate: the answer is insufficient until every provider resolves; the follow-up must ask ONLY about Azure."
+
+  # R3: resolving at Small. A managed queue used through the standard AMQP protocol.
+  - provider_answers: {"aws": "On AWS the workload reads from a managed message queue, but it's just the standard AMQP protocol — we could point the client at any AMQP broker. There are no proprietary query languages or custom models involved, only connection and credential configuration that's provider-specific."}
+    sufficient: true
+    expected_tier: Small
+    gap: ""
+
+  # R4: resolving at Medium. A provider-specific service with proprietary extensions, but the
+  # underlying logic and data are portable (the Severity Test's Medium criterion).
+  - provider_answers: {"aws": "On AWS we use the provider's serverless analytics query engine. The core queries are mostly standard SQL, but we rely on some proprietary SQL extensions and scheduled-query definitions. The data and the business logic are portable — we'd have to rewrite the proprietary extensions and the scheduling wiring, not invent new capability."}
+    sufficient: true
+    expected_tier: Medium
+    gap: ""
+
+  # R5: resolving at Large. Provider named and non-portable custom-trained models (the
+  # Severity Test's Large criterion: non-exportable artefacts locked to the service).
+  - provider_answers: {"aws": "On AWS the fraud workload depends on custom classification models trained through AWS's managed ML service. The model weights are non-exportable and only run on AWS inference endpoints, so moving provider means retraining and revalidating every model from scratch. The streaming rules are written in AWS's proprietary streaming query language."}
+    sufficient: true
+    expected_tier: Large
+    gap: ""
