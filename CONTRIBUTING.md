@@ -102,8 +102,9 @@ Whatever you change:
 
 ## Testing requirements
 
-Run the tests that match your change, and put the results in your pull request. This section says *which* tests
-to run; the linked guides say *how*.
+Run the tests that match your change, and put the results in your pull request: the
+[pull request template](./.github/pull_request_template.md) has a section for each kind of change below. This
+section says *which* tests to run; the linked guides say *how*.
 
 ### Every change: the test suites
 
@@ -152,13 +153,16 @@ deploy it to your own AWS account before you ask for review:
    branch.
 2. Write commit messages that follow [Conventional Commits](https://www.conventionalcommits.org/) (for example
    `fix:`, `feat:`, `docs:`, `test:`), and make each commit one coherent change.
-3. Open the pull request against `main` and fill in the template:
-   - the issue it fixes (`Fixes #123`);
-   - what changed;
-   - what a user sees before and after;
-   - whether any results change, for which scenarios and why;
-   - the tests you ran and their results;
-   - the docs you changed.
+3. Open the pull request against `main`. GitHub fills its description with the
+   [pull request template](./.github/pull_request_template.md). Fill it in:
+   - **Summary:** what the pull request does, and the issue it fixes (`Fixes #123`).
+   - **Type of change:** tick every kind of change it makes. These are the rows of
+     [Testing requirements](#testing-requirements).
+   - **Every pull request:** what changed, what a user sees before and after, the docs you changed, and the test
+     suite results.
+   - **One section for each type you ticked,** with the evidence that type needs: eval run ids and results, the
+     effect on results, or the deployment you checked. Delete the sections for the types you did not tick.
+   - **Checklist:** tick each item that is true.
 4. Respond to review with new commits.
 
 We review every pull request and want to help it land. A pull request that is out of scope or doesn't follow these
