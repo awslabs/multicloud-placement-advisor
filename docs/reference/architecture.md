@@ -124,20 +124,20 @@ Every AI call in the app goes through one shared layer, the Bedrock Converse tra
 | API | FastAPI + Mangum (versions in `app/backend/requirements.txt`) | REST API; runs as the Lambda handler, or under uvicorn locally |
 | Engine | Python 3.13 (on Lambda and locally), NumPy for the rank-acceptability draws | Scoring, gravity model, lead robustness, gravity spread, migration complexity |
 | PDF | WeasyPrint and Jinja2 (versions in `app/backend/requirements.txt`); Pango, HarfBuzz, fontconfig, GLib and the Liberation fonts in a Lambda layer | The audit PDF: PDF/A-3b, rendered in the API from an HTML template, with the report attached |
-| AI | Amazon Bedrock Converse API (`src/engine/converse_transport.py`), Claude Sonnet 4.6 through mapped inference profiles | Answer validation, requirement analysis, factor tiering, provider scoring, chat |
+| AI | Amazon Bedrock Converse API (`src/engine/converse_transport.py`), the model set by the stack's `BedrockModel` parameter (default Claude Sonnet 4.6), through the region's inference profile | Answer validation, requirement analysis, factor tiering, provider scoring, chat |
 | Infrastructure | Regional CloudFormation | S3, CloudFront, API Gateway, Lambda (with the PDF renderer's layer), DynamoDB, Cognito, Bedrock Guardrail, KMS, CloudWatch Logs |
 | Security | Cognito JWT, backend group claims, Bedrock Guardrails, KMS, OAC, IAM | Authentication, administrator authorisation boundary, content filtering, encryption, least privilege |
 
-The runtime derives its AWS region from the Lambda environment and uses the profile selected by CloudFormation. The repository-tested deployment map is:
+The runtime derives its AWS region from the Lambda environment and uses the profile CloudFormation builds from the `BedrockModel` parameter (default `anthropic.claude-sonnet-4-6`; any Claude Sonnet, Claude Opus or GPT model) and the region's profile prefix. The Lambda calls the model through `<prefix>.<model>`, for example `eu.anthropic.claude-sonnet-4-6` for the default model in `eu-west-1`. The repository-tested deployment map is:
 
-| Region | Geography | Regional profile | Name suffix |
+| Region | Geography | Inference-profile prefix | Name suffix |
 |---|---|---|---|
-| `us-east-1` | US | `us.anthropic.claude-sonnet-4-6` | none (US resource names have no suffix) |
-| `eu-west-1` | EU | `eu.anthropic.claude-sonnet-4-6` | `euw1` |
-| `ap-southeast-2` | AU (Australia) | `au.anthropic.claude-sonnet-4-6` | `aps2` |
-| `ap-northeast-1` | JP (Japan) | `jp.anthropic.claude-sonnet-4-6` | `apn1` |
+| `us-east-1` | US | `us` | none (US resource names have no suffix) |
+| `eu-west-1` | EU | `eu` | `euw1` |
+| `ap-southeast-2` | AU (Australia) | `au` | `aps2` |
+| `ap-northeast-1` | JP (Japan) | `jp` | `apn1` |
 
-Regional inference is the default. Explicit global mode uses `global.anthropic.claude-sonnet-4-6` and may route outside the deployment geography. Availability can change; operators must revalidate profile access in AWS.
+Regional inference is the default. Explicit global mode uses the model's global profile, for example `global.anthropic.claude-sonnet-4-6`, and may route outside the deployment geography. Availability can change; operators must revalidate profile access in AWS.
 
 ---
 
@@ -245,7 +245,7 @@ Your changes are saved with a scenario or report as `review_edits`. An uploaded 
 
 The infrastructure is one AWS CloudFormation template, `app/infrastructure/cloudformation.yaml`.
 
-The single template deploys the full stack in one of four allowlisted regions. `RegionConfiguration` maps each region to its geography, regional Sonnet 4.6 inference profile, and physical-name suffix. Regional inference is the default; a template Rule requires explicit acknowledgement before selecting the global profile. CSP/API/Cognito endpoints are derived from `AWS::Region`, and globally unique resource names outside `us-east-1` end in `euw1`, `aps2` or `apn1`; in `us-east-1` they have no suffix.
+The single template deploys the full stack in one of four allowlisted regions. `RegionConfiguration` maps each region to its geography, inference-profile prefix, and physical-name suffix; the Lambda calls the `BedrockModel` model through `<prefix>.<model>`. Regional inference is the default; a template Rule requires explicit acknowledgement before selecting the global profile. CSP/API/Cognito endpoints are derived from `AWS::Region`, and globally unique resource names outside `us-east-1` end in `euw1`, `aps2` or `apn1`; in `us-east-1` they have no suffix.
 
 ### Packaging and configuration storage
 
@@ -385,7 +385,7 @@ The Lambda execution role is scoped to what the function needs:
 
 | Permission | Scope | Purpose |
 |-----------|-------|---------|
-| `bedrock:InvokeModel`, `bedrock:InvokeModelWithResponseStream` | The selected inference-profile ARN plus the `anthropic.claude-sonnet-4-6` foundation model in any region (inference profiles route across regions) | Supports the mapped geography profile or the explicitly selected global profile |
+| `bedrock:InvokeModel`, `bedrock:InvokeModelWithResponseStream` | The Claude Sonnet, Claude Opus and GPT families (`anthropic.claude-sonnet-*`, `anthropic.claude-opus-*`, `openai.gpt-*`): their foundation models in any region (inference profiles route across regions) and their geography or global inference profiles in the stack's account and region | Any model in these families can be selected with `BedrockModel`, including new versions, without changing the role; models outside them cannot be called |
 | `bedrock:ApplyGuardrail` | Specific regional guardrail ARN | Can only use the configured guardrail |
 | `s3:ListBucket` | Config bucket | A read of a missing object answers `NoSuchKey` instead of access denied; the configuration loader relies on that before the first save, when there is no `config-overrides.json` |
 | `s3:GetObject` | Config bucket, `base/*.json` and `config-overrides.json` only | Reads the deployed configuration files and the saved changes |

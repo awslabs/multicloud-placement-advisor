@@ -27,19 +27,83 @@ ACCOUNT_PATTERN = re.compile(r"^[0-9]{12}$")
 
 
 class RegionProfile(NamedTuple):
-    """The inference geography, regional Bedrock profile and bucket suffix for one supported region."""
+    """The inference geography, Bedrock inference-profile prefix and bucket suffix for one supported region."""
 
     geography: str
-    model_id: str
+    profile_prefix: str
     suffix: str
 
 
 REGIONS: dict[str, RegionProfile] = {
-    "us-east-1": RegionProfile("US", "us.anthropic.claude-sonnet-4-6", "use1"),
-    "eu-west-1": RegionProfile("EU", "eu.anthropic.claude-sonnet-4-6", "euw1"),
-    "ap-southeast-2": RegionProfile("AU", "au.anthropic.claude-sonnet-4-6", "aps2"),
-    "ap-northeast-1": RegionProfile("JP", "jp.anthropic.claude-sonnet-4-6", "apn1"),
+    "us-east-1": RegionProfile("US", "us", "use1"),
+    "eu-west-1": RegionProfile("EU", "eu", "euw1"),
+    "ap-southeast-2": RegionProfile("AU", "au", "aps2"),
+    "ap-northeast-1": RegionProfile("JP", "jp", "apn1"),
 }
+
+# The model families the app supports: Claude Sonnet, Claude Opus and GPT, as model ids without an inference-profile
+# prefix. The template's BedrockModel AllowedPattern and its Bedrock IAM policy use the same families, so a new
+# version in a family deploys with no template change (tests/infrastructure/test_template.py checks they agree).
+MODEL_FAMILIES: tuple[str, ...] = ("anthropic.claude-sonnet-", "anthropic.claude-opus-", "openai.gpt-")
+# The same text as the template's AllowedPattern, so the scripts and CloudFormation accept the same ids.
+MODEL_PATTERN = re.compile(r"^(anthropic\.claude-(sonnet|opus)|openai\.gpt)-[a-z0-9][a-z0-9.:-]*$")
+
+# The models proven with the app's AI evals; the README's "Models tested" table names the same models. A model in a
+# supported family that is not listed here deploys, and the scripts say it is untested.
+DEFAULT_MODEL = "anthropic.claude-sonnet-4-6"
+TESTED_MODELS: tuple[str, ...] = (
+    DEFAULT_MODEL,
+    "anthropic.claude-sonnet-4-5-20250929-v1:0",
+    "anthropic.claude-sonnet-5",
+    "anthropic.claude-sonnet-5-5",
+    "anthropic.claude-opus-4-6-v1",
+    "anthropic.claude-opus-4-7",
+    "anthropic.claude-opus-4-8",
+    "anthropic.claude-opus-5",
+    "openai.gpt-5.4",
+    "openai.gpt-5.5",
+    "openai.gpt-5.6-luna",
+    "openai.gpt-5.6-sol",
+    "openai.gpt-5.6-terra",
+    "openai.gpt-6-astra",
+    "openai.gpt-6-luna",
+    "openai.gpt-6-sol",
+    "openai.gpt-6.1-sol",
+    "openai.gpt-6.1-terra",
+)
+GLOBAL_PROFILE_PREFIX = "global"
+
+
+def inference_profile(region: str, model: str, global_inference: bool = False) -> str:
+    """Return the Bedrock inference profile id for ``model`` in ``region``.
+
+    Args:
+        region: a supported deployment region (a key of REGIONS).
+        model: a model id from TESTED_MODELS, without a profile prefix.
+        global_inference: use the global profile instead of the region's geography profile.
+
+    Returns:
+        ``<prefix>.<model>``, for example ``eu.anthropic.claude-sonnet-4-6`` or ``global.openai.gpt-5.5``.
+    """
+    prefix = GLOBAL_PROFILE_PREFIX if global_inference else REGIONS[region].profile_prefix
+    return f"{prefix}.{model}"
+
+
+def validate_model(model: str) -> str:
+    """Return ``model`` when it is in a supported family; raise LifecycleError otherwise."""
+    if not MODEL_PATTERN.match(model):
+        raise LifecycleError(
+            "--model must be a Claude Sonnet, Claude Opus or GPT model id without an inference-profile prefix, "
+            f"for example {DEFAULT_MODEL}"
+        )
+    return model
+
+
+def model_tested_note(model: str) -> str:
+    """Return how the scripts describe a model: tested, or untested with what to do about it."""
+    if model in TESTED_MODELS:
+        return "tested"
+    return "UNTESTED: not in the README's Models tested table; run the AI evals before relying on its results"
 
 
 class LifecycleError(Exception):

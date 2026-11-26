@@ -32,6 +32,16 @@ Parameters:
     AllowedValues: ['true', 'false']
     Description: Must be explicitly true when InferenceMode is global.
 
+  BedrockModel:
+    Type: String
+    Default: anthropic.claude-sonnet-4-6
+    AllowedPattern: '^(anthropic\.claude-(sonnet|opus)|openai\.gpt)-[a-z0-9][a-z0-9.:-]*$'
+    ConstraintDescription: must be a Claude Sonnet, Claude Opus or GPT model id without an inference-profile prefix.
+    Description: >-
+      The Bedrock model the AI steps use, without an inference-profile prefix: a Claude Sonnet, Claude Opus or GPT
+      model. The stack calls it through the region's geography profile (for example eu.<model>) or, in global
+      inference mode, global.<model>. The README's Models tested table lists the models proven with the app.
+
   EnableAuth:
     Type: String
     Default: 'true'
@@ -103,19 +113,19 @@ Mappings:
   RegionConfiguration:
     us-east-1:
       Geography: US
-      RegionalProfile: us.anthropic.claude-sonnet-4-6
+      ProfilePrefix: us
       Suffix: use1
     eu-west-1:
       Geography: EU
-      RegionalProfile: eu.anthropic.claude-sonnet-4-6
+      ProfilePrefix: eu
       Suffix: euw1
     ap-southeast-2:
       Geography: AU
-      RegionalProfile: au.anthropic.claude-sonnet-4-6
+      ProfilePrefix: au
       Suffix: aps2
     ap-northeast-1:
       Geography: JP
-      RegionalProfile: jp.anthropic.claude-sonnet-4-6
+      ProfilePrefix: jp
       Suffix: apn1
 
 Rules:
@@ -707,14 +717,16 @@ Resources:
                 Action:
                   - 'bedrock:InvokeModel'
                   - 'bedrock:InvokeModelWithResponseStream'
+                # The supported model families (the BedrockModel AllowedPattern), so the role does not change when the
+                # model does: each family's foundation models in any region the profile routes to, and their
+                # geography or global inference profiles in this account and region.
                 Resource:
-                  - !Sub 'arn:${AWS::Partition}:bedrock:*::foundation-model/anthropic.claude-sonnet-4-6'
-                  - !Sub
-                    - 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${SelectedInferenceProfile}'
-                    - SelectedInferenceProfile: !If
-                        - GlobalInference
-                        - global.anthropic.claude-sonnet-4-6
-                        - !FindInMap [RegionConfiguration, !Ref 'AWS::Region', RegionalProfile]
+                  - !Sub 'arn:${AWS::Partition}:bedrock:*::foundation-model/anthropic.claude-sonnet-*'
+                  - !Sub 'arn:${AWS::Partition}:bedrock:*::foundation-model/anthropic.claude-opus-*'
+                  - !Sub 'arn:${AWS::Partition}:bedrock:*::foundation-model/openai.gpt-*'
+                  - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/*.anthropic.claude-sonnet-*'
+                  - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/*.anthropic.claude-opus-*'
+                  - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/*.openai.gpt-*'
               - Effect: Allow
                 Action:
                   - 'bedrock:ApplyGuardrail'
@@ -864,8 +876,10 @@ Resources:
           AUTH_ENABLED: !Ref EnableAuth
           BEDROCK_MODEL_ID: !If
             - GlobalInference
-            - global.anthropic.claude-sonnet-4-6
-            - !FindInMap [RegionConfiguration, !Ref 'AWS::Region', RegionalProfile]
+            - !Sub 'global.${BedrockModel}'
+            - !Sub
+              - '${ProfilePrefix}.${BedrockModel}'
+              - ProfilePrefix: !FindInMap [RegionConfiguration, !Ref 'AWS::Region', ProfilePrefix]
           BEDROCK_GUARDRAIL_ID: !GetAtt BedrockGuardrail.GuardrailId
           BEDROCK_GUARDRAIL_VERSION: DRAFT
           LOG_LEVEL: INFO
@@ -1159,8 +1173,10 @@ Outputs:
     Description: Effective Bedrock inference profile ID
     Value: !If
       - GlobalInference
-      - global.anthropic.claude-sonnet-4-6
-      - !FindInMap [RegionConfiguration, !Ref 'AWS::Region', RegionalProfile]
+      - !Sub 'global.${BedrockModel}'
+      - !Sub
+        - '${ProfilePrefix}.${BedrockModel}'
+        - ProfilePrefix: !FindInMap [RegionConfiguration, !Ref 'AWS::Region', ProfilePrefix]
 
   CloudFrontURL:
     Description: Application URL

@@ -26,7 +26,7 @@ For the full architecture guide, see [Architecture](./docs/reference/architectur
 - [Background](#background)
 - [Quick start](#quick-start)
 - [Install](#install)
-- [Usage](#usage): [deploy to an AWS account](#deploy-to-an-aws-account), [run locally](#run-locally), [remove a deployment](#remove-a-deployment)
+- [Usage](#usage): [deploy to an AWS account](#deploy-to-an-aws-account), [run locally](#run-locally), [remove a deployment](#remove-a-deployment), [inputs and outputs](#inputs-and-outputs)
 - [Security](#security): [access control](#access-control), [stack controls](#stack-controls), [threat model](#self-deployed-threat-model)
 - [Understanding the Results](#understanding-the-results) · [Scoring Model](#scoring-model) · [Cost](#cost) · [API Reference](#api-reference)
 - [Project Structure](#project-structure) · [Documentation](#documentation) · [Contributing](#contributing) · [License](#license)
@@ -37,19 +37,15 @@ For the full architecture guide, see [Architecture](./docs/reference/architectur
 
 ### How It Works
 
-1. You describe your workload and answer the assessment questions; the AI checks each answer as you go
-2. AI (Claude Sonnet 4.6) sizes how far each answer moves each factor, finds the applicable requirements and their difficulty, and scores how strongly each answer ties the workload to each provider (see [How the AI Is Used](./docs/explanation/ai/how-the-ai-is-used.md))
-3. The scoring engine calculates factor scores, driver alignment, and provider gravity
-4. Rank acceptability (SMAA) and one-at-a-time sensitivity analysis test how firm the highest-gravity provider's lead is
-5. You receive a Findings Summary: the highest gravity provider, how firm its lead is, multicloud readiness, and migration complexity
+The tool answers two questions about a workload: **readiness**, can it move? And **gravity**, which provider is it pulled towards? Every score comes from proven [mathematical methods](./docs/reference/calculation-methods.md), not from the AI.
 
----
+1. **Workload context.** Describe the workload, where it runs today and the providers it could run on, and set the priority of each of your five strategic drivers.
+2. **Assessment.** Answer questions about the people, process and technology realities of the workload and your organisation. The AI checks each answer and asks follow-up questions where more detail is needed.
+3. **Review & Adjust.** The AI proposes the scoring inputs from your answers, with its rationale. You review each one and change any you disagree with.
+4. **Analysis.** The scoring engine calculates readiness and provider gravity, and shows how every score is calculated. A chat answers questions about the results.
+5. **Findings Summary.** The key findings in one view: the highest gravity provider, how firm its lead is, readiness and migration complexity. It reports what your evidence shows; the decision is yours.
 
-### Using the Tool
-
-End users work through a guided flow — set workload context and driver priorities, answer the assessment questions, review and adjust the AI's interpretation, then read the findings. A scenario can also be uploaded and re-scored instead of answered interactively.
-
-The full walkthrough — every stage, what you'll see, what decisions you make, how to read the results, and the scenario-vs-report download distinction — is in the **[User Guide](./docs/guides/user-guide.md)**.
+The AI proposes, you review, the maths scores, and you make the call. See [How the AI Is Used](./docs/explanation/ai/how-the-ai-is-used.md) and the [Findings Summary](./docs/explanation/findings-summary.md).
 
 ---
 
@@ -71,7 +67,7 @@ When you are done, [Remove a deployment](#remove-a-deployment) deletes everythin
 The app is installed and run with Python scripts that work the same on **Windows, macOS and Linux** (no Bash or WSL needed on Windows). You need:
 
 - Python 3.13 or newer (the Lambda runtime is 3.13), Node.js 20 or newer with npm, and the AWS CLI v2
-- An AWS account and credentials with access to the region's Claude Sonnet 4.6 inference profile (used by analysis in both modes)
+- An AWS account and credentials with access to the AI model's inference profile in your region (see [Deploy to an AWS account](#deploy-to-an-aws-account); used by analysis in both modes)
 - To deploy: IAM permissions for CloudFormation, S3, Lambda, API Gateway, CloudFront, KMS, IAM, Logs/CloudWatch, DynamoDB, Bedrock, Cognito, CodeBuild and STS
 
 ```bash
@@ -85,24 +81,26 @@ On Windows, use `py` in place of `python3` in the commands below, and `\` in pat
 
 ## Usage
 
-There are two ways to run it: **deploy to an AWS account** (the full app, with login, for real use) or **run locally** (the same web interface on your machine, to try it or develop it). Full detail for both is in the [Deployment Guide](./docs/guides/deployment.md).
+There are two ways to run it: [**deploy to an AWS account**](#deploy-to-an-aws-account) (the full app, with login, for real use) or [**run locally**](#run-locally) (the same web interface on your machine, to try it or develop it). Full detail for both is in the [Deployment Guide](./docs/guides/deployment.md).
 
 ### Deploy to an AWS account
 
 The application deploys as one regional CloudFormation stack. The repository-tested allowlist is:
 
-| AWS deployment region | Geography | Default Bedrock inference profile | Non-US name suffix |
+| AWS deployment region | Geography | Inference-profile prefix | Non-US name suffix |
 |---|---|---|---|
-| `us-east-1` | US | `us.anthropic.claude-sonnet-4-6` | none (`us-east-1` names have no suffix) |
-| `eu-west-1` | EU | `eu.anthropic.claude-sonnet-4-6` | `euw1` |
-| `ap-southeast-2` | AU (Australia) | `au.anthropic.claude-sonnet-4-6` | `aps2` |
-| `ap-northeast-1` | JP (Japan) | `jp.anthropic.claude-sonnet-4-6` | `apn1` |
+| `us-east-1` | US | `us` | none (`us-east-1` names have no suffix) |
+| `eu-west-1` | EU | `eu` | `euw1` |
+| `ap-southeast-2` | AU (Australia) | `au` | `aps2` |
+| `ap-northeast-1` | JP (Japan) | `jp` | `apn1` |
 
-Model and inference-profile availability can change. Treat this table as the repository-tested allowlist, not a guarantee of current AWS availability; revalidate access in the target account and region before deployment. Regional geography inference is the default. `--allow-global-inference` deliberately selects `global.anthropic.claude-sonnet-4-6`, which can route inference outside the deployment region's geography.
+The deploy calls the model through `<prefix>.<model>`, for example `eu.anthropic.claude-sonnet-4-6` for the default model in `eu-west-1`.
+
+Model and inference-profile availability can change. Treat this table as the repository-tested allowlist, not a guarantee of current AWS availability; revalidate access in the target account and region before deployment. Regional geography inference is the default. `--allow-global-inference` deliberately selects the model's global inference profile, which can route inference outside the deployment region's geography.
 
 #### Models tested
 
-The following models have been tested as working with the Multicloud Placement Advisor.
+The following models are tested as working with the Multicloud Placement Advisor. Choose one with `--model`, giving its Bedrock ID without the `us.` prefix (for example `--model anthropic.claude-opus-4-8`); the deploy calls it through the region's geography profile. The deploy accepts any Claude Sonnet, Claude Opus or GPT model, and the stack's IAM role allows those three families, so a new version needs no template change. A model that is not in this table deploys, and the deploy summary marks it untested: run the [AI evals](docs/testing/running-the-tests.md#running-the-live-ai-evals) before you rely on its results.
 
 | Model | Bedrock ID |
 |---|---|
@@ -124,6 +122,16 @@ The following models have been tested as working with the Multicloud Placement A
 | GPT-6 Sol | `us.openai.gpt-6-sol` |
 | GPT-6.1 Sol | `us.openai.gpt-6.1-sol` |
 | GPT-6.1 Terra | `us.openai.gpt-6.1-terra` |
+
+Not every model is offered in every geography. With regional inference (the default), the deploy calls the model through the region's geography profile, and Bedrock offers these models through these profiles:
+
+| Models | US | EU | AU | JP |
+|---|---|---|---|---|
+| Claude Sonnet 4.6, Sonnet 4.5, Opus 4.7, Opus 4.8 | Yes | Yes | Yes | Yes |
+| Claude Sonnet 5, Sonnet 5.5, Opus 4.6, Opus 5 | Yes | Yes | Yes | No |
+| Every GPT model in the table | Yes | No | No | No |
+
+Every model in the table also has a global profile, available from all four regions. To use a model outside its geographies, deploy with `--allow-global-inference`, which can route inference outside the region's geography. Bedrock adds profiles over time, so the deploy checks that the model's profile exists in the region before it changes anything, and stops if it does not.
 
 #### 1. Authenticate to AWS
 
@@ -148,7 +156,8 @@ Other regions: replace `us-east-1` with `eu-west-1`, `ap-southeast-2` or `ap-nor
 
 Cognito authentication is enabled by default. With `--user-email`, a missing user is created and Cognito sends the invitation; an existing `FORCE_CHANGE_PASSWORD` user gets a `RESEND`, and `CONFIRMED` and other statuses are left unchanged. This provisions a login only; `model-admins` membership is a separate administrator action (see [Access control](#access-control)). The script supports only `dev`, prints the credential source, account, ARN, region, inference geography/mode/profile, login email and authentication mode before it changes anything, and fails closed on unknown arguments.
 
-- **Global inference:** add `--allow-global-inference` to deliberately use `global.anthropic.claude-sonnet-4-6`, which can route inference outside the region's geography.
+- **AI model:** add `--model <model>` to use another Claude Sonnet, Claude Opus or GPT model instead of the default (see [Models tested](#models-tested)). A deploy without `--model` uses the default, so pass it on every deploy of a stack that uses another model; see [Choose the AI model](docs/guides/deployment.md#choose-the-ai-model).
+- **Global inference:** add `--allow-global-inference` to deliberately use the model's global inference profile, which can route inference outside the region's geography.
 - **Debug logging of the AI's output:** `--log-raw-model-output` logs what the AI returned whenever its output fails a check. It is off by default and quotes the assessment answers, so use it only while debugging; see [Debug logging of the raw AI output](docs/guides/deployment.md#debug-logging-of-the-raw-ai-output).
 - **Public (unauthenticated) API:** `--allow-unauthenticated-public-access` requires the script's typed confirmation; automation must also pass `--ci-acknowledge-unauthenticated-public-access`. It cannot be combined with `--user-email`.
 
@@ -183,7 +192,7 @@ source .venv/bin/activate            # Windows: .venv\Scripts\activate
 python scripts/run_local.py --install --profile <your-aws-profile>
 ```
 
-This starts the API on `http://127.0.0.1:8000` and the web interface on **`http://127.0.0.1:5173`** (both on this machine only), and stops both on Ctrl+C. Missing Python and npm dependencies install automatically (Python ones only inside a virtual environment); `--install` refreshes them. Use `--region` to choose the Bedrock region (default `us-east-1`).
+This starts the API on `http://127.0.0.1:8000` and the web interface on **`http://127.0.0.1:5173`** (both on this machine only), and stops both on Ctrl+C. Missing Python and npm dependencies install automatically (Python ones only inside a virtual environment); `--install` refreshes them. Use `--region` to choose the Bedrock region (default `us-east-1`) and `--model` to choose another Claude Sonnet, Claude Opus or GPT model (see [Models tested](#models-tested)).
 
 Locally there is no login, analysis runs inside the API process, the model configuration is read from `data/` and cannot be saved from the Configure Model page, and nothing is created in AWS. Analysis still calls Amazon Bedrock with your credentials. The script also needs Pango, the system library the audit PDF renderer uses: on macOS it installs it with Homebrew; on Linux and Windows it tells you the command to run (see [Run locally](./docs/guides/deployment.md#run-locally)).
 
@@ -197,6 +206,22 @@ python3 scripts/cleanup.py dev mcp-agent eu-west-1
 ```
 
 Cleanup deletes everything the deployment created. It empties every current object, version and delete marker from the four stack-managed buckets, then deletes the stack, including the Cognito pool and users, DynamoDB jobs table, log groups, frontend/API/CloudFront/Lambda resources, Bedrock guardrail and IAM role; AWS schedules deletion of the KMS key. It then deletes what the deploy script created outside the stack: the PDF renderer's layer build (CodeBuild project, its IAM role and log group) and the deployment artifact bucket, which it identifies by the tag `mpa:stack=<stack name>` the deploy script puts on it. Back up anything you need first. See the [Deployment Guide](./docs/guides/deployment.md) for failure behaviour and migration steps.
+
+### Inputs and outputs
+
+**Inputs**
+
+- **Interactive UI:** an AI-guided, structured assessment in the browser.
+- **Scenario upload:** a saved scenario file. Carry on with an assessment you stopped, or run the analysis again against the current configuration.
+- **API:** a program completes an assessment with the same calls the app makes. See [Using the API](./docs/guides/using-the-api.md).
+
+**Outputs**
+
+- **Interactive UI:** explore the results, open any score to see how it is calculated, and ask the chat about them.
+- **Full report:** a JSON snapshot of the inputs, the results and the configuration that produced them. Upload it to review the results read-only; it is never recalculated.
+- **PDF report:** an audit record of the findings, every answer and the scoring configuration, with the full report attached inside.
+
+Every stage is described step by step in the [User Guide](./docs/guides/user-guide.md).
 
 ---
 
@@ -408,7 +433,7 @@ This repository does not provide a total-cost estimate. Review these current cos
 | KMS | Key and cryptographic-operation charges |
 | CloudWatch Logs | Ingestion, storage, and retrieval for Lambda/API log groups; the stack creates no alarms or custom metrics |
 | Cognito ESSENTIALS | Monthly active users and applicable authentication features |
-| Bedrock (Claude Sonnet 4.6) | Input/output tokens and selected regional or global inference profile |
+| Bedrock (the AI model) | Input/output tokens and selected regional or global inference profile |
 
 Pricing, free tiers, and service availability vary by account, region, usage, and time. Use current AWS pricing pages and AWS calculators for the intended deployment. API throttling (50 requests/second, 100 burst), Lambda reserved concurrency (10), DynamoDB on-demand billing, CloudFront `PriceClass_100`, and 90-day CloudWatch log-group event retention reduce—not eliminate—cost exposure. The LogsBucket expires current objects after 90 days, but noncurrent log versions may persist because no `NoncurrentVersionExpiration` is configured; frontend/config versions and the artifact bucket also persist until cleanup removes them. The stack does not create budgets, CloudWatch alarms, custom metrics, or SNS notifications, so configure organization-managed budgets, anomaly detection, monitoring, and alert routing separately.
 
@@ -471,7 +496,7 @@ See the auto-generated OpenAPI documentation at `/docs` (`/dev/docs` through API
 
 - **Frontend**: React, TypeScript, Vite, Cloudscape Design System
 - **Backend**: Python 3.13, FastAPI, Mangum (Lambda adapter)
-- **AI**: AWS Bedrock (Claude Sonnet 4.6)
+- **AI**: Amazon Bedrock
 - **Infrastructure**: AWS CloudFormation, CloudFront, Lambda, API Gateway, S3, KMS
 - **Analysis**: Multi-Attribute Utility Theory (MAUT), Stochastic Multicriteria Acceptability Analysis (SMAA), one-at-a-time sensitivity analysis, normalised priority weighting, hyperbolic difficulty penalty
 

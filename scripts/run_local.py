@@ -10,7 +10,8 @@ ports), both bound to loopback only, and stops both on Ctrl+C. The counterpart o
 What is different from a deployed stack: there is no login (Cognito is off), analysis runs in the API
 process (no DynamoDB job table), the configuration is read from data/ and cannot be saved from the
 Config page (no config bucket), and nothing is created in AWS. Analysis still calls Amazon Bedrock with
-your AWS credentials, so the profile needs access to the region's Claude Sonnet 4.6 inference profile.
+your AWS credentials, so the profile needs access to the model's inference profile in the region (--model,
+default anthropic.claude-sonnet-4-6).
 
 Dependencies it checks before starting: Python 3.13+, Node.js 20+ and npm; the Python and npm packages
 (installed into the virtual environment and node_modules when missing, or with --install); and Pango, the
@@ -35,7 +36,17 @@ from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from mpa_lifecycle import REGIONS, SUPPORTED_REGIONS, LifecycleError, find_executable, run_main  # noqa: E402
+from mpa_lifecycle import (  # noqa: E402  (the sibling module is imported after the path is set)
+    DEFAULT_MODEL,
+    REGIONS,
+    SUPPORTED_REGIONS,
+    LifecycleError,
+    find_executable,
+    inference_profile,
+    model_tested_note,
+    run_main,
+    validate_model,
+)
 
 APP_DIR = (
     Path(__file__).resolve().parents[1] / "app"
@@ -71,6 +82,7 @@ class LocalOptions:
     backend_port: int
     frontend_port: int
     install: bool
+    model: str = DEFAULT_MODEL
 
 
 def parse_args(argv: Sequence[str]) -> LocalOptions:
@@ -80,6 +92,9 @@ def parse_args(argv: Sequence[str]) -> LocalOptions:
     )
     parser.add_argument("--region", default="us-east-1", help=f"Bedrock region: {', '.join(SUPPORTED_REGIONS)}")
     parser.add_argument("--profile", default=os.environ.get("AWS_PROFILE", ""), help="AWS profile for Bedrock")
+    parser.add_argument(
+        "--model", default=DEFAULT_MODEL, help="Bedrock model: a Claude Sonnet, Claude Opus or GPT model id"
+    )
     parser.add_argument("--backend-port", type=int, default=8000)
     parser.add_argument("--frontend-port", type=int, default=5173)
     parser.add_argument(
@@ -88,7 +103,8 @@ def parse_args(argv: Sequence[str]) -> LocalOptions:
     args = parser.parse_args(list(argv))
     if args.region not in REGIONS:
         raise LifecycleError(f"unsupported region '{args.region}'; supported regions: {', '.join(SUPPORTED_REGIONS)}")
-    return LocalOptions(args.region, args.profile, args.backend_port, args.frontend_port, args.install)
+    model = validate_model(args.model)
+    return LocalOptions(args.region, args.profile, args.backend_port, args.frontend_port, args.install, model)
 
 
 def check_python() -> None:
@@ -223,7 +239,7 @@ def backend_env(opts: LocalOptions) -> dict[str, str]:
             "CORS_ORIGINS": ",".join(web),
             "AUTH_ENABLED": "false",
             "AWS_REGION": opts.region,
-            "BEDROCK_MODEL_ID": REGIONS[opts.region].model_id,
+            "BEDROCK_MODEL_ID": inference_profile(opts.region, opts.model),
         }
     )
     env.update(library_path_env(env))
@@ -299,7 +315,7 @@ def print_ready(opts: LocalOptions) -> None:
     print(f" Web interface:  http://{LOOPBACK}:{opts.frontend_port}")
     print(f" API:            http://{LOOPBACK}:{opts.backend_port}")
     print(
-        f" Bedrock:        {REGIONS[opts.region].model_id} in {opts.region}"
+        f" Bedrock:        {inference_profile(opts.region, opts.model)} in {opts.region} ({model_tested_note(opts.model)})"
         f" (profile: {opts.profile or '<default credential chain>'})"
     )
     print(" Local mode:     no login; configuration read from data/ (Config page cannot save)")

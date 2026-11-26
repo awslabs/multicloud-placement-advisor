@@ -50,6 +50,16 @@ def started(monkeypatch):
     return calls, stops, starter
 
 
+def test_a_model_outside_the_supported_families_is_rejected():
+    with pytest.raises(lifecycle.LifecycleError, match="--model must be a Claude Sonnet, Claude Opus or GPT model id"):
+        run_local.parse_args(["--model", "anthropic.claude-instant-v1"])
+
+
+def test_model_flag_sets_the_models_regional_profile():
+    opts = run_local.parse_args(["--region", "ap-southeast-2", "--model", "anthropic.claude-opus-4-8"])
+    assert run_local.backend_env(opts)["BEDROCK_MODEL_ID"] == "au.anthropic.claude-opus-4-8"
+
+
 def test_unsupported_region_is_rejected():
     with pytest.raises(lifecycle.LifecycleError, match="unsupported region 'us-west-2'"):
         run_local.parse_args(["--region", "us-west-2"])

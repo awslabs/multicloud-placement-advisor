@@ -31,6 +31,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_layer import ensure_layer  # noqa: E402
 from mpa_lifecycle import (  # noqa: E402  (the sibling module is imported after the path is set)
+    DEFAULT_MODEL,
     DEPLOYMENT_BUCKET_TAG,
     AwsCli,
     LifecycleError,
@@ -45,11 +46,14 @@ from mpa_lifecycle import (  # noqa: E402  (the sibling module is imported after
     deployment_bucket_name,
     ensure_bucket_versioning,
     find_executable,
+    inference_profile,
+    model_tested_note,
     object_version,
     option_value,
     run_main,
     split_positionals,
     subprocess_runner,
+    validate_model,
     validate_target,
 )
 
@@ -58,7 +62,6 @@ APP_DIR = (
 )  # the application this script deploys or runs (scripts/ sits beside app/)
 PROJECT_ROOT = APP_DIR.parent
 EMAIL_PATTERN = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
-GLOBAL_MODEL_ID = "global.anthropic.claude-sonnet-4-6"
 LAMBDA_SOURCE_DIRS = (
     (APP_DIR / "backend" / "app", "app"),
     (APP_DIR / "backend" / "prompts", "prompts"),
@@ -94,6 +97,10 @@ Options:
   --profile PROFILE           AWS CLI profile to use for every AWS command
   --user-email EMAIL          Create or reuse this Cognito login user and send
                               an invitation when the user is not yet confirmed
+  --model MODEL               The Bedrock model the AI steps use: a Claude Sonnet,
+                              Claude Opus or GPT model id without a profile prefix
+                              (default: anthropic.claude-sonnet-4-6); every deploy
+                              without this flag uses the default
   --allow-global-inference    Explicitly use the global Bedrock inference profile
                               instead of the region's geography profile
   --log-raw-model-output      Debug only: log the raw AI output behind every failed
@@ -124,6 +131,7 @@ class DeployOptions:
     ci_ack_public: bool = False
     allow_global_inference: bool = False
     log_raw_model_output: bool = False
+    model: str = DEFAULT_MODEL
     show_help: bool = False
 
 
@@ -137,6 +145,8 @@ def parse_args(argv: Sequence[str]) -> tuple[Positionals, DeployOptions]:
             opts.profile = option_value(rest, arg, "--profile requires a value")
         elif arg == "--user-email":
             opts.user_email = option_value(rest, arg, "--user-email requires a value")
+        elif arg == "--model":
+            opts.model = option_value(rest, arg, "--model requires a value")
         elif arg == "--allow-global-inference":
             opts.allow_global_inference = True
         elif arg == "--log-raw-model-output":
@@ -156,7 +166,8 @@ def parse_args(argv: Sequence[str]) -> tuple[Positionals, DeployOptions]:
 
 
 def validate_options(opts: DeployOptions) -> None:
-    """Reject invalid flag combinations before any AWS access."""
+    """Reject invalid flag combinations and an untested model before any AWS access."""
+    validate_model(opts.model)
     if opts.user_email:
         if not EMAIL_PATTERN.match(opts.user_email):
             raise LifecycleError("--user-email is not a valid email address")
@@ -211,8 +222,8 @@ class Plan:
 
     @property
     def model_id(self) -> str:
-        """Return the Bedrock inference profile: the global one, or the region's geography profile."""
-        return GLOBAL_MODEL_ID if self.opts.allow_global_inference else self.region.model_id
+        """Return the Bedrock inference profile for the model: the global one, or the region's geography one."""
+        return inference_profile(self.values.region, self.opts.model, self.opts.allow_global_inference)
 
     @property
     def auth_mode(self) -> str:
@@ -228,6 +239,7 @@ def print_summary(plan: Plan) -> None:
         ("Region", plan.values.region),
         ("Geography", plan.region.geography),
         ("Inference mode", plan.inference_mode),
+        ("Bedrock model", f"{plan.opts.model} ({model_tested_note(plan.opts.model)})"),
         ("Bedrock profile", plan.model_id),
         ("AWS profile", plan.opts.profile or "<default credential chain>"),
         ("Caller account", plan.account),
@@ -425,6 +437,7 @@ def deploy_stack(aws: AwsCli, plan: Plan, bucket: str, packaged_template: Path, 
         f"EnableAuth={'true' if plan.opts.enable_auth else 'false'}",
         f"InferenceMode={plan.inference_mode}",
         f"GlobalInferenceAcknowledged={'true' if plan.opts.allow_global_inference else 'false'}",
+        f"BedrockModel={plan.opts.model}",
         f"AppVersion={app_version(aws.runner)}",
         f"LogRawModelOutput={'true' if plan.opts.log_raw_model_output else 'false'}",
         f"WeasyPrintLayerBucket={layer[0]}",

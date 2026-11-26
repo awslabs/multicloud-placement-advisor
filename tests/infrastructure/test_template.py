@@ -7,22 +7,24 @@ Essentials tier. The runtime code must not fall back to a US region or model eit
 """
 
 import re
+import sys
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 TEMPLATE = (ROOT / "app" / "infrastructure" / "cloudformation.yaml").read_text()
+sys.path.insert(0, str(ROOT / "scripts"))
+from mpa_lifecycle import DEFAULT_MODEL, MODEL_FAMILIES, MODEL_PATTERN, REGIONS, TESTED_MODELS  # noqa: E402
 
-# The regions the template supports, with each one's geography, regional inference profile and name suffix
+# The regions the template supports, with each one's geography, inference-profile prefix and name suffix
 # (the same list as scripts/mpa_lifecycle.py REGIONS).
 EXPECTED_REGIONS = {
-    "us-east-1": ("US", "us.anthropic.claude-sonnet-4-6", "use1"),
-    "eu-west-1": ("EU", "eu.anthropic.claude-sonnet-4-6", "euw1"),
-    "ap-southeast-2": ("AU", "au.anthropic.claude-sonnet-4-6", "aps2"),
-    "ap-northeast-1": ("JP", "jp.anthropic.claude-sonnet-4-6", "apn1"),
+    "us-east-1": ("US", "us", "use1"),
+    "eu-west-1": ("EU", "eu", "euw1"),
+    "ap-southeast-2": ("AU", "au", "aps2"),
+    "ap-northeast-1": ("JP", "jp", "apn1"),
 }
-GLOBAL_PROFILE = "global.anthropic.claude-sonnet-4-6"
 
 
 def _block(start: str, end: str) -> str:
@@ -47,7 +49,7 @@ def _block(start: str, end: str) -> str:
         "GlobalInferenceAcknowledged:",
         "GlobalInferenceRequiresAcknowledgement:",
         "Global inference requires GlobalInferenceAcknowledged=true.",
-        GLOBAL_PROFILE,
+        "BedrockModel:",
     ],
 )
 def test_template_has_the_required_sections_and_secure_defaults(required):
@@ -61,13 +63,44 @@ def test_dev_is_the_only_environment():
     assert values and re.findall(r"(?m)^      - (.+)\s*$", values.group("values")) == ["dev"]
 
 
-def test_exactly_the_four_supported_regions_with_their_profiles():
+def test_exactly_the_four_supported_regions_with_their_profile_prefixes():
     mapping = _block("  RegionConfiguration:", "Rules:")
     assert re.findall(r"(?m)^    ([a-z0-9-]+):\s*$", mapping) == list(EXPECTED_REGIONS)
-    for region, (geography, profile, suffix) in EXPECTED_REGIONS.items():
+    for region, (geography, prefix, suffix) in EXPECTED_REGIONS.items():
         assert (
-            f"    {region}:\n      Geography: {geography}\n      RegionalProfile: {profile}\n" f"      Suffix: {suffix}"
+            f"    {region}:\n      Geography: {geography}\n      ProfilePrefix: {prefix}\n      Suffix: {suffix}"
         ) in mapping, region
+    assert {r: tuple(p) for r, p in REGIONS.items()} == EXPECTED_REGIONS
+
+
+def test_the_model_parameter_allows_the_supported_families():
+    parameter = _block("  BedrockModel:", "  EnableAuth:")
+    assert re.search(rf"(?m)^    Default: {re.escape(DEFAULT_MODEL)}\s*$", parameter)
+    pattern = re.search(r"(?m)^    AllowedPattern: '(.+)'\s*$", parameter)
+    assert pattern and pattern.group(1) == MODEL_PATTERN.pattern
+    assert "AllowedValues" not in parameter
+
+
+def test_every_tested_model_is_in_a_supported_family():
+    assert all(MODEL_PATTERN.match(model) for model in TESTED_MODELS)
+    assert all(any(model.startswith(family) for family in MODEL_FAMILIES) for model in TESTED_MODELS)
+
+
+def test_the_bedrock_policy_allows_the_supported_families_and_nothing_else():
+    statement = _block(
+        "        - PolicyName: BedrockAccess",
+        "              - Effect: Allow\n                Action:\n                  - 'bedrock:ApplyGuardrail'",
+    )
+    foundation = re.findall(r"bedrock:\*::foundation-model/([^']+)\*'", statement)
+    profiles = re.findall(r"inference-profile/\*\.([^']+)\*'", statement)
+    assert tuple(foundation) == MODEL_FAMILIES and tuple(profiles) == MODEL_FAMILIES
+    assert len(re.findall(r"(?m)^                  - !Sub '", statement)) == 2 * len(MODEL_FAMILIES)
+
+
+def test_the_readme_lists_exactly_the_tested_models():
+    readme = (ROOT / "README.md").read_text()
+    table = re.findall(r"(?m)^\| [^|]+ \| `us\.([^`]+)` \|$", readme)
+    assert tuple(table) == TESTED_MODELS
 
 
 def test_inference_is_regional_by_default_and_global_needs_acknowledgement():
@@ -77,12 +110,15 @@ def test_inference_is_regional_by_default_and_global_needs_acknowledgement():
     assert "!Ref InferenceMode, global" in rule and "!Ref GlobalInferenceAcknowledged, 'true'" in rule
 
 
-def test_lambda_model_switches_between_the_global_and_the_mapped_regional_profile():
-    assert re.search(
-        r"(?ms)^          BEDROCK_MODEL_ID: !If\n.*?GlobalInference.*?"
-        r"global\.anthropic\.claude-sonnet-4-6.*?RegionConfiguration.*?RegionalProfile",
-        TEMPLATE,
+def test_lambda_model_is_the_chosen_model_in_the_global_or_the_regional_profile():
+    profile = (
+        "!If\n            - GlobalInference\n            - !Sub 'global.${BedrockModel}'\n            - !Sub\n"
+        "              - '${ProfilePrefix}.${BedrockModel}'\n"
+        "              - ProfilePrefix: !FindInMap [RegionConfiguration, !Ref 'AWS::Region', ProfilePrefix]"
     )
+    assert f"          BEDROCK_MODEL_ID: {profile}" in TEMPLATE
+    # The default model is named only as the parameter default.
+    assert TEMPLATE.count(DEFAULT_MODEL) == 1
 
 
 def test_content_security_policy_uses_the_stacks_region_not_literal_endpoints():
@@ -101,7 +137,8 @@ def test_outputs_report_the_region_and_inference_settings():
         "!Ref 'AWS::Region'",
         "!Ref InferenceMode",
         "!FindInMap [RegionConfiguration, !Ref 'AWS::Region', Geography]",
-        "RegionalProfile",
+        "!Sub 'global.${BedrockModel}'",
+        "ProfilePrefix",
     ):
         assert value in outputs, value
 

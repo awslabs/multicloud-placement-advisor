@@ -70,6 +70,9 @@ def _run(argv, runner):
         (["--ci-acknowledge-unauthenticated-public-access"], "the CI public-access acknowledgement requires"),
         (["--ci-acknowledge-production-deploy"], "unknown argument: --ci-acknowledge-production-deploy"),
         (["--profile"], "--profile requires a value"),
+        (["--model"], "--model requires a value"),
+        (["--model", "anthropic.claude-instant-v1"], "--model must be a Claude Sonnet, Claude Opus or GPT model id"),
+        (["--model", "us.anthropic.claude-sonnet-4-6"], "--model must be a Claude Sonnet, Claude Opus or GPT model id"),
     ],
 )
 def test_invalid_arguments_fail_before_any_command(argv, message, runner, capsys):
@@ -82,6 +85,7 @@ def test_help_documents_the_flags_and_runs_nothing(runner, capsys):
     assert _run(["--help"], runner) == 0
     out = capsys.readouterr().out
     assert "--user-email EMAIL" in out and "--allow-global-inference" in out and "--log-raw-model-output" in out
+    assert "--model MODEL" in out and f"(default: {lifecycle.DEFAULT_MODEL})" in out
     assert runner.calls == []
 
 
@@ -171,6 +175,25 @@ def test_stack_is_deployed_with_the_same_parameters(runner, no_packaging):
     assert any(arg.startswith("AppVersion=") for arg in call)
     preflight = runner.aws_calls()[runner.index("bedrock", "get-inference-profile")]
     assert "global.anthropic.claude-sonnet-4-6" in preflight
+    assert "BedrockModel=anthropic.claude-sonnet-4-6" in call
+
+
+def test_model_flag_selects_the_model_and_its_regional_profile(runner, no_packaging, capsys):
+    """--model passes BedrockModel and preflights that model's profile in the region's geography."""
+    _with_stack(runner)
+    assert _run(["dev", "mcp-agent", "eu-west-1", "--model", "openai.gpt-5.5"], runner) == 0
+    preflight = runner.aws_calls()[runner.index("bedrock", "get-inference-profile")]
+    assert "eu.openai.gpt-5.5" in preflight
+    assert "BedrockModel=openai.gpt-5.5" in runner.aws_calls()[runner.index("cloudformation", "deploy")]
+    assert "openai.gpt-5.5 (tested)" in capsys.readouterr().out
+
+
+def test_an_untested_model_in_a_supported_family_deploys_and_is_flagged(runner, no_packaging, capsys):
+    """A new version in a supported family deploys with no template change; the summary says it is untested."""
+    _with_stack(runner)
+    assert _run(["--model", "anthropic.claude-opus-9"], runner) == 0
+    assert "BedrockModel=anthropic.claude-opus-9" in runner.aws_calls()[runner.index("cloudformation", "deploy")]
+    assert "anthropic.claude-opus-9 (UNTESTED" in capsys.readouterr().out
 
 
 def test_raw_ai_output_logging_is_on_only_with_its_flag(runner, no_packaging, capsys):

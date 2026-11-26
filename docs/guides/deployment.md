@@ -58,14 +58,14 @@ Before changing AWS, independently determine the 12-digit target account ID. Do 
 
 The repository-tested region allowlist is shown below:
 
-| AWS deployment region | Geography | Default Bedrock inference profile | Naming suffix |
+| AWS deployment region | Geography | Inference-profile prefix | Naming suffix |
 |---|---|---|---|
-| `us-east-1` | US | `us.anthropic.claude-sonnet-4-6` | none (US resource names have no suffix) |
-| `eu-west-1` | EU | `eu.anthropic.claude-sonnet-4-6` | `euw1` |
-| `ap-southeast-2` | AU (Australia) | `au.anthropic.claude-sonnet-4-6` | `aps2` |
-| `ap-northeast-1` | JP (Japan) | `jp.anthropic.claude-sonnet-4-6` | `apn1` |
+| `us-east-1` | US | `us` | none (US resource names have no suffix) |
+| `eu-west-1` | EU | `eu` | `euw1` |
+| `ap-southeast-2` | AU (Australia) | `au` | `aps2` |
+| `ap-northeast-1` | JP (Japan) | `jp` | `apn1` |
 
-The regional geography profile is the default. `--allow-global-inference` explicitly selects `global.anthropic.claude-sonnet-4-6`; global inference can route outside the deployment region's geography. AWS model and inference-profile availability can change, so treat this table as the repository-tested allowlist rather than a guarantee. Revalidate availability and account access before each deployment.
+The deploy calls the model through `<prefix>.<model>`, for example `eu.anthropic.claude-sonnet-4-6` for the default model in `eu-west-1`, or `eu.anthropic.claude-opus-4-8` with `--model anthropic.claude-opus-4-8` (see [Choose the AI model](#choose-the-ai-model)). The regional geography profile is the default. `--allow-global-inference` explicitly selects the model's global profile, for example `global.anthropic.claude-sonnet-4-6`; global inference can route outside the deployment region's geography. AWS model and inference-profile availability can change, so treat this table as the repository-tested allowlist rather than a guarantee. Revalidate availability and account access before each deployment.
 
 ### Check your setup
 
@@ -138,6 +138,18 @@ py scripts\cleanup.py dev mcp-agent us-east-1
 ```
 
 The typed confirmations work in PowerShell and Windows Terminal. They refuse to run when input is not a terminal, as on macOS and Linux. The Lambda is always packaged with Linux wheels for the Python 3.13 runtime, whichever OS builds it.
+
+### Choose the AI model
+
+```bash
+python3 scripts/deploy.py dev mcp-agent eu-west-1 \
+  --model anthropic.claude-opus-4-8 \
+  --user-email owner@example.com
+```
+
+`--model` sets the Bedrock model every AI step uses. It takes a Claude Sonnet, Claude Opus or GPT model id, written without an inference-profile prefix (the Bedrock ID in the README's [Models tested](../../README.md#models-tested) table without its `us.`). Any other value stops the deploy before it calls AWS. A model that is not in the Models tested table deploys, and the summary shows it as `UNTESTED`: run the [AI evals](../testing/running-the-tests.md#running-the-live-ai-evals) on it before you rely on its results. The deploy calls the model through the region's geography profile (`eu.anthropic.claude-opus-4-8` in this example), or through its global profile with `--allow-global-inference`, and checks that the profile exists in the region before it changes anything. A model is not available in every geography: when the check fails, choose another model or region.
+
+The model is a stack parameter, `BedrockModel`. A deploy without `--model` uses the default, `anthropic.claude-sonnet-4-6`, so pass `--model` on every deploy of a stack that uses another model. The Lambda's IAM role allows the three model families, so changing the model, or moving to a new version in a family, changes only the `BEDROCK_MODEL_ID` the Lambda reads.
 
 ### Explicit global inference
 
