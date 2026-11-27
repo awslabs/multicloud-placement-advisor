@@ -15,7 +15,7 @@ import { useNavigate } from 'react-router-dom';
 import type { AnalysisResponse, DriverRiskSource, ProviderRanking } from '../types';
 import { parseRiskSources, riskExplanation, risksForDriver } from '../utils/driverRisks';
 import type { StoredAnswer, WorkloadInfo, ReviewEditsWire } from '../types/contracts';
-import { resolveProviderLabel, getExportedAnalysisMetadata, isModelConfigSnapshot } from '../utils/adapters';
+import { resolveProviderLabel, getExportedAnalysisMetadata, isModelConfigSnapshot, normalizeCurrentProvider } from '../utils/adapters';
 import { buildScenarioFromSession, downloadBlob, downloadJson, scenarioFilename } from '../utils/scenarioFile';
 import { downloadAuditPdf, failureFromError } from '../api/client';
 import { gravityOverrideLines } from '../utils/overrideLabels';
@@ -32,6 +32,7 @@ import FindingTile from '../components/FindingTile';
 import FitText from '../components/FitText';
 import ReadinessPoints from '../components/ReadinessPoints';
 import GravitySpreadView from '../components/GravitySpreadView';
+import MigrationEconomics from '../components/MigrationEconomics';
 import RecordTable from '../components/RecordTable';
 import Header from '@cloudscape-design/components/header';
 import SpaceBetween from '@cloudscape-design/components/space-between';
@@ -410,6 +411,10 @@ const Results: FC = () => {
   // Display label for a provider id/key, honouring a custom ("Other") name the user typed.
   const providerLabel = (value: string | null | undefined): string =>
     value ? resolveProviderLabel(value, workloadInfo?.providerLabels) : '';
+  const migrationSource = normalizeCurrentProvider(currentProvider);
+  const [firstDestination, ...otherDestinations] = providerViews.filter(provider =>
+    provider.isTarget && normalizeCurrentProvider(provider.id) !== migrationSource,
+  );
 
   /* ── gravity sources grouped by question for selected provider ── */
 
@@ -1258,6 +1263,9 @@ const Results: FC = () => {
         </SpaceBetween>
         )}
 
+        {migrationSource && migrationSource !== 'none' && migrationSource !== 'unknown' && firstDestination && (
+          <MigrationEconomics source={providerLabel(currentProvider)} destinations={[firstDestination, ...otherDestinations]} />
+        )}
         <ChatDrawer results={results} isOpen={chatOpen} onClose={() => setChatOpen(false)} />
       </SpaceBetween>
       <JourneyBar phase="analysis" analysisProgress={analysisProgress} />

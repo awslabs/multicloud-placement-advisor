@@ -12,6 +12,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import createWrapper from '@cloudscape-design/components/test-utils/dom';
 
 // vi.mock factories are hoisted above this file's variables: share state through vi.hoisted.
 const { apiCalls, downloads } = vi.hoisted(() => ({
@@ -63,6 +64,28 @@ const clickButton = (label: string) => {
   const button = [...host.querySelectorAll('button')].find(el => el.textContent?.trim() === label);
   expect(button, `button "${label}"`).toBeTruthy();
   act(() => (button as HTMLElement).click());
+};
+
+const toggleSection = (label: string) => {
+  const section = [...host.querySelectorAll('[role="button"], button')]
+    .find(element => element.textContent?.trim() === label);
+  expect(section, label).toBeTruthy();
+  act(() => (section as HTMLElement).click());
+};
+
+const editCost = (label: string, value: string) => {
+  const input = [...host.querySelectorAll('label')].find(element => element.textContent === label)?.control;
+  expect(input, label).toBeInstanceOf(HTMLInputElement);
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value);
+    input?.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+};
+
+const chooseDestination = (id: string) => {
+  const select = createWrapper(host).findSelect()!;
+  act(() => select.openDropdown());
+  act(() => select.selectOptionByValue(id));
 };
 
 const openTile = (label: string) => {
@@ -117,6 +140,70 @@ afterEach(() => {
 });
 
 describe('Findings Summary: Download Full Report -> Upload Report', () => {
+  it('compares migration costs on an uploaded report and keeps the figures in the browser', async () => {
+    renderAt('/results');
+    clickButton('Download Full Report');
+    const original = downloads[0].data;
+    act(() => root.unmount());
+    sessionStorage.clear();
+    root = createRoot(host);
+    await uploadReport(original);
+    toggleSection('When does moving clouds pay off?');
+    clickButton('Load example');
+    expect(host.textContent).toContain('Oracle Cloud → GCP over 36 months');
+    expect(host.textContent).toContain('Move at expiry costs least');
+    expect(host.textContent).toContain('$36,000 less than staying');
+    expect(host.textContent).toContain('Break-even at month 18');
+
+    toggleSection('Cost assumptions');
+    editCost('Monthly commitment other workloads can absorb', '3500');
+    expect(host.textContent).toContain('Move now costs least');
+    expect(host.textContent).toContain('$57,000 less than staying');
+    expect(host.textContent).toContain('Break-even at month 6');
+    expect(apiCalls).toEqual(['getQuestions']);
+
+    clickButton('Download Full Report');
+    expect(downloads[1].data.analysis_results).toMatchObject(original.analysis_results as object);
+    expect(JSON.stringify(downloads[1].data)).not.toContain('reusableMonthly');
+  });
+
+  it('keeps destination estimates and removes inapplicable commitment choices', () => {
+    renderAt('/results');
+    toggleSection('When does moving clouds pay off?');
+    expect(host.textContent).toContain('Choose a destination and enter its costs');
+    chooseDestination('azure');
+    editCost('Monthly cost to stay', '$8,000');
+    editCost('Monthly cost after moving', '6000');
+    expect(host.textContent).toContain('Enter 0 for a one-time cost');
+    editCost('One-time migration cost', '0');
+    expect(host.textContent).toContain('Oracle Cloud → Azure over 36 months');
+    expect(host.textContent).toContain('$72,000 less than staying');
+    expect(host.textContent).not.toContain('Move at expiry');
+
+    chooseDestination('gcp');
+    expect(host.textContent).toContain('Complete the cost assumptions');
+    chooseDestination('azure');
+    expect(host.textContent).toContain('$72,000 less than staying');
+
+    clickButton('Load example');
+    toggleSection('Cost assumptions');
+    editCost('Monthly cost to stay after expiry', ' ');
+    expect(host.textContent).not.toContain('Enter a nonnegative USD amount');
+    editCost('Months to compare', '12');
+    expect(host.textContent).toContain('Moving at expiry would start in month 15');
+    expect(host.textContent).toContain('$7,000 due after that period');
+    expect(host.textContent).not.toContain('Move at expiry costs least');
+    editCost('Monthly cost to stay after expiry', '10000');
+    editCost('Months until commitment expiry', '0');
+    expect(host.textContent).toContain('$96,000');
+    expect(host.textContent).not.toContain('$120,000');
+    expect(host.textContent).not.toContain('Move at expiry');
+
+    clickButton('Restore my inputs');
+    expect(host.textContent).toContain('Oracle Cloud → Azure over 36 months');
+    expect(host.textContent).toContain('$72,000 less than staying');
+  });
+
   it('the fixture is the hard case: a lean tie, a custom current provider with a leaving cost, a custom target', () => {
     const gravity = fixture.result.provider_gravity;
     expect(gravity.highest_gravity_provider).toBeNull();

@@ -298,6 +298,26 @@ Every tile and its working is explained in [Findings Summary](../explanation/fin
 - **Look into a lead that is not firm.** Open **How solid is the lead?** to see which scores can move it and which answers it depends on.
 - **Use the findings with your own knowledge.** The tool shows where gravity sits, how firm the lead is, readiness and complexity. The placement decision is yours.
 
+### Compare migration costs
+
+On Results, open **When does moving clouds pay off?** for an existing workload with an alternative target. Choose
+a destination and enter a monthly cost and a one-time migration cost for it. Enter 0 when a cost does not apply.
+You can switch between destinations and return to the estimates you entered for each. Use **Load example** to try
+illustrative costs for a portable media workload and **Restore my inputs** to return to your earlier comparison.
+
+The comparison shows cumulative, undiscounted USD costs for staying and moving now. It also compares moving
+at expiry when an active commitment ends early enough for the move to happen within the comparison period.
+When some commitment payments fall outside the period, the tool shows the additional unused amount due after
+the period separately. Include the workload's share of future commitment payments in the stay cost. Exclude
+payments already made and count only existing or planned spend that would absorb the freed commitment. Enter a
+different stay cost after expiry if the rate changes. Include recurring cross-cloud charges in the cost after
+moving and temporary parallel operation in the one-time migration cost.
+
+Break-even is the first month at or after cutover when moving costs at most as much as staying and keeps that position
+through the comparison period. **How costs are calculated** shows the line items behind each total. Monthly
+estimates are constant within each phase, and a move happens at the start of a month. This browser calculation uses
+your inputs only. Costs reset when you leave the page and are kept out of the analysis report and audit PDF.
+
 ---
 
 ## Asking the AI About Your Results
