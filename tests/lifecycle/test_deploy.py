@@ -293,6 +293,14 @@ def test_a_missing_layer_is_built_before_the_stack_is_deployed(runner, no_packag
     )
 
 
+def test_a_new_deployment_bucket_is_waited_for_before_it_is_configured(runner, no_packaging):
+    """A new bucket can briefly answer NoSuchBucket, so the CLI's waiter runs before the bucket is configured."""
+    _with_stack(runner)
+    assert _run([], runner) == 0
+    wait = runner.index("s3api", "wait", "bucket-exists")
+    assert runner.index("s3api", "create-bucket") < wait < runner.index("s3api", "put-public-access-block")
+
+
 def test_a_new_deployment_bucket_is_tagged_with_its_stack(runner, no_packaging):
     _with_stack(runner).on("get-bucket-tagging", code=254, err="An error occurred (NoSuchTagSet)")
     assert _run([], runner) == 0

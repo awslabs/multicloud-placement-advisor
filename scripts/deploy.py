@@ -346,6 +346,17 @@ def ensure_deploy_bucket(aws: AwsCli, plan: Plan) -> str:
         else ["--create-bucket-configuration", f"LocationConstraint={plan.values.region}"]
     )
     aws.must("s3api", "create-bucket", "--bucket", bucket, *location_args, failure=f"unable to create {bucket}")
+    # A new bucket can briefly answer NoSuchBucket; the CLI's waiter polls until it exists.
+    aws.must(
+        "s3api",
+        "wait",
+        "bucket-exists",
+        "--bucket",
+        bucket,
+        "--expected-bucket-owner",
+        plan.account,
+        failure=f"bucket {bucket} was created but did not become available",
+    )
     aws.must(
         "s3api",
         "put-public-access-block",

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import random
 import sys
 import time
 from pathlib import Path
@@ -45,6 +46,15 @@ BUILDSPEC = APP_DIR / "layers" / "weasyprint" / "buildspec.yml"
 CODEBUILD_IMAGE = "aws/codebuild/amazonlinux-x86_64-standard:5.0"  # Amazon Linux 2023
 BUILD_TIMEOUT_MIN = 20
 POLL_S = 15
+# A step that can fail for a short-lived reason is tried again after each of these waits (each doubles the one
+# before, plus up to RETRY_JITTER of it). The usual reason is IAM's eventual consistency: CodeBuild, and CloudWatch
+# Logs on CodeBuild's behalf, can act on a new role or policy before they see it. A failure that stays is reported
+# with AWS's message once the retries are spent.
+RETRY_WAITS_S = (15, 30, 60)
+RETRY_JITTER = 0.1
+# CodeBuild phase status codes no retry can fix: the buildspec itself is invalid. Every other failed build, a
+# failure in its commands included (a package mirror or network fault), is retried.
+UNRETRYABLE_BUILD_CODES = ("YAML_FILE_ERROR",)
 
 
 def layer_key() -> str:
@@ -60,10 +70,18 @@ def layer_build_names(prefix: str, environment: str) -> tuple[str, str]:
     return f"{prefix}-weasyprint-layer-{environment}", f"{prefix}-layer-build-{environment}"
 
 
+def _wait_to_retry(attempt: int, what: str, reason: str) -> None:
+    """Print why ``what`` failed and wait before retry ``attempt`` (0-based)."""
+    wait = RETRY_WAITS_S[attempt] * (1 + random.uniform(0, RETRY_JITTER))
+    print(f"  {what} failed ({reason[:200]}); retrying in {wait:.0f} s ({attempt + 1}/{len(RETRY_WAITS_S)})...")
+    time.sleep(wait)
+
+
 def _ensure_role(aws: AwsCli, role: str, bucket: str, project: str, account: str, region: str) -> str:
     """Create or update the CodeBuild service role and return its ARN.
 
-    The role may write its own logs and put objects under the bucket's layers/ prefix only.
+    The role may write its own logs and put objects under the bucket's layers/ prefix only. The inline policy is
+    written only when it differs from the role's current one, so a redeploy does not start a new IAM propagation.
     """
     trust = {
         "Version": "2012-10-17",
@@ -94,7 +112,20 @@ def _ensure_role(aws: AwsCli, role: str, bucket: str, project: str, account: str
             "Builds the WeasyPrint Lambda layer (scripts/build_layer.py)",
             failure=f"unable to create IAM role {role}",
         )
-        time.sleep(10)  # IAM is eventually consistent: CodeBuild may not see a brand-new role at once
+    current = aws.run(
+        "iam",
+        "get-role-policy",
+        "--role-name",
+        role,
+        "--policy-name",
+        LAYER_POLICY_NAME,
+        "--query",
+        "PolicyDocument",
+        "--output",
+        "json",
+    )
+    if current.returncode == 0 and _parsed(current.stdout) == policy:
+        return f"arn:aws:iam::{account}:role/{role}"
     aws.must(
         "iam",
         "put-role-policy",
@@ -107,6 +138,14 @@ def _ensure_role(aws: AwsCli, role: str, bucket: str, project: str, account: str
         failure=f"unable to set the policy on {role}",
     )
     return f"arn:aws:iam::{account}:role/{role}"
+
+
+def _parsed(text: str) -> object:
+    """Return the JSON in ``text``, or None when it is not JSON."""
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        return None
 
 
 def _ensure_project(aws: AwsCli, project: str, role_arn: str) -> None:
@@ -141,18 +180,21 @@ def _ensure_project(aws: AwsCli, project: str, role_arn: str) -> None:
         == "1"
     )
     verb = "update-project" if exists else "create-project"
-    for attempt in range(4):  # a brand-new role can still be propagating
+    # Any failure is retried: the call takes a second, and CodeBuild rejects a role it cannot assume yet.
+    for attempt in range(len(RETRY_WAITS_S) + 1):
         result = aws.run("codebuild", verb, "--name", project, *common)
         if result.returncode == 0:
             return
-        time.sleep(10 * (attempt + 1))
+        if attempt == len(RETRY_WAITS_S):
+            break
+        _wait_to_retry(attempt, f"codebuild {verb}", result.stderr.strip() or f"exit code {result.returncode}")
     raise LifecycleError(f"unable to {verb} {project}: {result.stderr.strip()[:300]}")
 
 
-def _run_build(aws: AwsCli, project: str, s3_uri: str) -> str:
-    """Start the build and wait for it; return the final status."""
+def _start_build(aws: AwsCli, project: str, s3_uri: str) -> str:
+    """Start one build of the project and return its id."""
     override = json.dumps([{"name": "LAYER_S3_URI", "value": s3_uri, "type": "PLAINTEXT"}])
-    build_id = aws.text(
+    return aws.text(
         "codebuild",
         "start-build",
         "--project-name",
@@ -165,6 +207,10 @@ def _run_build(aws: AwsCli, project: str, s3_uri: str) -> str:
         "text",
         failure="unable to start the build",
     )
+
+
+def _wait_for_build(aws: AwsCli, build_id: str) -> str:
+    """Poll the build until it finishes; return its final status."""
     print(f"Build {build_id} started; waiting...")
     deadline = time.time() + BUILD_TIMEOUT_MIN * 60 + 120
     while time.time() < deadline:
@@ -184,6 +230,45 @@ def _run_build(aws: AwsCli, project: str, s3_uri: str) -> str:
             print(f"Build {build_id}: {status}")
             return status
     raise LifecycleError(f"build {build_id} did not finish within {BUILD_TIMEOUT_MIN} minutes")
+
+
+def _failed_phase(aws: AwsCli, build_id: str) -> tuple[str, str, str]:
+    """Return (phase, status code, message) of the build's first phase that did not succeed; empty when none is."""
+    result = aws.run(
+        "codebuild",
+        "batch-get-builds",
+        "--ids",
+        build_id,
+        "--query",
+        "builds[0].phases[?phaseStatus && phaseStatus != 'SUCCEEDED']"
+        ".[phaseType, contexts[0].statusCode, contexts[0].message] | [0]",
+        "--output",
+        "json",
+    )
+    found = _parsed(result.stdout) if result.returncode == 0 else None
+    if isinstance(found, list) and len(found) == 3:
+        return str(found[0] or ""), str(found[1] or ""), str(found[2] or "")
+    return "", "", ""
+
+
+def _run_build(aws: AwsCli, project: str, s3_uri: str) -> str:
+    """Run the build to the end and return "SUCCEEDED"; raise LifecycleError when it does not succeed.
+
+    A build that does not succeed is started again after each of RETRY_WAITS_S, unless its failure is one no retry
+    can fix (UNRETRYABLE_BUILD_CODES).
+    """
+    for attempt in range(len(RETRY_WAITS_S) + 1):
+        build_id = _start_build(aws, project, s3_uri)
+        status = _wait_for_build(aws, build_id)
+        if status == "SUCCEEDED":
+            return status
+        phase, code, message = _failed_phase(aws, build_id)
+        if code in UNRETRYABLE_BUILD_CODES or attempt == len(RETRY_WAITS_S):
+            break
+        _wait_to_retry(attempt, "The layer build", f"{status} in {phase or 'an unknown phase'}: {message}")
+    where = f" in {phase}" if phase else ""
+    detail = f": {message}" if message else f"; see CloudWatch log group /aws/codebuild/{project}"
+    raise LifecycleError(f"layer build {status}{where}{detail}")
 
 
 def ensure_layer(aws: AwsCli, values, account: str, bucket: str, force: bool = False) -> tuple[str, str]:
@@ -206,8 +291,7 @@ def ensure_layer(aws: AwsCli, values, account: str, bucket: str, force: bool = F
     print(f"Building the WeasyPrint layer in CodeBuild project {project} (about 5 minutes)...")
     role_arn = _ensure_role(aws, role, bucket, project, account, values.region)
     _ensure_project(aws, project, role_arn)
-    if _run_build(aws, project, f"s3://{bucket}/{key}") != "SUCCEEDED":
-        raise LifecycleError(f"layer build failed: see CloudWatch log group /aws/codebuild/{project}")
+    _run_build(aws, project, f"s3://{bucket}/{key}")
     size = aws.text(
         "s3api",
         "head-object",
