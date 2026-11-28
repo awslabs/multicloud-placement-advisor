@@ -44,7 +44,7 @@ Describe the workload in your answers, not only in the description. An answer th
 
 ### What it does
 
-The **current provider** is where the workload runs today: one provider from the current-provider list (AWS, Azure, GCP, On-Premises or Not Deployed), or one you name with **Other**. The name of the provider you select, or the name you type, is shown wherever the provider appears, in the PDF report too.
+The **current provider** is where the workload runs today. Select a listed provider, On-Premises, Not Deployed, or **Other** to enter a name. The name of the provider you select, or the name you type, is shown wherever the provider appears, in the PDF report too.
 
 - **Gravity.** If your current provider is also a target, it is ranked like any target. If it is not, it can still have gravity on the leaving-cost questions, but it is not ranked. Its gravity from the leaving-cost questions is the **leaving cost**: how strongly the workload is tied to where it is.
 - **Migration complexity.** The leaving cost and your readiness score together give migration complexity: how hard it would be to move off the current provider. With **Not Deployed**, migration complexity is **Not applicable**.
@@ -61,7 +61,7 @@ Name the current provider accurately. Migration complexity measures the move off
 
 ### What it does
 
-The **target providers** are the providers the tool compares: at least two and at most six. You choose them from the target list (AWS, Azure, GCP and On-Premises), and you can add any number of others by name with **Other providers**. A name you type may not stand for a provider in either list, so `Google` is refused because GCP is there. For each decision question you answer Yes, you say which targets it applies to and give details for each.
+The **target providers** are the providers the tool compares: at least two and at most six. Choose from the target list or enter additional names under **Other providers**, within the same limit. A name you type may not stand for a provider in either list, so `Google` is refused because GCP is there. For each decision question you answer Yes, you say which targets it applies to and give details for each.
 
 - **Gravity.** Only targets are ranked. The highest-gravity provider in the Findings Summary is always a target.
 - **The AI** checks and scores your answer for each target you name, separately.
