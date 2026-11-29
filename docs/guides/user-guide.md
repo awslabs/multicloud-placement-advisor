@@ -78,8 +78,8 @@ You describe the workload and say what matters to you. Opening this page clears 
 One page, **Workload Context**, with four parts:
 
 - **Workload Information** — a name and a description, both required.
-- **Current Provider** — where the workload runs today: one provider from the list (AWS, Azure, GCP, On-Premises, Not Deployed), or Other (you type the name).
-- **Target Providers** — the providers to compare. Choose from the list (AWS, Azure, GCP, On-Premises), and add others by name (up to 80 characters each). A name you type may not stand for a provider in the list, so `Google` is refused because GCP is there. You need at least two and can have up to six.
+- **Current Provider** — where the workload runs today. Select a listed provider, On-Premises, Not Deployed, or Other to enter a name.
+- **Target Providers** — the providers to compare. Choose from the list, which includes providers such as Cloudflare, CoreWeave, and DigitalOcean, or add others by name (up to 80 characters each). A name you type may not stand for a provider in the list, so `Google` is refused because GCP is there. You need at least two and can have up to six.
 - **Strategic Priorities** — one slider per driver, from 1 (low) to 5 (high). Each starts at 3.
 
 #### Decisions You'll Make

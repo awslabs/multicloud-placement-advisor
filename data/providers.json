@@ -19,6 +19,36 @@
       "isTarget": true
     },
     {
+      "id": "cloudflare",
+      "name": "Cloudflare",
+      "isCurrent": true,
+      "isTarget": true
+    },
+    {
+      "id": "coreweave",
+      "name": "CoreWeave",
+      "isCurrent": true,
+      "isTarget": true
+    },
+    {
+      "id": "crusoe",
+      "name": "Crusoe",
+      "isCurrent": true,
+      "isTarget": true
+    },
+    {
+      "id": "digitalocean",
+      "name": "DigitalOcean",
+      "isCurrent": true,
+      "isTarget": true
+    },
+    {
+      "id": "hetzner",
+      "name": "Hetzner",
+      "isCurrent": true,
+      "isTarget": true
+    },
+    {
       "id": "on-premises",
       "name": "On-Premises",
       "isCurrent": true,
