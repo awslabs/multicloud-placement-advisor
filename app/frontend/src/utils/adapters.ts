@@ -10,6 +10,7 @@
  */
 
 import { isDecisionId } from './questionSections';
+import { providerIdFromName } from './providerMatching';
 import type { AnalysisResponse, ProviderRanking } from '../types';
 import {
   type Confidence,
@@ -38,52 +39,15 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const field = (value: Record<string, unknown>, snakeCase: string, camelCase: string): unknown =>
   value[snakeCase] ?? value[camelCase];
 
-const PROVIDER_ALIASES: Record<string, string> = {
-  amazon: 'aws',
-  'amazon web services': 'aws',
-  aws: 'aws',
-  azure: 'azure',
-  microsoft: 'azure',
-  'microsoft azure': 'azure',
-  gcp: 'gcp',
-  google: 'gcp',
-  'google cloud': 'gcp',
-  'google cloud platform': 'gcp',
-  'on prem': 'on-premises',
-  'on-prem': 'on-premises',
-  'on-premise': 'on-premises',
-  'on-premises': 'on-premises',
-  'on premises': 'on-premises',
-  on_premises: 'on-premises',
-  none: 'none',
-  not_deployed: 'none',
-  'not deployed': 'none',
-};
-
-/** A provider name as an id: lower case, known aliases mapped (e.g. "Google Cloud" to "gcp"), underscores as
-    hyphens; `fallback` for an empty or non-string value. */
-export const normalizeProvider = (value: unknown, fallback = ''): string => {
-  if (typeof value !== 'string' || !value.trim()) return fallback;
-  const normalized = value.trim().toLowerCase().replace(/\s+/g, ' ');
-  return PROVIDER_ALIASES[normalized] ?? normalized.replace(/_/g, '-');
-};
-
 const TARGET_PROVIDER_ID_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
 const MAX_TARGET_PROVIDERS = 10;
 /** Longest custom provider name kept (matches the backend's MAX_TARGET_PROVIDER_NAME_LENGTH). */
 const MAX_PROVIDER_LABEL_LENGTH = 80;
 
-/** A provider id for any provider name, listed or typed: aliases mapped, then reduced to lower-case letters,
-    digits and single hyphens. */
-export const normalizeTargetProviderId = (value: unknown): string => {
-  const normalized = normalizeProvider(value, '');
-  const aliasKey = normalized.replace(/[-_]+/g, ' ');
-  const canonical = PROVIDER_ALIASES[aliasKey] ?? normalized;
-  return canonical
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '');
-};
+/** A provider id for any provider name, listed or typed (providerIdFromName): lower-case letters, digits and
+    single hyphens. */
+export const normalizeTargetProviderId = (value: unknown): string =>
+  typeof value === 'string' ? providerIdFromName(value) : '';
 
 /**
  * The current provider's id, normalised like a target: any provider the user selected or typed ("none" means
@@ -97,22 +61,6 @@ const targetProviderValidationError = (value: unknown): string | null => {
   const provider = normalizeTargetProviderId(value);
   if (!provider || provider.length > 64 || !TARGET_PROVIDER_ID_PATTERN.test(provider)) {
     return 'Use a platform name containing letters or numbers.';
-  }
-  return null;
-};
-
-/**
- * Why a typed ("Other") provider name cannot be added, or null when it can.
- *
- * @param value - The name typed.
- * @param knownProviderIds - Ids already offered or added (the configured list and earlier custom names).
- * @returns The error to show, or null.
- */
-export const validateCustomTargetProvider = (value: unknown, knownProviderIds: string[]): string | null => {
-  const error = targetProviderValidationError(value);
-  if (error) return error;
-  if (knownProviderIds.includes(normalizeTargetProviderId(value))) {
-    return `“${String(value).trim()}” is already in the provider list.`;
   }
   return null;
 };
@@ -153,11 +101,11 @@ const strictTargetProvidersFromWire = (value: unknown): string[] => {
     if (error) throw new Error(`Invalid target platform: ${error}`);
     return normalizeTargetProviderId(provider);
   });
-  const distinctProviders = [...new Set(normalized)];
-  if (distinctProviders.length < 2) {
-    throw new Error('target_platforms must contain at least two distinct providers after normalization.');
+  const repeated = normalized.filter((provider, i) => normalized.indexOf(provider) !== i);
+  if (repeated.length > 0) {
+    throw new Error(`target_platforms lists ${[...new Set(repeated)].join(', ')} more than once.`);
   }
-  return distinctProviders;
+  return normalized;
 };
 
 const strictCurrentProviderFromWire = (value: unknown): string => {

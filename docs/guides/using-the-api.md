@@ -7,6 +7,7 @@ The web app is one client of the Multicloud Placement Advisor API. Anything the 
 ## Words used in this guide
 
 - **Client** — your program: a script, a pipeline or another application that calls the API.
+- **Provider id** — the short code the API keeps a provider's scores and results by, such as `aws` or `oracle-cloud`. It is built from the provider's name.
 - **Envelope** — the wrapper around every successful JSON response: `{"data": <payload>, "meta": {"requestId", "timestamp"}}`. The payloads below are what sits inside `data`.
 - **Answer check** — the AI's judgement of one answer. **Pass 1** decides whether the answer gives enough detail and sets its **tier** (Small, Medium or Large). **Pass 2** writes follow-up questions when it does not.
 - **Review result** — what the analysis returns: the AI's numbers, before anyone accepts them (`"stage": "review"`).
@@ -143,6 +144,7 @@ A successful JSON response is wrapped in the envelope; read the payload from `da
 ### Decisions You'll Make
 
 - **Requests are strict.** Every request model refuses fields it does not define and does not convert types: `"3"` is not the number `3`. Send exactly the fields this guide names.
+- **Send provider ids.** The API builds a provider id from the name alone, so send the `id` from Step 1 for a listed provider (see [How a provider name becomes its provider id](#how-a-provider-name-becomes-its-provider-id)).
 - **Retry with care.** Retry a 429, 502, 504 or a 503 whose failure `kind` is `transport` or `content` with a growing wait. A `config` failure (access or model) does not go away on retry. Do not retry a 400, 403, 404 or 422 without changing the request.
 
 ---
@@ -187,12 +189,30 @@ The workload context goes, unchanged, into the analysis, the recompute and the a
 |---|---|
 | `name` | Required, 1 to 500 characters |
 | `description` | Required, up to 10,000 characters (can be empty) |
-| `target_platforms` | At least two distinct providers, at most ten. A provider is an `id` from Step 1, or a name of your own, which becomes a lower-case id (`"My Cloud"` becomes `my-cloud`) |
-| `current_provider` | Optional: where the workload runs today, `on-premises`, or `none` |
-| `provider_labels` | Required: a display name for every target and for the current provider, and for no other. Every screen and the PDF use these names |
+| `target_platforms` | At least two providers, at most ten, each given once. A provider is an `id` from Step 1, or a name of your own, which becomes its provider id (see below) |
+| `current_provider` | Optional: where the workload runs today, as an `id` from Step 1 (`on-premises` and `none` included) or a name of your own, which becomes its provider id |
+| `provider_labels` | Required: a display name for every target and for the current provider, and for no other, keyed by provider id. Every screen and the PDF use these names. A listed provider can carry a name other than its configured `name` |
 | `operating_model` | Optional: `primary_secondary`, `distributed` (the default) or `single` |
 
 The model also accepts `business_objectives`, `services`, `data_volume` and `regions`.
+
+#### How a provider name becomes its provider id
+
+The API builds the provider id from the name alone, with the same rule as `providers.json` (see [Naming a provider](../reference/configuration-files.md#naming-a-provider)):
+
+1. Lower-case every letter.
+2. Replace each run of characters that are not a letter from a to z or a digit with one hyphen.
+3. Remove any hyphen at the start or end.
+
+| You send | Provider id |
+|---|---|
+| `"aws"` or `"AWS"` | `aws` |
+| `"Oracle Cloud"` | `oracle-cloud` |
+| `"Amazon Web Services"` | `amazon-web-services`, a provider of its own, not `aws` |
+
+Send the `id` from Step 1 for a listed provider. The API does not match a name to a listed provider: only the Workload Context page checks typed names for possible duplicates.
+
+A request whose targets give the same provider id more than once is refused with a 400 `VALIDATION_ERROR`. Its `details` entry names each repeated id, for example `target_platforms lists aws more than once`.
 
 ---
 

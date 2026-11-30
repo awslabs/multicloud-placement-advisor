@@ -203,11 +203,11 @@ The web app is a single-page application written in TypeScript with React 18, bu
 #### `app/frontend/src/utils/adapters.ts`
 
 - **Language:** TypeScript.
-- **What it does:** Converts and validates data at the trust boundary between the browser and the API or an uploaded file. It normalises provider ids and aliases (`normalizeProvider`, `normalizeTargetProviderId`, `validateCustomTargetProvider`, `resolveProviderLabel`), converts the workload context between session and wire form, and converts answers (`questionResponseFromWire`, `storedAnswerFromResponse`, `questionResponsesFromStored`, `answerTexts`, `answerCheckFields`). `scenarioFromWire` and `reportFromWire` parse uploaded files strictly: each `review_edits` entry must carry every field `editsToWire` writes, in snake_case, and each `question_completion` value must be `validated`, `skipped` or `not_answered`. `reportFromWire` also requires a full `model_configuration` snapshot and gives it back to the result. `analysisResponseFromWire` checks an analysis result for its stage and requires `ai_metadata`, `config_provenance`, a `run_record` with all three fields and a full `model_configuration`. It also builds export metadata.
-- **Used by:** `app/frontend/src/api/client.ts`, `app/frontend/src/utils/scenarioFile.ts`, `app/frontend/src/utils/providerDisplay.ts`, `app/frontend/src/components/InteractiveQuestionCard.tsx`, and the pages `Home`, `WorkloadContext`, `Assessment`, `UploadReview`, `ReviewAdjust`, `Results`, `Config`.
+- **What it does:** Converts and validates data at the trust boundary between the browser and the API or an uploaded file. It turns provider names into provider ids (`normalizeTargetProviderId`, which uses `providerIdFromName` from `providerMatching.ts`) and gives display names (`resolveProviderLabel`), converts the workload context between session and wire form, and converts answers (`questionResponseFromWire`, `storedAnswerFromResponse`, `questionResponsesFromStored`, `answerTexts`, `answerCheckFields`). `scenarioFromWire` and `reportFromWire` parse uploaded files strictly: each `review_edits` entry must carry every field `editsToWire` writes, in snake_case, and each `question_completion` value must be `validated`, `skipped` or `not_answered`. `reportFromWire` also requires a full `model_configuration` snapshot and gives it back to the result. `analysisResponseFromWire` checks an analysis result for its stage and requires `ai_metadata`, `config_provenance`, a `run_record` with all three fields and a full `model_configuration`. It also builds export metadata.
+- **Used by:** `app/frontend/src/api/client.ts`, `app/frontend/src/utils/scenarioFile.ts`, `app/frontend/src/utils/providerDisplay.ts`, `app/frontend/src/components/InteractiveQuestionCard.tsx`, and the pages `Home`, `Assessment`, `UploadReview`, `ReviewAdjust`, `Results`, `Config`.
 - **Before you change it:**
   - Limits mirror `app/backend/app/models/requests.py`: `MAX_PROVIDER_LABEL_LENGTH` matches `MAX_TARGET_PROVIDER_NAME_LENGTH` and `ANSWER_MAX_CHARS` matches `PER_ANSWER_MAX_CHARS`.
-  - `strictTargets` requires at least two distinct targets, a valid current provider and a name in `provider_labels` for every selected provider; `workloadContextToWire` always applies the target check.
+  - The strict target parser requires at least two targets with each provider id given once (a repeated id is refused with a message naming it), a valid current provider and a name in `provider_labels` for every selected provider; `workloadContextToWire` always applies the target check.
   - Only report version `1.x` is accepted by `reportFromWire`.
   - A malformed review edit or completion value rejects the whole file with an error naming the field.
   - Covered by `app/frontend/src/utils/adapters.test.ts`, `app/frontend/src/utils/adapters.review-stage.test.ts`, `app/frontend/src/utils/providerAnswers.test.ts`, `app/frontend/src/utils/providerLabels.test.ts`, `app/frontend/src/utils/reportRoundTrip.test.ts`, `app/frontend/src/utils/incompleteScenarioFixture.test.ts`.
@@ -352,6 +352,16 @@ The web app is a single-page application written in TypeScript with React 18, bu
 - **Used by:** `app/frontend/src/components/ProviderGravityReview.tsx`, `app/frontend/src/components/ChatDrawer.tsx`, `app/frontend/src/components/AnswerText.tsx`, `app/frontend/src/pages/Results.tsx`.
 - **Before you change it:**
   - It reads session state, so it reflects the workload in this browser tab, not a loaded report's own labels unless the report was written to session.
+
+#### `app/frontend/src/utils/providerMatching.ts`
+
+- **Language:** TypeScript.
+- **What it does:** Holds the provider id rule and the duplicate check for a provider name typed under Other. `providerIdFromName` lower-cases the name, replaces each run of characters other than letters and digits with one hyphen and trims hyphens from both ends. `checkProviderName` compares a typed name with the providers already offered and returns `empty`, `invalid`, `duplicate` (the id is in use; names the provider that has it), `similar` (names every provider the name resembles: same letters, shared word, acronym, one letter apart, one inside the other) or `unique`, with the message to show.
+- **Used by:** `app/frontend/src/pages/WorkloadContext.tsx`, `app/frontend/src/utils/adapters.ts`.
+- **Before you change it:**
+  - The id rule matches `_normalize_target_provider` in `app/backend/app/models/requests.py` and `_normalize_provider_reference` in `src/engine/gravity_extractor.py`; change all three together.
+  - The common words (`COMMON_PROVIDER_WORDS`) and the minimum lengths are listed in `docs/reference/configuration-files.md` ("How a typed name is checked"); keep the page in step.
+  - Covered by `app/frontend/src/utils/providerMatching.test.ts` and `app/frontend/src/pages/WorkloadContext.providers.test.tsx`.
 
 #### `app/frontend/src/utils/questionImpact.ts`
 
@@ -509,6 +519,14 @@ The web app is a single-page application written in TypeScript with React 18, bu
   - In-app navigation does not fire `beforeunload`, so any control that leaves a page with unsaved edits must call `confirmDiscardUnsaved`.
   - A page that sets the guard must clear it (pass `null`) after saving or on unmount.
   - Covered by `app/frontend/src/utils/unsavedGuard.test.ts`.
+
+#### `app/frontend/src/utils/useDebouncedValue.ts`
+
+- **Language:** TypeScript (React hook).
+- **What it does:** `useDebouncedValue(value, delayMs)` returns a value that follows `value` once it has stopped changing for `delayMs`, and a function that makes it follow at once.
+- **Used by:** `app/frontend/src/pages/WorkloadContext.tsx` (the typed provider name checks).
+- **Before you change it:**
+  - Covered through `app/frontend/src/pages/WorkloadContext.providers.test.tsx`.
 
 #### `app/frontend/src/utils/unvalidated.ts`
 
@@ -764,7 +782,7 @@ The web app is a single-page application written in TypeScript with React 18, bu
 - **Before you change it:**
   - It clears the assessment session on mount.
   - The current-provider list shows the `providers.json` entries with `isCurrent` and the target list those with `isTarget` (`currentProviderOptions`, `targetProviderOptions`); both lists also offer Other.
-  - Typed provider names go through `validateCustomTargetProvider` and `normalizeTargetProviderId` (`app/frontend/src/utils/adapters.ts`), so a typed name that matches a listed provider is refused.
+  - A typed provider name goes through `checkProviderName` (`app/frontend/src/utils/providerMatching.ts`) against every listed provider, and for a target against the names already added. The shown check follows the typing after `CHECK_DELAY_MS` (500 ms, `useDebouncedValue`); Add, Confirm and Start Assessment decide on the live name. A duplicate id shows an error with only Cancel; a similar name shows a warning with Confirm and Cancel, and any edit clears the confirmation of a typed current provider.
   - `TARGET_LIMIT` is a softer UI cap than the backend's maximum (`MAX_TARGET_PROVIDERS` in `app/frontend/src/utils/adapters.ts`).
   - Priorities start at `midPriority` of the configured range.
   - Covered by `app/frontend/src/pages/WorkloadContext.providers.test.tsx`.
@@ -959,7 +977,7 @@ The backend is a Python 3 FastAPI application that runs on AWS Lambda behind API
 #### `app/backend/app/models/requests.py`
 
 - **Language:** Python 3 (Pydantic v2).
-- **What it does:** Defines every request body, all as strict models that forbid unknown fields: `WorkloadInfoRequest`, `QuestionResponseRequest`, `ProviderTierRequest`, `DriverPrioritiesRequest`, `AnalysisRequest`, `AIFollowUpRequest` and `FollowUpRequest` (answer checks), `ChatRequest`, `RecomputeRequest` with its override models (`FactorContributionOverride`, `RequirementAssessmentOverride`, `GravityScoreOverride`, `RunRecordRequest`), and `AuditReportRequest`. Validators normalise provider names to ids (`_normalize_target_provider`, with alias maps such as "amazon" to `aws`), require at least two distinct targets, require one `provider_labels` entry for each selected provider, keep answer text in either `provider_answers` or `workload_answer` (never both, none for a No), and bound JSON sizes. It also holds the size constants for each path.
+- **What it does:** Defines every request body, all as strict models that forbid unknown fields: `WorkloadInfoRequest`, `QuestionResponseRequest`, `ProviderTierRequest`, `DriverPrioritiesRequest`, `AnalysisRequest`, `AIFollowUpRequest` and `FollowUpRequest` (answer checks), `ChatRequest`, `RecomputeRequest` with its override models (`FactorContributionOverride`, `RequirementAssessmentOverride`, `GravityScoreOverride`, `RunRecordRequest`), and `AuditReportRequest`. Validators turn provider names into provider ids by the id rule (`_normalize_target_provider`), refuse a target id given more than once, require at least two targets, require one `provider_labels` entry for each selected provider, keep answer text in either `provider_answers` or `workload_answer` (never both, none for a No), and bound JSON sizes. It also holds the size constants for each path.
 - **Used by:** All route modules, `app/main.py`, `app/services/analysis_service.py`, `app/services/recompute_service.py`, `app/services/accept_service.py`, `app/services/job_service.py`, `app/services/validation_service.py`, `src/engine/provider_names.py`, and the AI eval harness under `tests/ai/`.
 - **Before you change it:**
   - The size limits are tied to AWS limits explained in the comments: `TOTAL_ANSWER_MAX_CHARS` to the async Lambda invoke payload, `MAX_DELIVERABLE_RESULT_BYTES` to the synchronous Lambda response used by the poll, `MAX_CHAT_CONTEXT_BYTES` to the chat path.
@@ -1448,6 +1466,7 @@ The scoring engine is a plain Python 3 package with no web framework. It turns a
 - **Before you change it:**
   - A validated link without an AI score raises `AnalysisFailed` (`no_ai_score`); a question with no tiered constraints for ROC raises `roc_unavailable`.
   - The current provider creates gravity even when it is not a target (`recognised_providers`), for migration complexity.
+  - `provider_answers` keys and the current provider become provider ids by the id rule (`_normalize_provider_reference`), the same rule as `providerIdFromName` in `app/frontend/src/utils/providerMatching.ts`.
   - Settings: `data/model_config.json` `gravity.scale` and `gravity.tier_bands`. `gravity_config` raises `ValueError` when the configuration passed has no gravity scale or tier bands.
   - The source record fields (`score`, `tier`, `score_source`, `scored_provider`, `inverted`) are read by `lead_robustness.py`, `provider_scorer.py`, `provider_gravity_summary.py` and the UI.
   - Covered by `tests/engine/test_provider_analyzer.py`, `test_current_provider_gravity.py`, `test_configured_scale_caps.py`, `tests/backend/test_target_platforms.py`.

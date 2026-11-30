@@ -1,8 +1,8 @@
 """Pydantic request models and size limits for the Multicloud Placement Advisor API.
 
 Every request body the routes accept is one of these models; ``StrictRequestModel`` refuses unknown fields and
-type coercion. Provider names are normalised here (``aws``, ``azure``, ``gcp`` aliases, otherwise a slug), and the
-size constants bound what each route accepts. Checks that need the configuration (question ids, answer shapes,
+type coercion. Provider names become provider ids here (lower-case letters, digits and hyphens, built from the name
+alone), and the size constants bound what each route accepts. Checks that need the configuration (question ids, answer shapes,
 driver ids, priority range) happen in analysis_service.
 
 Driver priorities are a map keyed by driver id. A driver's name, description, weights, priority range and
@@ -24,25 +24,6 @@ from src.engine.gravity_extractor import SCALE_MAX as GRAVITY_SCALE_MAX
 
 # ── Constants used by request validators ────────────────────────────────────
 
-_TARGET_ALIASES = {
-    "aws": "aws",
-    "amazon": "aws",
-    "amazon web services": "aws",
-    "azure": "azure",
-    "microsoft": "azure",
-    "microsoft azure": "azure",
-    "gcp": "gcp",
-    "google": "gcp",
-    "google cloud": "gcp",
-    "google cloud platform": "gcp",
-}
-_CURRENT_PROVIDER_ALIASES = {
-    **_TARGET_ALIASES,
-    "on-prem": "on-premises",
-    "on premises": "on-premises",
-    "on-premises": "on-premises",
-    "none": "none",
-}
 _TARGET_PROVIDER_ID_PATTERN = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$")
 
 MAX_TARGET_PROVIDERS = 10
@@ -68,21 +49,18 @@ MAX_CHAT_MESSAGE_CHARS = 2000
 
 
 def _normalize_target_provider(value: str) -> str:
-    """Return the provider id for a typed or selected provider name.
+    """Return the provider id for a provider name.
 
-    A known alias (for example "Amazon Web Services") maps to its id (``aws``); any other name becomes a
-    lower-case slug of letters, digits and hyphens. Raises ValueError for an empty, too long or unusable name.
+    The id is the name in lower case with every run of characters other than letters and digits replaced by one
+    hyphen, and hyphens trimmed from both ends: "Oracle Cloud" gives ``oracle-cloud`` and ``aws`` stays ``aws``.
+    Raises ValueError for an empty, too long or unusable name.
     """
     raw = " ".join(value.strip().lower().split())
     if not raw:
         raise ValueError("target platform names must not be empty")
     if len(value.strip()) > MAX_TARGET_PROVIDER_NAME_LENGTH:
         raise ValueError(f"target platform names must be {MAX_TARGET_PROVIDER_NAME_LENGTH} characters or fewer")
-    alias_key = re.sub(r"[^a-z0-9]+", " ", raw).strip()
-    provider = _TARGET_ALIASES.get(raw) or _TARGET_ALIASES.get(alias_key)
-    if provider is None:
-        provider = re.sub(r"[^a-z0-9]+", "-", raw).strip("-")
-        provider = re.sub(r"-+", "-", provider)
+    provider = re.sub(r"[^a-z0-9]+", "-", raw).strip("-")
     if not provider or not _TARGET_PROVIDER_ID_PATTERN.fullmatch(provider):
         raise ValueError("target platform names must contain letters or numbers")
     return provider
@@ -120,7 +98,7 @@ class WorkloadInfoRequest(StrictRequestModel):
     @field_validator("target_platforms", mode="before")
     @classmethod
     def normalize_targets(cls, value: Any) -> list[str]:
-        """Normalise each target to a provider id and drop duplicates; at least two distinct targets remain."""
+        """Turn each target into its provider id; refuse a provider id given more than once, or fewer than two."""
         if not isinstance(value, list) or not value:
             raise ValueError("target_platforms must contain at least two distinct providers")
         if len(value) > MAX_TARGET_PROVIDERS:
@@ -129,24 +107,24 @@ class WorkloadInfoRequest(StrictRequestModel):
         for item in value:
             if not isinstance(item, str):
                 raise ValueError("target_platforms entries must be strings")
-            provider = _normalize_target_provider(item)
-            if provider not in normalized:
-                normalized.append(provider)
+            normalized.append(_normalize_target_provider(item))
+        repeated = sorted({provider for provider in normalized if normalized.count(provider) > 1})
+        if repeated:
+            raise ValueError(f"target_platforms lists {', '.join(repeated)} more than once")
         if len(normalized) < 2:
-            raise ValueError("target_platforms must contain at least two distinct providers " "after normalization")
+            raise ValueError("target_platforms must contain at least two distinct providers")
         return normalized
 
     @field_validator("current_provider", mode="before")
     @classmethod
     def normalize_current_provider(cls, value: Any) -> str | None:
-        """Normalise the current provider; empty means none given, and "on-prem" and "none" have their own ids."""
+        """Turn the current provider into its provider id; empty means none given ("none" means not deployed)."""
         if value is None or value == "":
             return None
         if not isinstance(value, str):
             raise ValueError("current_provider must be a string")
-        # Any provider the user selected or typed, normalised like a target ("none" = not deployed).
-        provider = _CURRENT_PROVIDER_ALIASES.get(" ".join(value.strip().lower().split()))
-        return provider or _normalize_target_provider(value)
+        # Any provider the user selected or typed gets its id like a target.
+        return _normalize_target_provider(value)
 
     @model_validator(mode="after")
     def validate_provider_labels(self) -> "WorkloadInfoRequest":

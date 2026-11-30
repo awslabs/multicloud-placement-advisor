@@ -5,6 +5,10 @@
  * (from the providers.json entries flagged for each list, or typed in with "Other"), and sets a priority for each driver (drivers.json). On
  * Continue the page stores `workloadInfo` and `driverPriorities` in sessionStorage and opens the Assessment page.
  * Opening this page clears any earlier assessment from the session.
+ *
+ * A name typed with "Other" is checked as the user types (after a short pause) against the providers already
+ * offered (utils/providerMatching): a name that produces an id already in use shows an error and cannot be used;
+ * a name that resembles a provider shows a warning and can be used once the user confirms it.
  */
 import { midPriority, priorityRangeOf } from '../utils/priorityScale';
 import { useState, useEffect, type FC } from 'react';
@@ -27,11 +31,16 @@ import PrioritySlider from '../components/PrioritySlider';
 import { getDrivers, getProviders } from '../api/client';
 import type { Driver } from '../types';
 import type { ProviderEntry } from '../types/contracts';
-import {
-  normalizeTargetProviderId,
-  validateCustomTargetProvider,
-} from '../utils/adapters';
+import { checkProviderName, providerIdFromName, type KnownProvider, type ProviderNameCheck } from '../utils/providerMatching';
+import { useDebouncedValue } from '../utils/useDebouncedValue';
 import { clearAssessmentSession } from '../utils/session';
+
+/** How long the typed name has to stay unchanged before its check is shown. */
+const CHECK_DELAY_MS = 500;
+
+/** The error to show under a typed name: unusable or duplicate names only. */
+const errorOf = (check: ProviderNameCheck): string | undefined =>
+  check.status === 'invalid' || check.status === 'duplicate' ? check.message : undefined;
 
 /** Render the workload context form and save it to the session on Continue. */
 export const WorkloadContext: FC = () => {
@@ -42,6 +51,8 @@ export const WorkloadContext: FC = () => {
   const [currentProviderId, setCurrentProviderId] = useState('');
   const [currentOtherName, setCurrentOtherName] = useState('');
   const [isCurrentOther, setIsCurrentOther] = useState(false);
+  // The typed current provider the user confirmed is a different provider from the ones it resembles.
+  const [confirmedCurrentName, setConfirmedCurrentName] = useState('');
   const [targetProviderIds, setTargetProviderIds] = useState<string[]>([]);
   // Custom ("Other") targets: the user can add more than one, each with the name they typed.
   const [customTargets, setCustomTargets] = useState<{ id: string; label: string }[]>([]);
@@ -89,6 +100,7 @@ export const WorkloadContext: FC = () => {
   /* ---- Current provider logic ---- */
 
   const selectCurrentProvider = (id: string) => {
+    setConfirmedCurrentName('');
     if (id === 'other') {
       setIsCurrentOther(true);
       setCurrentProviderId('');
@@ -99,25 +111,46 @@ export const WorkloadContext: FC = () => {
     }
   };
 
+  const cancelCurrentOther = () => {
+    setIsCurrentOther(false);
+    setCurrentOtherName('');
+    setConfirmedCurrentName('');
+    setCurrentProviderId('');
+  };
+
   // providers.json fills both choices: the current-provider list shows the providers with isCurrent, the target
   // list those with isTarget. "Other" adds a provider that is not in the file: one for the current provider, any
-  // number of targets. A typed name may not repeat any listed provider, whichever lists it is in.
+  // number of targets. A typed name is checked against every listed provider, whichever lists it is in.
   const configuredName = (id: string) => providers.find(p => p.id === id)?.name;
-  const knownProviderIds = providers.map(p => p.id);
+  const listedProviders: KnownProvider[] = providers.map(p => ({ id: p.id, name: p.name }));
   const currentProviderOptions = providers.filter(p => p.isCurrent);
   const targetProviderOptions = providers.filter(p => p.isTarget);
 
   // A typed current provider gets an id like a typed target, so the same provider named as a target matches it.
-  const currentOtherError = isCurrentOther && currentOtherName.trim()
-    ? validateCustomTargetProvider(currentOtherName, knownProviderIds)
-    : null;
+  // The shown check follows the typing after a pause; whether the name can be used is decided on the live name.
+  const [checkedCurrentName, flushCurrentName] = useDebouncedValue(currentOtherName, CHECK_DELAY_MS);
+  const shownCurrentCheck = checkProviderName(checkedCurrentName, listedProviders);
+  const liveCurrentCheck = checkProviderName(currentOtherName, listedProviders);
+  const isCurrentConfirmed = confirmedCurrentName !== '' && confirmedCurrentName === currentOtherName.trim();
+  const currentOtherError = isCurrentOther ? errorOf(shownCurrentCheck) : undefined;
+  const currentOtherWarning = isCurrentOther && shownCurrentCheck.status === 'similar' && !isCurrentConfirmed
+    ? shownCurrentCheck.message
+    : undefined;
+
+  const confirmCurrentOther = () => {
+    if (checkedCurrentName !== currentOtherName) {
+      flushCurrentName();
+      return;
+    }
+    setConfirmedCurrentName(currentOtherName.trim());
+  };
 
   const resolvedCurrentProvider = isCurrentOther
-    ? normalizeTargetProviderId(currentOtherName)
+    ? providerIdFromName(currentOtherName)
     : currentProviderId;
 
   const hasCurrentProvider = isCurrentOther
-    ? currentOtherName.trim().length > 0 && !currentOtherError
+    ? liveCurrentCheck.status === 'unique' || (liveCurrentCheck.status === 'similar' && isCurrentConfirmed)
     : currentProviderId.length > 0;
 
   /* ---- Target provider logic ---- */
@@ -141,17 +174,26 @@ export const WorkloadContext: FC = () => {
 
   const atTargetLimit = effectiveTargetPlatforms.length >= TARGET_LIMIT;
 
-  // Validate the pending custom-name input (empty input shows no error).
-  const customInputError = customInput.trim()
-    ? validateCustomTargetProvider(customInput, [...knownProviderIds, ...customTargetIds])
-    : null;
+  // Check the pending custom name against the listed providers and the names already added (empty shows nothing).
+  const knownForTargets: KnownProvider[] = [
+    ...listedProviders,
+    ...customTargets.map(c => ({ id: c.id, name: c.label })),
+  ];
+  const [checkedCustomInput, flushCustomInput] = useDebouncedValue(customInput, CHECK_DELAY_MS);
+  const shownCustomCheck = checkProviderName(checkedCustomInput, knownForTargets);
+  const customInputError = errorOf(shownCustomCheck);
+  const customInputWarning = shownCustomCheck.status === 'similar' ? shownCustomCheck.message : undefined;
 
-  const addCustomTarget = () => {
-    const name = customInput.trim();
-    if (!name || customInputError || atTargetLimit) return;
-    const id = normalizeTargetProviderId(name);
-    if (customTargetIds.includes(id)) return; // already added (the validator also rejects it)
-    setCustomTargets(prev => [...prev, { id, label: name }]);
+  // Add (or, with `confirmed`, Confirm) the typed name. The check runs on the live name at once: a duplicate or
+  // unusable name is never added, and a similar one only when the user confirmed the warning shown for it.
+  const addCustomTarget = (confirmed: boolean) => {
+    const isShownCheckCurrent = checkedCustomInput === customInput;
+    flushCustomInput();
+    const check = checkProviderName(customInput, knownForTargets);
+    if (atTargetLimit) return;
+    const canAdd = check.status === 'unique' || (check.status === 'similar' && confirmed && isShownCheckCurrent);
+    if (!canAdd) return;
+    setCustomTargets(prev => [...prev, { id: check.id, label: customInput.trim() }]);
     setCustomInput('');
   };
 
@@ -266,14 +308,20 @@ export const WorkloadContext: FC = () => {
               <FormField
                 label="Other provider name"
                 constraintText="Required when Other is selected"
-                errorText={currentOtherError || undefined}
+                errorText={currentOtherError}
+                warningText={currentOtherWarning}
               >
-                <Input
-                  value={currentOtherName}
-                  invalid={Boolean(currentOtherError)}
-                  onChange={({ detail }) => setCurrentOtherName(detail.value)}
-                  placeholder="e.g., Oracle Cloud Infrastructure"
-                />
+                <SpaceBetween size="xs" direction="horizontal">
+                  <Input
+                    value={currentOtherName}
+                    invalid={Boolean(currentOtherError)}
+                    warning={Boolean(currentOtherWarning)}
+                    onChange={({ detail }) => { setCurrentOtherName(detail.value); setConfirmedCurrentName(''); }}
+                    placeholder="e.g., Oracle Cloud Infrastructure"
+                  />
+                  {currentOtherWarning && <Button onClick={confirmCurrentOther}>Confirm</Button>}
+                  {(currentOtherError || currentOtherWarning) && <Button onClick={cancelCurrentOther}>Cancel</Button>}
+                </SpaceBetween>
               </FormField>
             )}
 
@@ -306,23 +354,28 @@ export const WorkloadContext: FC = () => {
               label="Other providers"
               description="Add a provider not in the list (e.g. Oracle Cloud Infrastructure). The name you enter is shown throughout the assessment and results."
               constraintText="80 characters maximum"
-              errorText={customInputError || undefined}
+              errorText={customInputError}
+              warningText={customInputWarning}
             >
               <SpaceBetween size="xs" direction="horizontal">
                 <Input
                   value={customInput}
                   invalid={Boolean(customInputError)}
+                  warning={Boolean(customInputWarning)}
                   disabled={atTargetLimit}
                   onChange={({ detail }) => setCustomInput(detail.value)}
-                  onKeyDown={({ detail }) => { if (detail.key === 'Enter') addCustomTarget(); }}
+                  onKeyDown={({ detail }) => { if (detail.key === 'Enter') addCustomTarget(false); }}
                   placeholder="e.g., Oracle Cloud Infrastructure"
                 />
-                <Button
-                  onClick={addCustomTarget}
-                  disabled={!customInput.trim() || Boolean(customInputError) || atTargetLimit}
-                >
-                  Add
-                </Button>
+                {customInputWarning && (
+                  <Button onClick={() => addCustomTarget(true)} disabled={atTargetLimit}>Confirm</Button>
+                )}
+                {!customInputError && !customInputWarning && (
+                  <Button onClick={() => addCustomTarget(false)} disabled={!customInput.trim() || atTargetLimit}>
+                    Add
+                  </Button>
+                )}
+                <Button onClick={() => setCustomInput('')} disabled={!customInput}>Cancel</Button>
               </SpaceBetween>
             </FormField>
 

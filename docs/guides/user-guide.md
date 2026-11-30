@@ -28,6 +28,7 @@ You don't need the mathematics to use the tool. If you want it, every number is 
 ## Words used in this guide
 
 - **Provider** — a cloud provider such as AWS, Azure or GCP, or another one you add.
+- **Provider id** — the short code the tool keeps a provider's scores and results by, such as `aws` or `digitalocean`. It is built from the provider's name.
 - **Driver** — one of five things you care about: Performance, Cost, Resilience, Compliance & Regulatory, and Vendor Lock-in Avoidance.
 - **Factor** — one of the characteristics of the workload, such as Portability. Your answers move factor scores; factor scores feed the driver scores.
 - **Requirement** — a technical challenge the analysis finds in your answers. Each has a difficulty that lowers the scores of the drivers it affects.
@@ -79,12 +80,26 @@ One page, **Workload Context**, with four parts:
 
 - **Workload Information** — a name and a description, both required.
 - **Current Provider** — where the workload runs today. Select a listed provider, On-Premises, Not Deployed, or Other to enter a name.
-- **Target Providers** — the providers to compare. Choose from the list, which includes providers such as Cloudflare, CoreWeave, and DigitalOcean, or add others by name (up to 80 characters each). A name you type may not stand for a provider in the list, so `Google` is refused because GCP is there. You need at least two and can have up to six.
+- **Target Providers** — the providers to compare. Choose from the list, which includes providers such as Cloudflare, CoreWeave, and DigitalOcean, or type others under **Other providers** and click **Add** (up to 80 characters each). You need at least two and can have up to six.
 - **Strategic Priorities** — one slider per driver, from 1 (low) to 5 (high). Each starts at 3.
+
+#### Typing a provider name
+
+A name you type under **Other** is checked against the providers already offered, and for a target against the names you added before it. The check shows under the box a moment after you stop typing:
+
+| You see | What it means | What to do |
+|---|---|---|
+| An error: "can't be added. This name produces the provider ID …, which … already uses" | The name gives the same provider id as a provider already offered. The tool keeps scores and results by that id, so it can't hold two providers with it | Click **Cancel** and select that provider from the list, or change the name, for example by adding the region or product name |
+| A warning: "may be a duplicate of …" | The name resembles the providers it names, such as AWS for `Amazon Web Services` | Click **Confirm** if it is a different provider, **Cancel** and select it from the list, or change the name |
+| An error: "Provider names must be 80 characters or fewer" or "Use a provider name containing letters or numbers" | The name is too long, or has no letters or digits to build a provider id from | Change the name |
+| Nothing | The name matches no provider | For a target, click **Add**. A current provider is used as typed |
+
+**Cancel** clears the name you typed; for the current provider it also clears **Other**, so you can select from the list. If you change a name after you confirm it, it is checked again. Why the check matters is in [Your Workload Details](../explanation/workload-details.md#provider-names-you-type).
 
 #### Decisions You'll Make
 
 - **Name your current provider accurately.** Migration complexity measures how hard it would be to move off it.
+- **Confirm a typed name only for a different provider.** If the warning names the provider you mean, select it from the list, so its answers and gravity stay on one provider.
 - **Choose priorities honestly.** If every driver is 5, nothing stands out.
 
 Click **Start Assessment** when every field is filled in.

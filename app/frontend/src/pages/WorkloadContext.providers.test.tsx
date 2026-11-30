@@ -3,6 +3,8 @@
  * flagged isCurrent and the target list with those flagged isTarget ("Not Deployed" is current only); "Other" adds
  * one current provider or any number of targets. The
  * workload saves the name of every selected provider (providerLabels), which every later screen reads.
+ * A name typed with "Other" is checked after a short pause: a name that produces a listed id shows an error and
+ * only Cancel; a name that resembles a provider shows a warning with Confirm and Cancel.
  * getDrivers and getProviders are mocked with a small fixed list.
  */
 import { act } from 'react';
@@ -45,6 +47,18 @@ const render = async () => {
   return createWrapper(host);
 };
 
+/** Wait past the pause after typing, so the name's check is shown. */
+const settle = async () => {
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 600)); });
+};
+
+const buttonNamed = (page: ReturnType<typeof createWrapper>, label: string) =>
+  page.findAllButtons().find(b => b.getElement().textContent?.trim() === label);
+
+/** How many buttons carry `label` (the target list's "Other providers" field always has a Cancel). */
+const countNamed = (page: ReturnType<typeof createWrapper>, label: string) =>
+  page.findAllButtons().filter(b => b.getElement().textContent?.trim() === label).length;
+
 const optionLabels = (dropdown: ReturnType<ReturnType<typeof createWrapper>['findSelect']>) =>
   (dropdown!.findDropdown().findOptions() ?? []).map(o => o.getElement().textContent?.trim());
 
@@ -52,6 +66,27 @@ const optionLabels = (dropdown: ReturnType<ReturnType<typeof createWrapper>['fin
  *  (the target list's "Other providers" input comes after it). */
 const currentOtherInput = (page: ReturnType<typeof createWrapper>) =>
   page.findAllInputs().find(i => i.findNativeInput().getElement().placeholder === 'e.g., Oracle Cloud Infrastructure');
+
+/** The target list's "Other providers" input: the last input with the Other placeholder. */
+const targetOtherInput = (page: ReturnType<typeof createWrapper>) =>
+  page.findAllInputs().filter(i => i.findNativeInput().getElement().placeholder === 'e.g., Oracle Cloud Infrastructure').pop();
+
+const selectCurrentOther = (page: ReturnType<typeof createWrapper>) => {
+  const current = page.findSelect()!;
+  act(() => current.openDropdown());
+  act(() => current.selectOptionByValue('other'));
+};
+
+const fillWorkload = (page: ReturnType<typeof createWrapper>) => {
+  act(() => page.findAllInputs()[0].setInputValue('Payments'));
+  act(() => page.findTextarea()!.setTextareaValue('Card payments'));
+  const targets = page.findMultiselect()!;
+  act(() => targets.openDropdown());
+  act(() => targets.selectOptionByValue('aws'));
+  act(() => targets.selectOptionByValue('on-premises'));
+};
+
+const startButton = (page: ReturnType<typeof createWrapper>) => buttonNamed(page, 'Start Assessment')!;
 
 beforeEach(() => {
   sessionStorage.clear();
@@ -85,7 +120,8 @@ describe('Workload Context providers', () => {
     act(() => current.openDropdown());
     act(() => current.selectOptionByValue('other'));
     act(() => currentOtherInput(page)!.setInputValue('Edge Only'));
-    expect(host.textContent).toContain('“Edge Only” is already in the provider list.');
+    await settle();
+    expect(host.textContent).toContain('“Edge Only” can\'t be added. This name produces the provider ID “edge-only”, which Edge Only already uses.');
   });
 
   it('saves the name of every selected provider: configured names for listed ones, the typed name for Other', async () => {
@@ -123,7 +159,88 @@ describe('Workload Context providers', () => {
     act(() => current.selectOptionByValue('other'));
     const otherName = currentOtherInput(page);
     act(() => otherName!.setInputValue('Azure'));
-    expect(host.textContent).toContain('“Azure” is already in the provider list.');
+    await settle();
+    expect(host.textContent).toContain('which Azure already uses');
+    expect(buttonNamed(page, 'Confirm')).toBeUndefined();
+    expect(countNamed(page, 'Cancel')).toBe(2);
+  });
+
+  it('shows the check only after the pause in typing', async () => {
+    const page = await render();
+    act(() => targetOtherInput(page)!.setInputValue('Azure Stack'));
+    expect(host.textContent).not.toContain('may be a duplicate');
+    await settle();
+    expect(host.textContent).toContain('“Azure Stack” may be a duplicate of Azure.');
+  });
+
+  it('refuses a typed target whose id is in use: only Cancel, which clears the name', async () => {
+    const page = await render();
+    act(() => targetOtherInput(page)!.setInputValue('ON PREMISES'));
+    await settle();
+    expect(host.textContent).toContain('provider ID “on-premises”, which On-Premises already uses');
+    expect(buttonNamed(page, 'Add')).toBeUndefined();
+    expect(buttonNamed(page, 'Confirm')).toBeUndefined();
+    act(() => buttonNamed(page, 'Cancel')!.click());
+    expect(targetOtherInput(page)!.getInputValue()).toBe('');
+  });
+
+  it('adds a similar typed target only after Confirm', async () => {
+    const page = await render();
+    act(() => targetOtherInput(page)!.setInputValue('Azure Stack'));
+    act(() => buttonNamed(page, 'Add')!.click());   // before the pause: the check runs at once and warns
+    expect(host.textContent).toContain('“Azure Stack” may be a duplicate of Azure.');
+    expect(page.findTokenGroup()).toBeNull();
+    expect(buttonNamed(page, 'Add')).toBeUndefined();
+    act(() => buttonNamed(page, 'Confirm')!.click());
+    expect(page.findTokenGroup()!.findTokens().map(t => t.getElement().textContent?.trim())).toEqual(['Azure Stack']);
+    expect(targetOtherInput(page)!.getInputValue()).toBe('');
+  });
+
+  it('refuses a typed target that repeats a name added earlier', async () => {
+    const page = await render();
+    act(() => targetOtherInput(page)!.setInputValue('Oracle Cloud'));
+    act(() => buttonNamed(page, 'Add')!.click());
+    act(() => targetOtherInput(page)!.setInputValue('oracle-cloud'));
+    await settle();
+    expect(host.textContent).toContain('which Oracle Cloud already uses');
+  });
+
+  it('needs Confirm before a similar typed current provider counts, and again after an edit', async () => {
+    const page = await render();
+    fillWorkload(page);
+    selectCurrentOther(page);
+    act(() => currentOtherInput(page)!.setInputValue('Azure Stack'));
+    await settle();
+    expect(host.textContent).toContain('“Azure Stack” may be a duplicate of Azure.');
+    expect(startButton(page).isDisabled()).toBe(true);
+
+    act(() => buttonNamed(page, 'Confirm')!.click());
+    expect(host.textContent).not.toContain('may be a duplicate');
+    expect(startButton(page).isDisabled()).toBe(false);
+
+    act(() => currentOtherInput(page)!.setInputValue('Azure Stacks'));
+    await settle();
+    expect(host.textContent).toContain('“Azure Stacks” may be a duplicate of Azure.');
+    expect(startButton(page).isDisabled()).toBe(true);
+  });
+
+  it('clears a typed current provider on Cancel so one can be selected from the list', async () => {
+    const page = await render();
+    selectCurrentOther(page);
+    act(() => currentOtherInput(page)!.setInputValue('Azure Stack'));
+    await settle();
+    act(() => buttonNamed(page, 'Cancel')!.click());
+    expect(host.textContent).not.toContain('Other provider name');
+    expect(page.findSelect()!.findTrigger().getElement().textContent).toContain('Select current provider');
+  });
+
+  it('shows no Confirm or Cancel beside a typed current provider that matches nothing', async () => {
+    const page = await render();
+    selectCurrentOther(page);
+    act(() => currentOtherInput(page)!.setInputValue('Oracle Cloud'));
+    await settle();
+    expect(buttonNamed(page, 'Confirm')).toBeUndefined();
+    expect(countNamed(page, 'Cancel')).toBe(1);
   });
 
   it('shows the priority scale from the drivers configuration', async () => {

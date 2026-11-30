@@ -1,7 +1,7 @@
 """Tests for target platforms and the current provider through validation, gravity and provider ranking.
 
 What is tested:
-    - WorkloadInfoRequest: provider aliases and typed names normalise to ids and de-duplicate; empty, single,
+    - WorkloadInfoRequest: provider names become ids from the name alone; a repeated id, and empty, single,
       invalid or too many targets are rejected; any listed provider (including Not Deployed and On-Premises)
       can be current or target; the engine, answer validation and analysis refuse invalid or single targets
     - provider fit and the gravity summary rank only the selected targets; the current provider is never
@@ -24,7 +24,7 @@ from fastapi import HTTPException
 from app.models import requests as requests_models
 from app.models.requests import WorkloadInfoRequest
 from app.routes import validation as validation_routes
-from src.engine.gravity_extractor import extract_comprehensive_gravity
+from src.engine.gravity_extractor import extract_comprehensive_gravity, recognised_providers
 from src.engine.provider_analyzer import analyze_provider_fit
 from src.engine.provider_scorer import calculate_provider_fit
 
@@ -57,33 +57,48 @@ def _question_roc_is_five(monkeypatch):
             )
 
 
-def test_target_platforms_normalize_aliases_custom_ids_and_deduplicate():
+def test_target_platforms_become_ids_from_the_name_alone():
+    """No name is converted to another provider's id: "Amazon Web Services" is its own provider."""
     model = WorkloadInfoRequest(
         name="workload",
         description="description",
-        target_platforms=[
-            "AWS",
-            "Amazon-Web-Services",
-            "Google Cloud Platform",
-            "aws",
-            "Microsoft Azure",
-            "Oracle Cloud Infrastructure",
-        ],
+        target_platforms=["AWS", "Amazon Web Services", "Oracle Cloud  Infrastructure", "IBM_Cloud (EU)"],
         provider_labels={
             "aws": "AWS",
-            "gcp": "GCP",
-            "azure": "Azure",
+            "amazon-web-services": "Amazon Web Services",
             "oracle-cloud-infrastructure": "Oracle Cloud Infrastructure",
+            "ibm-cloud-eu": "IBM Cloud (EU)",
         },
     )
-    assert model.target_platforms == ["aws", "gcp", "azure", "oracle-cloud-infrastructure"]
+    assert model.target_platforms == ["aws", "amazon-web-services", "oracle-cloud-infrastructure", "ibm-cloud-eu"]
+
+
+def test_target_platforms_reject_a_repeated_provider_id():
+    with pytest.raises(ValueError, match="target_platforms lists aws, gcp more than once"):
+        WorkloadInfoRequest(
+            name="workload",
+            description="description",
+            target_platforms=["AWS", "gcp", "aws", "GCP", "azure"],
+            provider_labels={"aws": "AWS", "gcp": "GCP", "azure": "Azure"},
+        )
+
+
+def test_a_listed_provider_id_keeps_the_label_given():
+    """provider_labels are display names: a listed id under another name is accepted as it is."""
+    model = WorkloadInfoRequest(
+        name="workload",
+        description="description",
+        target_platforms=["aws", "gcp"],
+        provider_labels={"aws": "Amazon Web Services", "gcp": "Google Cloud"},
+    )
+    assert model.provider_labels == {"aws": "Amazon Web Services", "gcp": "Google Cloud"}
 
 
 def test_target_platforms_reject_empty_invalid_and_omitted():
     for kwargs in (
         {"target_platforms": []},
         {"target_platforms": ["aws"]},
-        {"target_platforms": ["AWS", "Amazon Web Services"]},
+        {"target_platforms": ["AWS", "aws"]},
         {"target_platforms": ["!!!", "aws"]},
         {"target_platforms": [f"custom-{index}" for index in range(11)]},
         {},
@@ -185,7 +200,7 @@ def test_engine_rejects_empty_singleton_duplicate_or_invalid_targets(config_snap
     "target_platforms",
     [
         '["aws"]',
-        '["AWS", "Amazon Web Services"]',
+        '["AWS", "aws"]',
     ],
 )
 def test_answer_validation_rejects_invalid_nested_targets_before_ai(
@@ -456,3 +471,9 @@ def test_result_reports_the_firm_lead_threshold_it_used(config_snapshot):
         workload_name="Payments platform",
     )
     assert result.lead_robustness["threshold"] == 0.75
+
+
+def test_engine_gives_the_current_provider_its_id_from_the_name_alone():
+    assert recognised_providers(["aws", "gcp"], "On Premises") == {"aws", "gcp", "on-premises"}
+    assert recognised_providers(["aws", "gcp"], "Amazon Web Services") == {"aws", "gcp", "amazon-web-services"}
+    assert recognised_providers(["aws", "gcp"], "none") == {"aws", "gcp"}

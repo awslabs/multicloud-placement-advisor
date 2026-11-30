@@ -15,6 +15,7 @@ To change the configuration of a running deployment from the browser instead, se
 - **Configuration** — the seven scoring files the app loads together and checks together: the deployed files with the saved changes applied.
 - **Snapshot** — the copy of the scoring documents (all seven files except `explanations.json`) an analysis result carries, so a saved report always shows the configuration that produced it.
 - **Id** — the short code that names an item, such as `DRV001` (a driver), `F005` (a factor) or `REQ010` (a requirement). Files refer to each other by id.
+- **Provider id** — the id of a provider, such as `aws` or `digitalocean`, built from the provider's name. The app keeps each provider's scores and results by it.
 - **Tier band** — the range of numbers one tier (Small, Medium or Large) covers.
 
 ---
@@ -24,7 +25,7 @@ To change the configuration of a running deployment from the browser instead, se
 - The configuration files live in the repository's `data/` folder. Every deployment uploads them to the configuration bucket, and the app reads them from there.
 - Seven of the files form the scoring **configuration**: the app loads them together, checks their rules and the references between them (see [Rules the tests check](#rules-the-tests-check) for the few it leaves to the tests), and refuses to run on a configuration that breaks a rule.
 - Saving on the Configure Model page stores only what the administrator changed. A deployment replaces the deployed files and leaves the saved changes as they are, so a value you change in `data/` takes effect unless an administrator has changed that same value.
-- `providers.json` fills the provider lists on Workload Context. The app reads it from the deployed files on every request; it has no saved changes.
+- `providers.json` fills the provider lists on Workload Context. The app reads it from the deployed files on every request; it has no saved changes. Each provider's id is built from its official name, by the rule in [Naming a provider](#naming-a-provider); `none` is the one exception.
 - To set your own defaults: edit the files on a branch, run `python3 scripts/check_config.py` and the tests, commit, and deploy.
 
 ---
@@ -698,7 +699,7 @@ Change a value to change its text. Keep each key as it is: the screens look the 
 
 ### What it configures
 
-The two provider lists on the Workload Context page: the current provider (where the workload runs today) and the target providers (where it could run). Each entry says which of the two lists it is in. Both lists also offer **Other**, for a provider that is not in the file; a typed name may not stand for a provider in the file: the app turns it into an id (`My Cloud` becomes `my-cloud`, and common names such as `Google` or `on prem` become `gcp` or `on-premises`) and refuses it when that id is in the file, whichever lists the provider is in. The name of each provider the user selects is saved with the workload, and every later screen and the report use that saved name.
+The two provider lists on the Workload Context page: the current provider (where the workload runs today) and the target providers (where it could run). Each entry says which of the two lists it is in. Both lists also offer **Other**, for a provider that is not in the file. A name typed under **Other** is checked against every entry in the file, whichever lists the entry is in (see [How a typed name is checked](#how-a-typed-name-is-checked)). The name of each provider the user selects is saved with the workload, and every later screen and the report use that saved name.
 
 ### Fields
 
@@ -719,9 +720,48 @@ An example entry:
 { "id": "on-premises", "name": "On-Premises", "isCurrent": true, "isTarget": true }
 ```
 
+### Naming a provider
+
+The app keeps each provider's scores and results by its id. A name typed under **Other** becomes an id by one rule, and the app compares that id with the ids in this file. Follow these rules for each entry, so that a user who types the provider's name gets its entry, not a second provider:
+
+1. **Use the provider's official name**, written the way the provider writes it. Keep a one-word name as one word, and keep its capitals: `DigitalOcean`, `CoreWeave`.
+2. **Build the id from the name with the id rule:**
+   - lower-case every letter;
+   - replace each run of spaces, hyphens, underscores, punctuation or other characters that are not a letter from a to z or a digit with one hyphen (an accented letter such as `é` counts as another character);
+   - remove any hyphen at the start or end.
+3. **Use a name that has a word of its own.** The shared-word check leaves out common words (see [How a typed name is checked](#how-a-typed-name-is-checked)), so a name made only of them, such as `Cloud Platform`, is caught by fewer checks when someone types it again.
+
+| Name | Id |
+|---|---|
+| `DigitalOcean` | `digitalocean` |
+| `CoreWeave` | `coreweave` |
+| `On-Premises` | `on-premises` |
+| `Oracle Cloud Infrastructure` | `oracle-cloud-infrastructure` |
+| `IBM Cloud (EU)` | `ibm-cloud-eu` |
+
+Every shipped entry follows the id rule except `none`, whose name is `Not Deployed`.
+
+### How a typed name is checked
+
+The Workload Context page checks a name typed under **Other** as the user types, after a short pause. It compares the name with every entry in this file, and, for a target, with the names already added under **Other**.
+
+**The name is refused** when its id is already in use. The message names the provider that has the id. The user selects that provider from the list or changes the name.
+
+**The user is asked to confirm** when the name resembles one or more providers. The message names each provider it resembles. A name resembles a provider when any of these is true:
+
+| Check | What it compares | Example that resembles |
+|---|---|---|
+| Same letters | The names with everything except letters and digits removed | `Digital Ocean` and DigitalOcean |
+| Shared word | The words of both names, leaving out words under three letters and the common words `cloud`, `platform`, `services`, `compute`, `online`, `inc`, `ltd`, `the`, `and` and `of` | `Hetzner Online` and Hetzner |
+| Acronym | The first letters of a name of two or more words (every word counts) with the other name or id | `Amazon Web Services` and AWS |
+| One letter apart | Names of five or more letters that differ by one letter added, removed or changed, or two neighbouring letters swapped | `Cloudfare` and Cloudflare |
+| One inside the other | Whether one name, with only its letters and digits, appears inside the other; the shorter one has at least three letters | `AzureStack` and Azure |
+
+A name that matches no check is used as typed. The API does not run these checks: it builds each id with the same id rule and refuses a request that lists a target id more than once (see [Completing an Assessment Through the API](../guides/using-the-api.md#step-2-create-the-workload-context)).
+
 ### How to change it
 
-Add, remove, rename or reorder entries, and set each entry's two flags; each list on Workload Context shows its entries in file order. The flags only decide which list shows an entry. The app checks the file each time it reads it, and the Workload Context page cannot load its lists from a file that breaks a rule, so run `python3 scripts/check_config.py` before you deploy: it checks `providers.json` too.
+Add, remove, rename or reorder entries, and set each entry's two flags; each list on Workload Context shows its entries in file order. Name each new entry by the rules in [Naming a provider](#naming-a-provider). The flags only decide which list shows an entry. The app checks the file each time it reads it, and the Workload Context page cannot load its lists from a file that breaks a rule, so run `python3 scripts/check_config.py` before you deploy: it checks `providers.json` too.
 
 ---
 

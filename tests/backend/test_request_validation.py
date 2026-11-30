@@ -58,6 +58,14 @@ def test_structured_and_non_contract_answers_return_400(invalid_answer):
     assert response.status_code == 400
 
 
+def test_a_repeated_target_provider_id_returns_400_naming_it():
+    payload = _payload([{"question_id": "WCQ001", "answer": False}])
+    payload["workload_context"]["target_platforms"] = ["aws", "azure", "AWS"]
+    response = TestClient(main.app).post("/api/v1/analyses", json=payload)
+    assert response.status_code == 400
+    assert "target_platforms lists aws more than once" in response.text
+
+
 def test_oversized_answer_text_returns_400():
     client = TestClient(main.app)
     for response_item in (
@@ -247,9 +255,9 @@ def test_worker_revalidates_question_ids_against_refreshed_generation(monkeypatc
     assert error.value.status_code == 422
 
 
-def test_run_analysis_rejects_mutated_alias_collapse_with_422(monkeypatch, config_snapshot):
+def test_run_analysis_rejects_mutated_repeated_target_with_422(monkeypatch, config_snapshot):
     request = requests_models.AnalysisRequest(**_payload([]))
-    request.workload_context.target_platforms = ["AWS", "Amazon Web Services"]
+    request.workload_context.target_platforms = ["AWS", "aws"]
     monkeypatch.setattr(
         main,
         "get_config_snapshot",

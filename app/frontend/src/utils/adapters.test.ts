@@ -23,15 +23,14 @@ const SCENARIO_LABELS = {
 };
 
 const scenario = (targets: unknown = [
-  'Microsoft Azure',
+  'Azure',
   'Oracle Cloud Infrastructure',
   'AWS',
-  'Amazon-Web-Services',
 ]) => ({
   workload_context: {
     name: 'payments',
     description: 'critical',
-    current_provider: 'Amazon Web Services',
+    current_provider: 'AWS',
     target_platforms: targets,
     operating_model: 'single',
     provider_labels: SCENARIO_LABELS,
@@ -72,7 +71,8 @@ describe('scenario and report adapters', () => {
     null,
     [],
     ['aws'],
-    ['AWS', 'Amazon Web Services'],
+    ['AWS', 'aws'],
+    ['aws', 'gcp', 'aws'],
     ['aws', '!!!'],
   ])(
     'rejects invalid scenario targets: %j',
@@ -88,7 +88,7 @@ describe('scenario and report adapters', () => {
     null,
     [],
     ['gcp'],
-    ['GCP', 'Google Cloud Platform'],
+    ['GCP', 'gcp'],
     ['gcp', '!!!'],
   ])(
     'applies the same strict target parser to reports: %j',
@@ -104,6 +104,10 @@ describe('scenario and report adapters', () => {
     },
   );
 
+  it('names the provider id that a scenario lists more than once', () => {
+    expect(() => scenarioFromWire(scenario(['AWS', 'azure', 'aws']))).toThrow('target_platforms lists aws more than once.');
+  });
+
   it('accepts any listed or typed provider as current or target, on-premises and not deployed included', () => {
     const input = scenario(['on-premises', 'none', 'oracle-cloud']);
     (input.workload_context as Record<string, unknown>).current_provider = 'oracle-cloud';
@@ -112,7 +116,7 @@ describe('scenario and report adapters', () => {
     expect(parsed.workload_context.current_provider).toBe('oracle-cloud');
   });
 
-  it('preserves target subset order, aliases, booleans, exact strings, and confidence', () => {
+  it('preserves target subset order, provider ids, booleans, exact strings, and confidence', () => {
     const parsed = scenarioFromWire(scenario());
     expect(parsed.workload_context.target_platforms).toEqual([
       'azure', 'oracle-cloud-infrastructure', 'aws',

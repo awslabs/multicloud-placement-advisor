@@ -41,34 +41,12 @@ MIN_SCORE = 0
 # The configured gravity.tier_bands set where it actually tops out (their Large max, at most SCALE_MAX).
 SCALE_MAX = 10
 
-_PROVIDER_REFERENCE_ALIASES = {
-    "amazon": "aws",
-    "amazon web services": "aws",
-    "aws": "aws",
-    "azure": "azure",
-    "microsoft": "azure",
-    "microsoft azure": "azure",
-    "gcp": "gcp",
-    "google": "gcp",
-    "google cloud": "gcp",
-    "google cloud platform": "gcp",
-    "on-prem": "on-premises",
-    "on premises": "on-premises",
-    "on-premises": "on-premises",
-}
-
-
 # ── Provider reference helpers ──
 
 
 def _normalize_provider_reference(value: str) -> str:
-    raw = " ".join(value.strip().lower().split())
-    alias_key = re.sub(r"[^a-z0-9]+", " ", raw).strip()
-    alias = _PROVIDER_REFERENCE_ALIASES.get(raw) or _PROVIDER_REFERENCE_ALIASES.get(alias_key)
-    if alias:
-        return alias
-    normalized = re.sub(r"[^a-z0-9]+", "-", raw).strip("-")
-    return re.sub(r"-+", "-", normalized)
+    """Return the provider id for a provider name: lower case, every run of other characters as one hyphen."""
+    return re.sub(r"[^a-z0-9]+", "-", value.strip().lower()).strip("-")
 
 
 # ── Target platform validation ──

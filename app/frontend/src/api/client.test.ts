@@ -70,7 +70,7 @@ describe('submitAnalysis polling', () => {
       ...request,
       workload_context: {
         ...request.workload_context,
-        target_platforms: ['Google Cloud Platform', 'Oracle Cloud'],
+        target_platforms: ['GCP', 'Oracle Cloud'],
         provider_labels: { aws: 'AWS', gcp: 'GCP', 'oracle-cloud': 'Oracle Cloud' },
       },
     })).resolves.toEqual(result);
@@ -236,7 +236,7 @@ describe('submitAnalysis polling', () => {
 
   it.each([
     ['a singleton', ['aws']],
-    ['aliases that collapse to a singleton', ['AWS', 'Amazon Web Services']],
+    ['one provider id given twice', ['AWS', 'aws']],
   ])('rejects %s before posting', async (_label, targetPlatforms) => {
     const post = vi.spyOn(api, 'post');
     await expect(submitAnalysis({
@@ -245,7 +245,7 @@ describe('submitAnalysis polling', () => {
         ...request.workload_context,
         target_platforms: targetPlatforms,
       },
-    })).rejects.toThrow(/at least two distinct providers/i);
+    })).rejects.toThrow(/at least two distinct providers|more than once/i);
     expect(post).not.toHaveBeenCalled();
   });
 });
