@@ -114,3 +114,23 @@ def test_main_exits_0_for_a_filled_description(tmp_path, monkeypatch):
     event.write_text(json.dumps({"pull_request": {"body": tick(fill_basics(TEMPLATE), DOCS_ONLY)}}), encoding="utf-8")
     monkeypatch.setenv("GITHUB_EVENT_PATH", str(event))
     assert check.main() == 0
+
+
+def _event(tmp_path, body, login):
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps({"pull_request": {"body": body, "user": {"login": login}}}), encoding="utf-8")
+    return event
+
+
+def test_main_passes_a_dependabot_pull_request_without_checking(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv(
+        "GITHUB_EVENT_PATH", str(_event(tmp_path, "Bumps react-router from 7.18.2 to 7.18.7.", "dependabot[bot]"))
+    )
+    assert check.main() == 0
+    assert "::error" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("login", ["quinnypig", "dependabot", "dependabot[bot]-fork", ""])
+def test_main_checks_every_other_author(tmp_path, monkeypatch, login):
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(_event(tmp_path, "", login)))
+    assert check.main() == 1

@@ -1,5 +1,6 @@
 # Checks that a pull request's description fills in the pull request template
-# (.github/pull_request_template.md). It runs again whenever the description is edited.
+# (.github/pull_request_template.md). It runs again whenever the description is edited. A pull request opened by
+# Dependabot passes without the check (EXEMPT_AUTHORS in .github/scripts/check_pr_description.py).
 name: Pull request description
 
 on:

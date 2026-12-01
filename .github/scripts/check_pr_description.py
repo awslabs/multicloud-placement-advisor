@@ -12,6 +12,10 @@ change needs (CONTRIBUTING.md, Testing requirements), and each box other than th
 HTML comments (the template's instructions) do not count as content. A section for a type that is not ticked is
 ignored, so a contributor who forgets to delete one is not failed for it.
 
+A pull request opened by an automated dependency updater (``EXEMPT_AUTHORS``, such as Dependabot) passes without
+the check: it writes its own description and cannot fill in the template. GitHub sets the author, so a pull
+request cannot claim it.
+
 Entry point: ``main``. In GitHub Actions it reads the pull request body from the event payload
 (``GITHUB_EVENT_PATH``), prints one ``::error::`` line per problem, and exits 1 when there is any problem.
 """
@@ -36,6 +40,8 @@ TYPE_SECTIONS: dict[str, str | None] = {
     "The web interface": "The web interface",
 }
 EVERY_PR_PARTS = ("Changes", "User experience", "Docs changed", "Test suites")
+# Pull request authors whose description is not checked: automated dependency updaters.
+EXEMPT_AUTHORS = frozenset({"dependabot[bot]"})
 
 _COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 _HEADING = re.compile(r"^##\s+(.+?)\s*$", re.MULTILINE)
@@ -116,6 +122,10 @@ def problems(body: str) -> list[str]:
 def main() -> int:
     """Check the pull request in ``GITHUB_EVENT_PATH``; print each problem and return 1 if there is any."""
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+    author = (event["pull_request"].get("user") or {}).get("login", "")
+    if author in EXEMPT_AUTHORS:
+        print(f"Opened by {author}, an automated dependency updater: the description is not checked.")
+        return 0
     found = problems(event["pull_request"].get("body") or "")
     for problem in found:
         print(f"::error title=Pull request description::{problem}")
