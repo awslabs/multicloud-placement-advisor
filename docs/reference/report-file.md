@@ -30,88 +30,470 @@ This page describes the file's schema: every field, the type of value it holds, 
 
 ## The file at a glance
 
-The outline below shows the file's structure. Each name links to its description. `{ }` is an object, `[ ]` a list, and `<…>` stands for an id used as a field name. Where a map or list holds many entries, the first is shown in full and the second, marked **…**, stands for the rest.
+The outline below shows the whole file in JSON form. Each name that links goes to its description. A value shows the type a field holds: `"text"`, a number (`0`) or `true` for true or false. `<…>` stands for an id used as a field name. Where a map or list holds many entries, the first is shown in full and an entry marked `…` stands for the rest.
 
-- `{ }` the report file
-  - [`report_version`](#the-top-level), [`exported_at`](#the-top-level)
-  - [`workload_context`](#workload_context) `{ }`: `name`, `description`, `current_provider`, `target_platforms` `[ ]`, `operating_model`
-    - `provider_labels` `{ }`
-      - `<provider id>`: the provider's name
-      - `<provider id>` **…** one per target and the current provider
-  - [`question_responses`](#question_responses) `[ ]`
-    - `{ }` one answer: `question_id`, `answer`, `confidence`, `workload_answer`, `severity_tier`, `supporting_finding_id`, `supporting_evidence`
-      - `provider_answers` `{ }`
-        - `<provider id>`: the details given for that provider
-        - `<provider id>` **…** one per provider answered for
-      - [`provider_tiers`](#provider_tiers) `[ ]`
-        - `{ }` one provider: `provider`, `severity_tier`, `is_sufficient`, `rationale`
-        - `{ }` **…** one per provider answered for
-    - `{ }` **…** one per answered question
-  - [`driver_priorities`](#driver_priorities) `{ }`
-    - `<driver id>`: the priority
-    - `<driver id>` **…** one per driver
-  - [`question_completion`](#question_completion) `{ }`
-    - `<question id>`: `validated`, `skipped` or `not_answered`
-    - `<question id>` **…** one per question recorded
-  - [`review_edits`](#review_edits) `{ }`
-    - [`factor_edits`](#factor_edits) `[ ]`
-      - `{ }` one change to an answer and factor: `question_id`, `factor_id`, `tier`, `value`, `ai_tier`, `ai_value`, `sign`, `source`, `rationale`, `ai_rationale`, `unvalidated`, `unvalidated_resolution`
-      - `{ }` **…** one per change
-    - [`requirement_edits`](#requirement_edits) `[ ]`
-      - `{ }` one change to an answer and requirement: `question_id`, `requirement_id`, `linked`, `ai_linked`, `tier`, `score`, `ai_tier`, `ai_score`, `rationale`, `ai_rationale`, `ai_quote`, `ai_condition`, `unvalidated`, `unvalidated_resolution`
-      - `{ }` **…** one per change
-    - [`gravity_edits`](#gravity_edits) `[ ]`
-      - `{ }` one change to an answer and provider: `question_id`, `provider`, `tier`, `score`, `ai_tier`, `ai_score`, `rationale`, `ai_rationale`, `unvalidated`, `unvalidated_resolution`
-      - `{ }` **…** one per change
-  - [`analysis_results`](#analysis_results) `{ }`: `stage`, `overall_score`, `interpretation`, `category`, `driver_priorities` `{ }`, `review_gravity` `{ }`
-    - [`readiness`](#readiness) `{ }`: `band` `{ }`, `bands` `[ ]`
-    - [`driver_assessments`](#driver_assessments-and-driver_details) `{ }`
-      - `<driver id>` `{ }`: `score`, `priority`, `difficulty`, `difficulty_impact`, `difficulty_divisor`, `difficulty_provenance` `{ }`, `factor_adjustment`, `synergy_bonus`, `base_score`, `driver_min`, `driver_max`
-      - `<driver id>` **…** one per driver
-    - [`driver_details`](#driver_assessments-and-driver_details) `{ }`
-      - `<driver id>` `{ }`: `name`, `final_score`, `priority`, `formula`, `overall_weight`, `overall_weighted_contribution`, `factor_adjustment_bounds` `{ }`, `base_score_bound` `{ }`, and the same numbers as `driver_assessments`
-        - `contributing_factors` `{ }`
-          - `<factor id>` `{ }`: `name`, `factor_score`, `weight`, `contribution`, `effect`, `rationale`
-          - `<factor id>` **…** one per factor the driver weights
-      - `<driver id>` **…** one per driver
-    - [`factor_assessments`](#factor_assessments) `{ }`
-      - `<factor id>` `{ }`: `score`, `interpretation`
-        - `contributing_questions` `[ ]`
-          - `{ }` one answer: `question_id`, `impact`, `tier`, `source`, `sign`, `rationale`, `link_rationale`, `magnitude_breakdown` `{ }`
-          - `{ }` **…** one per answer that moves the factor
-      - `<factor id>` **…** one per factor
-    - [`factor_driver_weights`](#factor_driver_weights) `{ }`
-      - `<factor id>` `{ }`: `name`
-        - `drivers` `{ }`
-          - `<driver id>` `{ }`: `weight`, `driver_name`
-          - `<driver id>` **…** one per driver the factor feeds
-      - `<factor id>` **…** one per factor
-    - [`question_impacts`](#question_impacts) `{ }`
-      - `<question id>` `{ }`: `text`, `short_label`, `context`, `answer`, `workload_answer`, `provider_answers` `{ }`, `category`, `decision_type`, `linked_factors` `[ ]`, `neutral_factors` `[ ]`, `impact_rationales` `{ }`
-      - `<question id>` **…** one per answered question
-    - [`requirement_assessments`](#requirement_assessments) `[ ]`
-      - `{ }` one requirement: `requirement_id`, `requirement_text`, `applicable`, `difficulty_level`, `difficulty_max`, `difficulty_tier`, `affected_drivers` `[ ]`, `activated_drivers` `{ }`, `informing_questions` `[ ]`, `informing_question_tiers` `{ }`, `informing_question_scores` `{ }`, `informing_question_rationales` `{ }`, `informing_question_quotes` `{ }`, `informing_question_conditions` `{ }`, `informing_question_unvalidated` `[ ]`, `link_assessments` `{ }`, `notes`, `source`, `field_provenance` `{ }`
-      - `{ }` **…** one per requirement
-    - [`provider_gravity`](#provider_gravity) `{ }`: `highest_gravity_provider`, `equivalent_candidates` `[ ]`, `current_provider`, `gravity_max_possible`, `migration_complexity`
-      - [`provider_rankings`](#provider_rankings) `[ ]`
-        - `{ }` one target provider: `provider`, `total_score`, `gravity_bonus`, `gravity_score`, `strengths` `[ ]`, `considerations` `[ ]`
-          - `gravity_details` `{ }`
-            - `<driver id>` `{ }`: `score`, `driver_name`
-              - [`sources`](#provider_rankings) `[ ]`
-                - `{ }` one answer: `question_id`, `short_label`, `question_text`, `score`, `tier`, `score_source`, `score_rationale`, `weighted_gravity`, `priority`, `formula`, `rationale`, `scored_provider`, `inverted`, `weighting_source`, `rationale_source`, `requirement_ids` `[ ]`
-                - `{ }` **…** one per answer that gives the provider gravity on the driver
-            - `<driver id>` **…** one per driver the provider has gravity on
-          - [`risk_sources`](#risk_sources) `[ ]`
-            - `{ }` one risk: `driver_id`, `driver_name`, `kind`, `question_id`, `short_label`, `provider`, `gravity`, `rationale`, `config_rationale`, `credited_to` `[ ]`
-            - `{ }` **…** one per risk
-        - `{ }` **…** one per target provider
-      - [`lead_robustness`](#lead_robustness) `{ }`: `leaders` `[ ]`, `totals` `{ }`, `draws`, `seed`, `acceptability` `[ ]`, `leader_share`, `threshold`, `firm`, `runner_up`, `links` `[ ]`, `leave_one_out` `[ ]`, `deciding` `[ ]`, `tie` `{ }`
-      - [`gravity_spread`](#gravity_spread) `{ }`: `total`, `equal_share`, `shares` `[ ]`
-      - [`migration_complexity_details`](#migration_complexity_details) `{ }`: `score`, `bands` `{ }`, `alignment_score`, `alignment_contribution`, `portability_weight`, `current_gravity`, `normalized_gravity`, `gravity_contribution`, `gravity_weight`, `max_leaving_cost`, `leaving_cost_sources` `[ ]`, `leaving_cost_maximum` `[ ]`, `total_priority`, `gravity_scale`, `formula`
-    - [`run_record`](#run_record) `{ }`: `analysis_at`, `bedrock_model_id`, `app_version`
-    - [`ai_metadata`](#analysis_metadata) `{ }`, [`config_provenance`](#analysis_metadata) `{ }`
-  - [`analysis_metadata`](#analysis_metadata) `{ }`: `ai_metadata` `{ }`, [`config_provenance`](#config_provenance) `{ }`
-  - [`model_configuration`](#model_configuration) `{ }`: `questions`, `drivers`, `factors`, `requirements`, `model_config`, `synergies`, each `{ }`
+<pre>
+{
+  "<a href="#the-top-level">report_version</a>": "text",
+  "<a href="#the-top-level">exported_at</a>": "text",
+  "<a href="#workload_context">workload_context</a>": {
+    "name": "text",
+    "description": "text",
+    "current_provider": "text",
+    "target_platforms": [ "text", "… one per target" ],
+    "operating_model": "text",
+    "provider_labels": {
+      "&lt;provider id&gt;": "text",
+      "…": "one per target and the current provider"
+    }
+  },
+  "<a href="#question_responses">question_responses</a>": [
+    {
+      "question_id": "text",
+      "answer": true,
+      "confidence": "text",
+      "workload_answer": "text",
+      "provider_answers": {
+        "&lt;provider id&gt;": "text",
+        "…": "one per provider answered for"
+      },
+      "severity_tier": "text",
+      "supporting_finding_id": "text",
+      "supporting_evidence": "text",
+      "<a href="#provider_tiers">provider_tiers</a>": [
+        {
+          "provider": "text",
+          "severity_tier": "text",
+          "is_sufficient": true,
+          "rationale": "text"
+        },
+        "… one per provider answered for"
+      ]
+    },
+    "… one per answered question"
+  ],
+  "<a href="#driver_priorities">driver_priorities</a>": {
+    "&lt;driver id&gt;": 0,
+    "…": "one per driver"
+  },
+  "<a href="#review_edits">review_edits</a>": {
+    "<a href="#factor_edits">factor_edits</a>": [
+      {
+        "question_id": "text",
+        "factor_id": "text",
+        "tier": "text",
+        "value": 0,
+        "ai_tier": "text",
+        "ai_value": 0,
+        "sign": 0,
+        "source": "text",
+        "rationale": "text",
+        "ai_rationale": "text",
+        "unvalidated": true,
+        "unvalidated_resolution": "text"
+      },
+      "… one per change"
+    ],
+    "<a href="#requirement_edits">requirement_edits</a>": [
+      {
+        "question_id": "text",
+        "requirement_id": "text",
+        "linked": true,
+        "ai_linked": true,
+        "tier": "text",
+        "score": 0,
+        "ai_tier": "text",
+        "ai_score": 0,
+        "rationale": "text",
+        "ai_rationale": "text",
+        "ai_quote": "text",
+        "ai_condition": "text",
+        "unvalidated": true,
+        "unvalidated_resolution": "text"
+      },
+      "… one per change"
+    ],
+    "<a href="#gravity_edits">gravity_edits</a>": [
+      {
+        "question_id": "text",
+        "provider": "text",
+        "tier": "text",
+        "score": 0,
+        "ai_tier": "text",
+        "ai_score": 0,
+        "rationale": "text",
+        "ai_rationale": "text",
+        "unvalidated": true,
+        "unvalidated_resolution": "text"
+      },
+      "… one per change"
+    ]
+  },
+  "<a href="#question_completion">question_completion</a>": {
+    "&lt;question id&gt;": "text",
+    "…": "one per question recorded"
+  },
+  "<a href="#analysis_results">analysis_results</a>": {
+    "stage": "text",
+    "overall_score": 0,
+    "interpretation": "text",
+    "category": "text",
+    "<a href="#readiness">readiness</a>": {
+      "band": {
+        "min": 0,
+        "category": "text",
+        "status": "text"
+      },
+      "bands": [
+        {
+          "min": 0,
+          "category": "text",
+          "status": "text"
+        },
+        "… one per band"
+      ]
+    },
+    "<a href="#driver_assessments-and-driver_details">driver_assessments</a>": {
+      "&lt;driver id&gt;": {
+        "score": 0,
+        "priority": 0,
+        "difficulty": 0,
+        "difficulty_impact": 0,
+        "difficulty_divisor": 0,
+        "difficulty_provenance": {
+          "source": "text",
+          "requirement_ids": [ "text", "… one per requirement" ]
+        },
+        "factor_adjustment": 0,
+        "synergy_bonus": 0,
+        "base_score": 0,
+        "driver_min": 0,
+        "driver_max": 0
+      },
+      "…": "one per driver"
+    },
+    "<a href="#driver_assessments-and-driver_details">driver_details</a>": {
+      "&lt;driver id&gt;": {
+        "name": "text",
+        "final_score": 0,
+        "priority": 0,
+        "formula": "text",
+        "overall_weight": 0,
+        "overall_weighted_contribution": 0,
+        "factor_adjustment_bounds": {
+          "min": 0,
+          "max": 0
+        },
+        "base_score_bound": { "…": "the working behind driver_min and driver_max" },
+        "contributing_factors": {
+          "&lt;factor id&gt;": {
+            "name": "text",
+            "factor_score": 0,
+            "weight": 0,
+            "contribution": 0,
+            "effect": "text",
+            "rationale": "text"
+          },
+          "…": "one per factor the driver weights"
+        },
+        "…": "and the same numbers as driver_assessments"
+      },
+      "…": "one per driver"
+    },
+    "driver_priorities": {
+      "&lt;driver id&gt;": 0,
+      "…": "one per driver"
+    },
+    "<a href="#factor_assessments">factor_assessments</a>": {
+      "&lt;factor id&gt;": {
+        "score": 0,
+        "interpretation": "text",
+        "contributing_questions": [
+          {
+            "question_id": "text",
+            "impact": 0,
+            "tier": "text",
+            "source": "text",
+            "sign": 0,
+            "rationale": "text",
+            "link_rationale": "text",
+            "magnitude_breakdown": { "…": "the working behind the value" }
+          },
+          "… one per answer that moves the factor"
+        ]
+      },
+      "…": "one per factor"
+    },
+    "<a href="#factor_driver_weights">factor_driver_weights</a>": {
+      "&lt;factor id&gt;": {
+        "name": "text",
+        "drivers": {
+          "&lt;driver id&gt;": {
+            "weight": 0,
+            "driver_name": "text"
+          },
+          "…": "one per driver the factor feeds"
+        }
+      },
+      "…": "one per factor"
+    },
+    "<a href="#question_impacts">question_impacts</a>": {
+      "&lt;question id&gt;": {
+        "text": "text",
+        "short_label": "text",
+        "context": "text",
+        "answer": true,
+        "workload_answer": "text",
+        "provider_answers": {
+          "&lt;provider id&gt;": "text",
+          "…": "one per provider answered for"
+        },
+        "category": "text",
+        "decision_type": "text",
+        "linked_factors": [ "text", "… one per factor" ],
+        "neutral_factors": [ "text", "… one per factor" ],
+        "impact_rationales": {
+          "&lt;factor id&gt;": "text",
+          "…": "one per linked factor"
+        }
+      },
+      "…": "one per answered question"
+    },
+    "<a href="#requirement_assessments">requirement_assessments</a>": [
+      {
+        "requirement_id": "text",
+        "requirement_text": "text",
+        "applicable": true,
+        "difficulty_level": 0,
+        "difficulty_max": 0,
+        "difficulty_tier": "text",
+        "affected_drivers": [ "text", "… one per driver" ],
+        "activated_drivers": {
+          "&lt;driver id&gt;": "text",
+          "…": "one per driver affected"
+        },
+        "informing_questions": [ "text", "… one per linked answer" ],
+        "informing_question_tiers": {
+          "&lt;question id&gt;": "text",
+          "…": "one per linked answer"
+        },
+        "informing_question_scores": {
+          "&lt;question id&gt;": 0,
+          "…": "one per linked answer"
+        },
+        "informing_question_rationales": {
+          "&lt;question id&gt;": "text",
+          "…": "one per linked answer"
+        },
+        "informing_question_quotes": {
+          "&lt;question id&gt;": "text",
+          "…": "one per linked answer"
+        },
+        "informing_question_conditions": {
+          "&lt;question id&gt;": "text",
+          "…": "one per linked answer"
+        },
+        "informing_question_unvalidated": [ "text", "… one per unvalidated answer" ],
+        "link_assessments": {
+          "&lt;question id&gt;": {
+            "linked": true,
+            "reason": "text",
+            "decided_by": "text"
+          },
+          "…": "one per Yes answer judged"
+        },
+        "notes": "text",
+        "source": "text",
+        "field_provenance": {
+          "&lt;field name&gt;": "text",
+          "…": "one per field"
+        }
+      },
+      "… one per requirement"
+    ],
+    "<a href="#provider_gravity">provider_gravity</a>": {
+      "highest_gravity_provider": "text",
+      "equivalent_candidates": [ "text", "… one per provider tied on top" ],
+      "current_provider": "text",
+      "gravity_max_possible": 0,
+      "<a href="#provider_rankings">provider_rankings</a>": [
+        {
+          "provider": "text",
+          "total_score": 0,
+          "gravity_bonus": 0,
+          "gravity_score": 0,
+          "gravity_details": {
+            "&lt;driver id&gt;": {
+              "score": 0,
+              "driver_name": "text",
+              "<a href="#provider_rankings">sources</a>": [
+                {
+                  "question_id": "text",
+                  "short_label": "text",
+                  "question_text": "text",
+                  "score": 0,
+                  "tier": "text",
+                  "score_source": "text",
+                  "score_rationale": "text",
+                  "weighted_gravity": 0,
+                  "priority": 0,
+                  "formula": "text",
+                  "rationale": "text",
+                  "scored_provider": "text",
+                  "inverted": true,
+                  "weighting_source": "text",
+                  "rationale_source": "text",
+                  "requirement_ids": [ "text", "… …" ]
+                },
+                "… one per answer that gives the provider gravity on the driver"
+              ]
+            },
+            "…": "one per driver the provider has gravity on"
+          },
+          "strengths": [ "text", "… one per tie in the provider&#x27;s favour" ],
+          "considerations": [ "text", "… one per risk" ],
+          "<a href="#risk_sources">risk_sources</a>": [
+            {
+              "driver_id": "text",
+              "driver_name": "text",
+              "kind": "text",
+              "question_id": "text",
+              "short_label": "text",
+              "provider": "text",
+              "gravity": 0,
+              "rationale": "text",
+              "config_rationale": "text",
+              "credited_to": [ "text", "… one per provider credited" ]
+            },
+            "… one per risk"
+          ]
+        },
+        "… one per target provider"
+      ],
+      "<a href="#lead_robustness">lead_robustness</a>": {
+        "leaders": [ "text", "… one per leader" ],
+        "totals": {
+          "&lt;provider id&gt;": 0,
+          "…": "one per target"
+        },
+        "draws": 0,
+        "seed": 0,
+        "acceptability": [
+          {
+            "provider": "text",
+            "first_draws": 0,
+            "share": 0
+          },
+          "… one per target"
+        ],
+        "leader_share": 0,
+        "threshold": 0,
+        "firm": true,
+        "runner_up": "text",
+        "links": [
+          { "…": "one scored link: the answer, the provider, the score and its range" },
+          "… one per scored link"
+        ],
+        "leave_one_out": [
+          {
+            "question_id": "text",
+            "short_label": "text",
+            "totals": { "…": "as totals above" },
+            "leaders": [ "text", "… …" ],
+            "changes_lead": true
+          },
+          "… one per gravity answer"
+        ],
+        "deciding": [ "text", "… one per deciding answer" ],
+        "tie": {
+          "reason": "text",
+          "lean": "text",
+          "margin": 0,
+          "equal_share": 0,
+          "expected_shift": {
+            "&lt;provider id&gt;": 0,
+            "…": "one per tied provider"
+          }
+        }
+      },
+      "<a href="#gravity_spread">gravity_spread</a>": {
+        "total": 0,
+        "equal_share": 0,
+        "shares": [
+          {
+            "provider": "text",
+            "gravity": 0,
+            "share": 0,
+            "difference": 0
+          },
+          "… one per target"
+        ]
+      },
+      "migration_complexity": "text",
+      "<a href="#migration_complexity_details">migration_complexity_details</a>": {
+        "score": 0,
+        "bands": {
+          "low": "text",
+          "medium": "text",
+          "high": "text"
+        },
+        "alignment_score": 0,
+        "alignment_contribution": 0,
+        "portability_weight": 0,
+        "current_gravity": 0,
+        "normalized_gravity": 0,
+        "gravity_contribution": 0,
+        "gravity_weight": 0,
+        "max_leaving_cost": 0,
+        "leaving_cost_sources": [
+          { "…": "one tie to the current provider: question, driver, gravity, score and source" },
+          "… one per leaving-cost question and driver"
+        ],
+        "leaving_cost_maximum": [
+          { "…": "one leaving-cost question&#x27;s largest contribution" },
+          "… one per leaving-cost question"
+        ],
+        "total_priority": 0,
+        "gravity_scale": 0,
+        "formula": "text"
+      }
+    },
+    "<a href="#run_record">run_record</a>": {
+      "analysis_at": "text",
+      "bedrock_model_id": "text",
+      "app_version": "text"
+    },
+    "<a href="#analysis_metadata">ai_metadata</a>": { "…": "as analysis_metadata.ai_metadata" },
+    "<a href="#config_provenance">config_provenance</a>": { "…": "as analysis_metadata.config_provenance" },
+    "review_gravity": {}
+  },
+  "<a href="#analysis_metadata">analysis_metadata</a>": {
+    "ai_metadata": {
+      "component": "text",
+      "outcome": "text",
+      "degraded": true,
+      "result_count": 0
+    },
+    "<a href="#config_provenance">config_provenance</a>": {
+      "hash": "text",
+      "algorithm": "text",
+      "source": "text",
+      "overrides": 0,
+      "generation": "text",
+      "schema_version": 0,
+      "files": [ "text", "… one per file" ]
+    }
+  },
+  "<a href="#model_configuration">model_configuration</a>": {
+    "questions": { "…": "data/questions.json" },
+    "drivers": { "…": "data/drivers.json" },
+    "factors": { "…": "data/factors.json" },
+    "requirements": { "…": "data/requirements.json" },
+    "model_config": { "…": "data/model_config.json" },
+    "synergies": { "…": "data/synergies.json" }
+  }
+}
+</pre>
 
 ---
 
