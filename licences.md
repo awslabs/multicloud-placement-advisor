@@ -332,13 +332,13 @@ bundles these into the built JavaScript and CSS.
 | react-is | 18.3.1 | MIT |
 | react-markdown | 10.1.0 | MIT |
 | react-oidc-context | 3.3.1 | MIT |
-| react-router | 7.18.2 | MIT |
-| react-router-dom | 7.18.2 | MIT |
+| react-router | 7.18.7 | MIT |
+| react-router-dom | 7.18.7 | MIT |
 | react-transition-group | 4.4.5 | BSD-3-Clause |
 | remark-parse | 11.0.0 | MIT |
 | remark-rehype | 11.1.2 | MIT |
 | scheduler | 0.23.2 | MIT |
-| set-cookie-parser | 2.7.2 | MIT |
+| set-cookie-parser | 2.7.3 | MIT |
 | space-separated-tokens | 2.0.2 | MIT |
 | stringify-entities | 4.0.4 | MIT |
 | style-to-js | 1.1.21 | MIT |
