@@ -33,6 +33,7 @@ Start with the [project README](../README.md): what the tool does, and a quick s
 - [reference/code-reference.md](./reference/code-reference.md) — developers: every application code file, its language, what it does, what uses it and what to know before changing it
 - [reference/configuration-files.md](./reference/configuration-files.md) — how the app gets its configuration, every configuration file and its rules, and how to set your own defaults before deploying
 - [reference/audit-report.md](./reference/audit-report.md) — the PDF audit report: what it holds, and how to verify it against its embedded data
+- [reference/report-file.md](./reference/report-file.md) — the report file: every field of the JSON file Download Full Report saves, for reading it as a data source
 
 ## Testing (shipped proofs)
 - [testing/how-the-tool-is-tested.md](./testing/how-the-tool-is-tested.md) — what each test suite proves, how the AI evals judge the AI, and what is not tested

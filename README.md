@@ -473,6 +473,7 @@ See the auto-generated OpenAPI documentation at `/docs` (`/dev/docs` through API
 - [Documentation index](./docs/README.md) — every user doc, by what you want to do
 - [User Guide](./docs/guides/user-guide.md) — End-user walkthrough: the assessment journey, reading results, saving scenarios and reports
 - [The PDF Audit Report](./docs/reference/audit-report.md) — What the PDF audit report holds, and how to verify it against its embedded data
+- [The Report File](./docs/reference/report-file.md) — Every field of the JSON file Download Full Report saves, for reading reports as a data source
 - [Calculation Methods](./docs/reference/calculation-methods.md) — Every method the tool uses to produce a number, with its published source
 - [Deployment Guide](./docs/guides/deployment.md) — Full deployment walkthrough with prerequisites, customisation, cleanup
 - [Customising Knowledge Files](./docs/guides/customising-knowledge-files.md) — Adding your own lessons learnt and changing tier criteria

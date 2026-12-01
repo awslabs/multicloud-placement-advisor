@@ -338,7 +338,7 @@ Every tile and its working is explained in [Findings Summary](../explanation/fin
 
 **Save Scenario** is on the Assessment page and the Results page. **Download Full Report** and **Generate PDF Report** are on the Results page. **View Report Config**, on the Results page, shows the configuration that produced these results.
 
-A scenario is analysed again each time you upload it, against the configuration at that time. A report is never recalculated.
+A scenario is analysed again each time you upload it, against the configuration at that time. A report is never recalculated. To read a report file in another tool, see [The Report File](../reference/report-file.md), which describes every field.
 
 ### The PDF report
 
@@ -376,4 +376,5 @@ The **Configure Model** page (the cog icon) shows the scoring settings: weights,
 - [Gravity](../explanation/gravity.md) — how gravity is worked out
 - [Findings Summary](../explanation/findings-summary.md) — the Findings Summary tiles and how each is calculated
 - [The PDF Audit Report](../reference/audit-report.md) — what the PDF holds and how to verify it
+- [The Report File](../reference/report-file.md) — every field of the report file
 - [Architecture](../reference/architecture.md) — what you deploy and how it fits together

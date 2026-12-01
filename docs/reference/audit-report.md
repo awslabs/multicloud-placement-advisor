@@ -9,7 +9,7 @@ This page tells you how to make the PDF, what is in it, and how to verify it.
 ## Words used in this guide
 
 - **Audit report** — the PDF record of one analysis, made with **Generate PDF Report**.
-- **Full report** — the report data **Download Full Report** saves as `report.json`; the PDF carries a copy of it as an attachment.
+- **Full report** — the report data **Download Full Report** saves as `report-<name>-<date>.json`; the PDF carries a copy of it as an attachment named `report.json`. [The Report File](./report-file.md) describes its fields.
 - **Attachment** — a file stored inside the PDF, which a PDF reader can save separately.
 - **Fingerprint** — a SHA-256 hash: a 64-character code calculated from a file. Any change to the file gives a different code, so matching codes show the file is unchanged.
 - **Appendix** — the sections after the main findings: the answers given (A), the methods and configuration (B), and the embedded data (C).
