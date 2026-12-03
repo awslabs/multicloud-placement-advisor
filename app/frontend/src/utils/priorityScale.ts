@@ -7,6 +7,7 @@
 export interface PriorityRange { min: number; max: number }
 
 type AnyRecord = Record<string, unknown>;
+/** Whether the value is a whole number. */
 const isInt = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value);
 
 /** The priority range of a list of drivers: the first that sets one (config validation requires every driver to

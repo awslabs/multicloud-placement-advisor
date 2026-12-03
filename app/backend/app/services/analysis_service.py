@@ -109,9 +109,9 @@ def _validate_analysis_request(
     """Validate an analysis (or recompute) request against the configuration; return the snapshot used.
 
     Checks at least two distinct targets, one priority for exactly the configured drivers, priorities inside the
-    configured priority range, known and
-    unduplicated question ids, each answer's shape for its question type, and the serialized size of the
-    answers (TOTAL_ANSWER_MAX_CHARS). Reads the configuration again when no ``snapshot`` is given.
+    configured priority range, known and unduplicated question ids, each answer's shape for its question type,
+    and the serialized size of the answers (TOTAL_ANSWER_MAX_CHARS). Reads the configuration again when no
+    ``snapshot`` is given.
 
     Raises:
         HTTPException: 422 for the first check that fails.

@@ -15,6 +15,7 @@ export type Band = { min: number; max: number };
 /** The Small, Medium and Large bands of one item. */
 export type TierBands = Record<Tier, Band>;
 
+/** Whether the value is a band with a numeric min and max. */
 const isBand = (b: unknown): b is Band =>
   !!b && typeof (b as Band).min === 'number' && typeof (b as Band).max === 'number';
 
@@ -45,6 +46,7 @@ export const midpointForTier = (tier: Tier, bands: TierBands): number =>
 export const tierForGravityScore = (score: number, bands: TierBands): Tier | null =>
   score >= bands.Small.min ? tierForValue(score, bands) : null;
 
+/** The list under `key` in a configuration document, or an empty list. */
 const listOf = (doc: unknown, key: string): Array<Record<string, unknown>> => {
   const list = (doc as Record<string, unknown> | undefined)?.[key];
   return Array.isArray(list) ? (list as Array<Record<string, unknown>>) : [];
@@ -59,6 +61,7 @@ export interface ConfiguredBands {
 
 /** Look-ups for every configurable band in a result's configuration snapshot; each throws as asTierBands does. */
 export const configuredBands = (snapshot: ModelConfigSnapshot | undefined): ConfiguredBands => {
+  /** The tier bands of each item in the document's list, keyed by item id. */
   const byId = (doc: unknown, key: string): Record<string, unknown> =>
     Object.fromEntries(listOf(doc, key)
       .filter((item) => typeof item.id === 'string')

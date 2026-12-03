@@ -61,6 +61,7 @@ const ChatDrawer: FC<Props> = ({ results, isOpen: controlledOpen, onClose }) => 
 
   useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
 
+  /** Send a message (the typed text, or an example) with the last 20 messages of the conversation and the result as context, and add the reply. A failed request adds an apology instead. */
   const send = async (text?: string) => {
     const message = (text ?? input).trim();
     if (!message || loading) return;

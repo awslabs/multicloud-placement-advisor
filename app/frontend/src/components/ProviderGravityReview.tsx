@@ -109,9 +109,11 @@ const chipClass = (score: number | null, bands: TierBands): string => {
   return score >= bands.Large.min ? 'heatmap-chip--strong-positive' : 'heatmap-chip--positive';
 };
 
+/** The colour of a provider's tile: positive when it has gravity, otherwise neutral. */
 const tileClass = (gravity: number): string =>
   (gravity > 0 ? 'heatmap-tile--positive' : 'heatmap-tile--neutral');
 
+/** True when the user changed the score from the AI's. */
 const isChanged = (edit: GravityEdit): boolean => edit.score !== edit.aiScore;
 
 export interface ProviderGravityReviewProps {
@@ -143,22 +145,28 @@ export const ProviderGravityReview: React.FC<ProviderGravityReviewProps> = (prop
   const providers = React.useMemo(() => providerList(current, edits), [current, edits]);
   const totals = React.useMemo(() => providerTotals(current, edits), [current, edits]);
 
+  /** Open a question's panel here and tell the page, which fetches the question's severity grid. */
   const openQuestion = (qid: string | null) => { setOpenQ(qid); props.onOpenQuestion(qid); };
+  /** Select a provider, or deselect it when it is already selected, and close the open question. */
   const selectProvider = (provider: string) => {
     setSelProvider((p) => (p === provider ? null : provider));
     openQuestion(null);
   };
 
+  /** The score a question's chip shows: the selected provider's, else the highest across providers; null when none is scored. */
   const chipScore = (qid: string): number | null => {
     if (selProvider) return edits[gravityKey(qid, selProvider)]?.score ?? null;
     const scores = providers.map((p) => edits[gravityKey(qid, p)]?.score).filter((s): s is number => typeof s === 'number');
     return scores.length ? Math.max(...scores) : null;
   };
+  /** True when the question has an unvalidated score still to decide (the selected provider's, or any provider's). */
   const marked = (qid: string): boolean => (selProvider
     ? isOpenUnvalidated(edits[gravityKey(qid, selProvider)])
     : providers.some((p) => isOpenUnvalidated(edits[gravityKey(qid, p)])));
+  /** True when the provider has an unvalidated score still to decide. */
   const providerMarked = (provider: string): boolean =>
     Object.entries(edits).some(([key, edit]) => key.endsWith(`|${provider}`) && isOpenUnvalidated(edit));
+  /** The text of a question's chip: its score, with the tier when a provider is selected, or a dash when it is not scored. */
   const chipLabel = (qid: string, label: string): string => {
     const score = chipScore(qid);
     if (score === null) return `${label} —`;
@@ -206,6 +214,7 @@ export const ProviderGravityReview: React.FC<ProviderGravityReviewProps> = (prop
   );
 };
 
+/** A score as a whole number, or with one decimal when it is not whole. */
 const formatScore = (score: number): string => (Number.isInteger(score) ? `${score}` : score.toFixed(1));
 
 /** The providers to show: those in the result's gravity first, then any other provider with a scored link. */
@@ -224,6 +233,7 @@ export const providerTotals = (current: AnalysisResponse | null, edits: Record<s
   return totals;
 };
 
+/** One provider's tile: its name and total gravity, selectable with the keyboard. */
 const ProviderTile: React.FC<{ provider: string; gravity: number; selected: boolean; onSelect: () => void; marked: boolean }> = (
   { provider, gravity, selected, onSelect, marked },
 ) => (
@@ -243,6 +253,7 @@ const ProviderTile: React.FC<{ provider: string; gravity: number; selected: bool
 
 type PanelProps = ProviderGravityReviewProps & { qid: string; provider: string | null; providers: string[] };
 
+/** The panel of an open question: every provider's score when none is selected, else that provider's ScorePanel. */
 const QuestionPanel: React.FC<PanelProps> = (props) => {
   const { qid, provider, providers, edits, panelStyle } = props;
   const info = props.questionInfo(qid);
@@ -272,6 +283,7 @@ const QuestionPanel: React.FC<PanelProps> = (props) => {
   return <ScorePanel {...props} provider={provider} edit={edit} common={common} />;
 };
 
+/** The panel of one (question, provider) score: the provider's own answer, the slider, the rationale and how it was calculated. */
 const ScorePanel: React.FC<PanelProps & { provider: string; edit: GravityEdit; common: React.ReactNode }> = (props) => {
   const { qid, provider, edit, panelStyle, common } = props;
   const name = displayProviderName(provider);
@@ -312,6 +324,7 @@ const ScorePanel: React.FC<PanelProps & { provider: string; edit: GravityEdit; c
   );
 };
 
+/** The slider that changes a gravity score from 0 to the top of the Large band, with the tier it falls in. */
 const ScoreSlider: React.FC<{ edit: GravityEdit; bands: TierBands; onChange: (score: number) => void }> = ({ edit, bands, onChange }) => (
   <div style={{ width: '25%', minWidth: 160 }}>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 2 }}>
@@ -325,6 +338,8 @@ const ScoreSlider: React.FC<{ edit: GravityEdit; bands: TierBands; onChange: (sc
   </div>
 );
 
+/** The concentration-risk note for an inverted question: the answer names a provider that already hosts the
+ *  service, so its score pushes gravity to the other targets, not to that provider. */
 const ConcentrationNote: React.FC<PanelProps & { provider: string }> = ({ current, qid, provider }) => {
   const targets = [...new Set(gravitySources(current)
     .filter((s) => s.question_id === qid && (s.scored_provider ?? s.target) === provider)
@@ -344,6 +359,7 @@ const SCORE_SOURCE_TEXT: Record<string, string> = {
   user: 'You set this score in Review & Adjust.',
 };
 
+/** The "How is this calculated?" section of a gravity score: where the score came from, and its weighted result for each driver. */
 const HowCalculated: React.FC<PanelProps & { provider: string; edit: GravityEdit }> = ({ current, qid, provider, edit, bands }) => {
   const lines = gravitySources(current)
     .filter((s) => s.question_id === qid && (s.scored_provider ?? s.target) === provider);

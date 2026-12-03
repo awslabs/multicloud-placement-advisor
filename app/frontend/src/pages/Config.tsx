@@ -47,9 +47,11 @@ interface Requirement { id: string; text: string; category: string; affectedDriv
 
 /* ── Helpers ── */
 
+/** Whether the click started on an InfoTip, so the element under it does not also act. */
 const isInfoTipClick = (e: React.MouseEvent): boolean =>
   !!(e.target as HTMLElement).closest?.('.infotip-wrapper');
 
+/** The message to show for a failed request: the server's `detail` text, else the error's message, else a fixed sentence. */
 const getErrorMessage = (error: unknown): string => {
   if (typeof error === 'object' && error !== null && 'response' in error) {
     const response = (error as { response?: { data?: { detail?: unknown } } }).response;
@@ -75,6 +77,7 @@ const stableStringify = (value: unknown): string => {
 
 /* ── Arrow between sections ── */
 
+/** An arrow with a line of text, linking one section of the page to the one it explains. */
 const SectionArrow: FC<{ text: string; isDark: boolean; direction?: 'up' | 'down' }> = ({ text, isDark, direction = 'up' }) => (
   <div style={{ textAlign: 'center', padding: '8px 0' }}>
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" style={{ display: 'block', margin: '0 auto' }}>
@@ -120,8 +123,10 @@ const TierBandBar: FC<{
     ? { S: '#065f46', M: '#8d6605', L: '#9f1239', text: '#d1d5db', track: '#2a3a4a' }
     : { S: '#bbf7d0', M: '#fde68a', L: '#fecaca', text: '#0f1b2d', track: '#e9ebed' };
 
+  /** The width of the segment from `lo` to `hi` as a percentage of the bar. */
   const seg = (lo: number, hi: number) => `${((hi - lo + 1) / max) * 100}%`;
 
+  /** Report new boundaries after keeping them in order: 1 <= Small.max < Medium.max < max <= 10. */
   const commit = (nextSmallMax: number, nextMedMax: number, nextMax: number) => {
     // Clamp to keep 1 <= smallMax < medMax < max <= 10.
     const m = Math.max(2, Math.min(10, nextMax));
@@ -243,6 +248,8 @@ const Config: FC<{ readonly?: boolean }> = ({ readonly: isReadonly = false }) =>
     }
   };
 
+  /** Load the page's documents: the live ones from the API (and keep a copy as the last-saved baseline), or, in
+   *  `readonly`, the report's configuration snapshot from the session. A failure shows the error in place of the page. */
   const loadData = async () => {
     setLoading(true);
     setLoadError(null);
@@ -317,7 +324,9 @@ const Config: FC<{ readonly?: boolean }> = ({ readonly: isReadonly = false }) =>
   };
 
   /* ---- save helpers ---- */
+  /** Show a message for five seconds. */
   const flash = (msg: string) => { setSaveMsg(msg); setTimeout(() => setSaveMsg(''), 5000); };
+  /** Show a failed request's message as an error. */
   const flashError = (error: unknown) => flash(`Error: ${getErrorMessage(error)}`);
 
   /* ---- Page-level Save and Cancel (the configuration has a single writer; edits are written on Save) ---- */
@@ -344,6 +353,9 @@ const Config: FC<{ readonly?: boolean }> = ({ readonly: isReadonly = false }) =>
 
   const isDirty = dirtyDocuments().length > 0;
 
+  /** Save every changed document with `putConfigDocument`, one at a time. A document's baseline is updated as soon as
+   *  its save succeeds, so a later failure leaves Cancel restoring the right copies. The server validates the whole
+   *  configuration; a failure shows its message. */
   const saveAll = async () => {
     const dirty = dirtyDocuments();
     if (dirty.length === 0) return;
@@ -364,6 +376,7 @@ const Config: FC<{ readonly?: boolean }> = ({ readonly: isReadonly = false }) =>
     }
   };
 
+  /** Restore every working document from its last-saved copy and close any open edit popup. No request is sent. */
   const cancelAll = () => {
     if (!isDirty) return;
     // Restore every working document from its last-saved copy (no request is sent).
@@ -391,10 +404,13 @@ const Config: FC<{ readonly?: boolean }> = ({ readonly: isReadonly = false }) =>
   }, [isDirty]);
 
   /* ---- derived data ---- */
+  /** A driver's name, or its id when it is not in the list. */
   const getDriverName = (id: string) => drivers.find(d => d.id === id)?.name || id;
+  /** A factor's name, or its id when it is not in the list. */
   const getFactorName = (id: string) => factors.find(f => f.id === id)?.name || id;
 
   // Each decision question carries the list it sits in (its group); sections come from config.
+  /** Every question, workload and decision point, in one list. */
   const getAllQuestions = (): AnyRecord[] => flattenQuestionsDoc<AnyRecord>(questionsData);
 
   const allQuestions = useMemo(() => getAllQuestions(), [questionsData]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -414,11 +430,13 @@ const Config: FC<{ readonly?: boolean }> = ({ readonly: isReadonly = false }) =>
   const synergiesRules: AnyRecord[] = synergiesData?.synergies ?? [];
 
   /* ---- save handlers ---- */
+  /** Keep the edited synergies in the working copy; the page-level Save writes them. */
   const saveSynergies = async (updated: AnyRecord) => {
     // A local edit; the page-level Save writes it.
     setSynergiesData(updated);
   };
 
+  /** Set the open popup's weight and rationale for a driver and factor in the working copy. */
   const saveDriverWeight = () => {
     if (!driverPopup || !driversRaw) return;
     const updated = JSON.parse(JSON.stringify(driversRaw));
@@ -431,6 +449,7 @@ const Config: FC<{ readonly?: boolean }> = ({ readonly: isReadonly = false }) =>
     setDriverPopup(null);
   };
 
+  /** Remove a factor's weight from a driver in the working copy. */
   const removeDriverFactor = (factorId: string, driverId: string) => {
     const updated = JSON.parse(JSON.stringify(driversRaw));
     const di = updated.drivers.findIndex((dr: AnyRecord) => dr.id === driverId);
@@ -441,6 +460,7 @@ const Config: FC<{ readonly?: boolean }> = ({ readonly: isReadonly = false }) =>
     setDriversRaw(updated);
   };
 
+  /** Set the open popup's Yes and No impacts of a question on a factor in the working copy. */
   const saveQuestionImpact = () => {
     if (!questionPopup || !questionsData) return;
     const updated = JSON.parse(JSON.stringify(questionsData));
@@ -456,6 +476,7 @@ const Config: FC<{ readonly?: boolean }> = ({ readonly: isReadonly = false }) =>
     setQuestionPopup(null);
   };
 
+  /** Remove a question's link to a factor in the working copy. */
   const removeQuestionFactor = (questionId: string, factorId: string) => {
     const updated = JSON.parse(JSON.stringify(questionsData));
     const findAndUpdate = (items: AnyRecord[]) => {
@@ -478,6 +499,7 @@ const Config: FC<{ readonly?: boolean }> = ({ readonly: isReadonly = false }) =>
     setQuestionsData(updated);
   };
 
+  /** Set a factor's tier bands in the working copy. */
   const saveFactorBands = (factorId: string, bands: Bands) => {
     if (!factorsRaw) return;
     const updated = JSON.parse(JSON.stringify(factorsRaw));
@@ -487,6 +509,7 @@ const Config: FC<{ readonly?: boolean }> = ({ readonly: isReadonly = false }) =>
     setFactors(updated.factors);
   };
 
+  /** Set a requirement's tier bands in the working copy; its difficulty level follows the Large maximum. */
   const saveRequirementBands = (reqId: string, bands: Bands) => {
     if (!requirementsRaw) return;
     const updated = JSON.parse(JSON.stringify(requirementsRaw));
@@ -517,6 +540,7 @@ const Config: FC<{ readonly?: boolean }> = ({ readonly: isReadonly = false }) =>
   const compoundingSteps = [0, 0.25, 0.5, 0.75, 1.0];
   const compoundingLabels = ['None', 'Low', 'Medium', 'High', 'Full'];
   const currentCompoundingK = modelConfig?.driver_assessment?.compounding_difficulty_k ?? 0;
+  /** The position of the compounding step nearest to `k`. */
   const compoundingIndex = (k: number) => {
     const i = compoundingSteps.indexOf(k);
     return i >= 0 ? i : compoundingSteps.reduce((best, v, idx) => Math.abs(v - k) < Math.abs(compoundingSteps[best] - k) ? idx : best, 0);
@@ -526,8 +550,8 @@ const Config: FC<{ readonly?: boolean }> = ({ readonly: isReadonly = false }) =>
   /* ---- readiness bands (data/model_config.json → readiness) ---- */
   const readinessBands: { min: number; category: string; status: string }[] =
     modelConfig?.readiness?.bands ?? [];
-  // Update one band's lower bound, clamped strictly between its neighbours so the
-  // bands stay ordered and contiguous. The bottom band (min 0) is fixed and not editable.
+  /** Update one readiness band's lower bound, clamped strictly between its neighbours so the bands stay ordered
+   *  and contiguous. The bottom band (min 0) is fixed and not editable. */
   const setBandMin = (index: number, value: number) => {
     if (!modelConfig?.readiness?.bands) return;
     const bands = modelConfig.readiness.bands.map((b: AnyRecord) => ({ ...b }));
@@ -542,6 +566,7 @@ const Config: FC<{ readonly?: boolean }> = ({ readonly: isReadonly = false }) =>
   // so the bands stay ordered and contiguous (the bottom band starts at 0 and is fixed), as for readiness.
   const complexityLow: number = modelConfig?.migration_complexity?.bands?.low;
   const complexityMedium: number = modelConfig?.migration_complexity?.bands?.medium;
+  /** Update one migration complexity boundary (`low` or `medium`), clamped strictly between its neighbours. */
   const setComplexityBand = (band: 'low' | 'medium', value: number) => {
     const low = band === 'low' ? Math.max(1, Math.min(complexityMedium - 1, value)) : complexityLow;
     const medium = band === 'medium' ? Math.max(complexityLow + 1, Math.min(99, value)) : complexityMedium;
@@ -555,6 +580,7 @@ const Config: FC<{ readonly?: boolean }> = ({ readonly: isReadonly = false }) =>
 
   /* ---- firm-lead threshold (data/model_config.json → gravity.firm_lead_threshold, 0-1) ---- */
   const currentFirmLead: number = modelConfig?.gravity?.firm_lead_threshold;
+  /** Set the share of draws a lead needs to count as firm (0 to 1). */
   const setFirmLead = (value: number) =>
     setModelConfig({ ...modelConfig, gravity: { ...modelConfig?.gravity, firm_lead_threshold: value } });
 

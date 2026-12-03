@@ -569,6 +569,7 @@ class AIRequirementAnalyzer:
     """Runs the requirement-analysis stage through the shared Bedrock tool caller."""
 
     def __init__(self, model_id: str | None = None, region_name: str | None = None, caller: Any = None):
+        """Use ``caller``, or build a BedrockToolCaller for the model and region."""
         self.caller = caller or BedrockToolCaller(
             model_id=model_id, region_name=region_name, read_timeout=READ_TIMEOUT_S
         )

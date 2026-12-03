@@ -12,6 +12,7 @@ interface PrioritySliderProps {
   onPriorityChange: (priority: number) => void;
 }
 
+/** Render one driver's name, description and priority slider; `onPriorityChange` receives the new whole number. */
 const PrioritySlider: FC<PrioritySliderProps> = ({ driver, priority, onPriorityChange }) => {
   return (
     <div className="priority-slider-card" style={{ padding: '12px 16px', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '16px' }}>

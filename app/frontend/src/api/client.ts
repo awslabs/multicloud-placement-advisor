@@ -265,6 +265,7 @@ const isAsyncSubmission = (value: unknown): value is AnalysisSubmitResponse =>
   && typeof (value as AnalysisSubmitResponse).job_id === 'string'
   && (value as AnalysisSubmitResponse).status === 'pending';
 
+/** Resolve after `ms` milliseconds; reject with an AbortError when `signal` aborts first. */
 const wait = (ms: number, signal?: AbortSignal): Promise<void> => new Promise((resolve, reject) => {
   if (signal?.aborted) {
     reject(new DOMException('Analysis cancelled', 'AbortError'));
@@ -293,6 +294,7 @@ export const isRequestCancelled = (error: unknown, signal?: AbortSignal): boolea
 export class AiFailedError extends Error {
   readonly failure: AiFailure;
 
+  /** Keep the failure; the message is its summary, or "The analysis failed" when it has none. */
   constructor(failure: AiFailure) {
     super(failure.summary || 'The analysis failed');
     this.name = 'AiFailedError';
@@ -300,6 +302,7 @@ export class AiFailedError extends Error {
   }
 }
 
+/** True for a structured failure as the server sends it: a text `summary` and a list of `causes`. */
 const isAiFailure = (value: unknown): value is AiFailure =>
   isRecord(value) && typeof value.summary === 'string' && Array.isArray(value.causes);
 

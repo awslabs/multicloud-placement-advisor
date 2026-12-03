@@ -417,6 +417,7 @@ def _add_link(
 
 
 def _empty_bucket() -> dict[str, Any]:
+    """Return a provider's gravity record before any link is added."""
     return {"total_gravity": 0.0, "gravity_by_driver": {}, "gravity_sources": [], "unmet_constraints": []}
 
 
@@ -562,6 +563,9 @@ def _links_per_target(response: Any, question: dict[str, Any], candidates: list[
 
 @dataclass(frozen=True)
 class _ResponseInputs:
+    """What `_apply_response` reads for one answer: the candidate providers, the recognised names, the tier bands,
+    the user's score overrides, the link context, the AI scores and the ROC result."""
+
     candidates: list[str]
     recognized: set
     bands: dict[str, dict[str, int]]

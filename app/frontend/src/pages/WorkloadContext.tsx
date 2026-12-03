@@ -67,6 +67,8 @@ export const WorkloadContext: FC = () => {
     void loadData();
   }, []);
 
+  /** Load the drivers and the providers, and set every driver's priority to the middle of its range. A failed
+   *  load shows the error with a Retry button. */
   const loadData = async () => {
     setLoading(true);
     setLoadError(null);
@@ -91,6 +93,7 @@ export const WorkloadContext: FC = () => {
     }
   };
 
+  /** Set one driver's priority. */
   const handlePriorityChange = (driverId: string, priority: number) => {
     const newPriorities = new Map(priorities);
     newPriorities.set(driverId, priority);
@@ -99,6 +102,7 @@ export const WorkloadContext: FC = () => {
 
   /* ---- Current provider logic ---- */
 
+  /** Choose the current provider from the list. "other" shows the name box; any other id selects that provider. */
   const selectCurrentProvider = (id: string) => {
     setConfirmedCurrentName('');
     if (id === 'other') {
@@ -111,6 +115,7 @@ export const WorkloadContext: FC = () => {
     }
   };
 
+  /** Close the "Other" name box for the current provider and clear the choice. */
   const cancelCurrentOther = () => {
     setIsCurrentOther(false);
     setCurrentOtherName('');
@@ -121,6 +126,7 @@ export const WorkloadContext: FC = () => {
   // providers.json fills both choices: the current-provider list shows the providers with isCurrent, the target
   // list those with isTarget. "Other" adds a provider that is not in the file: one for the current provider, any
   // number of targets. A typed name is checked against every listed provider, whichever lists it is in.
+  /** The name providers.json gives a provider id, or undefined when the id is not listed. */
   const configuredName = (id: string) => providers.find(p => p.id === id)?.name;
   const listedProviders: KnownProvider[] = providers.map(p => ({ id: p.id, name: p.name }));
   const currentProviderOptions = providers.filter(p => p.isCurrent);
@@ -137,6 +143,8 @@ export const WorkloadContext: FC = () => {
     ? shownCurrentCheck.message
     : undefined;
 
+  /** Accept the typed current provider as different from the providers it resembles. When the shown check lags
+   *  the typing, the first click only brings the check up to date. */
   const confirmCurrentOther = () => {
     if (checkedCurrentName !== currentOtherName) {
       flushCurrentName();
@@ -186,6 +194,9 @@ export const WorkloadContext: FC = () => {
 
   // Add (or, with `confirmed`, Confirm) the typed name. The check runs on the live name at once: a duplicate or
   // unusable name is never added, and a similar one only when the user confirmed the warning shown for it.
+  /** Add the typed name to the target providers. A duplicate or unusable name is never added; a similar name is
+   *  added only when `confirmed` is true and the warning shown is for the name as typed. Nothing is added at the
+   *  target limit. */
   const addCustomTarget = (confirmed: boolean) => {
     const isShownCheckCurrent = checkedCustomInput === customInput;
     flushCustomInput();
@@ -197,11 +208,14 @@ export const WorkloadContext: FC = () => {
     setCustomInput('');
   };
 
+  /** Remove a typed target provider by its id. */
   const removeCustomTarget = (id: string) =>
     setCustomTargets(prev => prev.filter(c => c.id !== id));
 
   /* ---- Form state ---- */
 
+  /** Save the workload context (`workloadInfo`) and the driver priorities (`driverPriorities`) to sessionStorage
+   *  and open the Assessment page. Does nothing until every required field is valid. */
   const handleContinue = () => {
     if (!canContinue) return;
     const workloadInfo = {

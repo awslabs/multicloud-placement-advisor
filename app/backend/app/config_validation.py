@@ -45,6 +45,7 @@ class NumericRange(StrictConfigModel):
 
     @model_validator(mode="after")
     def validate_order(self) -> NumericRange:
+        """Require min not to exceed max."""
         if self.min > self.max:
             raise ValueError("min must not exceed max")
         return self
@@ -83,6 +84,7 @@ class DriversDocument(StrictConfigModel):
 
     @model_validator(mode="after")
     def unique_ids(self) -> DriversDocument:
+        """Require every driver id to be unique."""
         _require_unique([item.id for item in self.drivers], "driver")
         return self
 
@@ -149,6 +151,7 @@ class FactorsDocument(StrictConfigModel):
 
     @model_validator(mode="after")
     def unique_ids(self) -> FactorsDocument:
+        """Require every factor id to be unique."""
         _require_unique([item.id for item in self.factors], "factor")
         return self
 
@@ -184,6 +187,7 @@ class FactorImpact(StrictConfigModel):
 
     @model_validator(mode="after")
     def validate_no_has_a_size(self) -> FactorImpact:
+        """Require a No answer not to decrease a factor."""
         # A "No" is never sized by the AI; one that increases the factor takes the factor's tier maximum.
         # A "No" that decreases it has no size source, so every analysis answering No would fail with the
         # no_magnitude error. The configuration therefore refuses it.
@@ -287,6 +291,7 @@ class RequirementsDocument(StrictConfigModel):
 
     @model_validator(mode="after")
     def unique_ids(self) -> RequirementsDocument:
+        """Require every requirement id to be unique."""
         _require_unique([item.id for item in self.requirements], "requirement")
         return self
 
@@ -318,6 +323,7 @@ class MigrationBands(StrictConfigModel):
 
     @model_validator(mode="after")
     def validate_order(self) -> MigrationBands:
+        """Require the low band's top to be below the medium band's top."""
         if self.low >= self.medium:
             raise ValueError("low migration band must be below medium")
         return self
@@ -333,6 +339,7 @@ class MigrationComplexityConfig(StrictConfigModel):
 
     @model_validator(mode="after")
     def validate_weights(self) -> MigrationComplexityConfig:
+        """Require the portability and gravity weights to sum to 1."""
         if abs((self.portability_weight + self.gravity_weight) - 1.0) > 1e-9:
             raise ValueError("migration complexity weights must sum to 1")
         return self
@@ -416,6 +423,7 @@ class SynergiesDocument(StrictConfigModel):
 
     @model_validator(mode="after")
     def unique_ids(self) -> SynergiesDocument:
+        """Require every synergy id to be unique."""
         _require_unique([item.id for item in self.synergies], "synergy")
         return self
 
@@ -440,6 +448,7 @@ class ProvidersDocument(StrictConfigModel):
 
     @model_validator(mode="after")
     def unique_ids(self) -> ProvidersDocument:
+        """Require every provider id to be unique."""
         _require_unique([item.id for item in self.providers], "provider")
         return self
 
@@ -455,6 +464,7 @@ DOCUMENT_MODELS: dict[str, type[BaseModel]] = {
 
 
 def _require_unique(values: list[str], label: str) -> None:
+    """Raise ValueError listing the ids in ``values`` that appear more than once."""
     duplicates = sorted({value for value in values if values.count(value) > 1})
     if duplicates:
         raise ValueError(f"duplicate {label} IDs: {', '.join(duplicates)}")
@@ -523,6 +533,7 @@ def validate_config_bundle(configs: Mapping[str, Any]) -> None:
 
 
 def _require_refs(values: Any, valid: set[str], label: str) -> None:
+    """Raise ConfigValidationError when the ids in ``values`` (a mapping's keys, or a list) are not all in ``valid``."""
     refs = set(values.keys() if isinstance(values, Mapping) else values)
     invalid = sorted(refs - valid)
     if invalid:

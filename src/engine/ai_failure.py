@@ -144,6 +144,7 @@ class AnalysisFailed(Exception):
     """An analysis could not be completed because an AI stage failed (no fallback numbers)."""
 
     def __init__(self, causes: list[Cause]):
+        """Keep the causes; the exception's message is their summary."""
         self.causes = list(causes)
         super().__init__(self.summary())
 

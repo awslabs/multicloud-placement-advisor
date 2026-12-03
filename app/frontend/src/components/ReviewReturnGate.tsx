@@ -35,6 +35,8 @@ const ReviewReturnGate: FC<Props> = ({ onReady }) => {
   const [state, setState] = useState<ReturnState | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  /** Compare the live configuration's fingerprint with the review-stage result's. Opens Review & Adjust at once
+   *  when there is nothing to return to; otherwise shows the choice for the state found. */
   const check = async () => {
     setError(null);
     setState(null);
@@ -54,7 +56,7 @@ const ReviewReturnGate: FC<Props> = ({ onReady }) => {
 
   useEffect(() => { void check(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Apply the chosen session change, then let Review & Adjust open.
+  /** Apply the chosen session change, then let Review & Adjust open. */
   const choose = (apply: () => void) => { apply(); onReady(); };
 
   return (

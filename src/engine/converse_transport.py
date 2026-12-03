@@ -69,6 +69,7 @@ class StructuredOutputError(ValueError):
 
 
 def _tool_choice(mode: str, tool_name: str) -> dict[str, Any]:
+    """Return the Converse toolChoice for ``mode``: force the named tool, force any tool, or let the model choose."""
     return {_MODE_TOOL: {"tool": {"name": tool_name}}, _MODE_ANY: {"any": {}}, _MODE_AUTO: {"auto": {}}}[mode]
 
 
@@ -89,6 +90,7 @@ def _tool_config(tool: dict[str, Any], mode: str) -> dict[str, Any]:
 
 
 def _guardrail_config() -> dict[str, Any] | None:
+    """Return the Converse guardrailConfig from BEDROCK_GUARDRAIL_ID and BEDROCK_GUARDRAIL_VERSION, or None without an id."""
     gid = os.getenv("BEDROCK_GUARDRAIL_ID")
     if not gid:
         return None
@@ -161,6 +163,7 @@ class ConverseTransport:
         temperature: float | None = None,
         system_cache_ttl: str | None = None,
     ):
+        """Keep the Bedrock runtime client, the model id and the output token limit that every call uses."""
         self.client = client
         self.model_id = model_id
         self.max_tokens = max_tokens
@@ -253,6 +256,7 @@ class ConverseTransport:
 
     # ── request ──
     def _inference_config(self) -> dict[str, Any]:
+        """Return the Converse inferenceConfig: maxTokens, and temperature only when set and the model accepts it."""
         cfg: dict[str, Any] = {"maxTokens": self.max_tokens}
         if self.temperature is not None and self._temperature_supported():
             cfg["temperature"] = self.temperature
@@ -261,6 +265,12 @@ class ConverseTransport:
     def _converse(
         self, messages: list[dict[str, Any]], *, system: str | None = None, tool_config: dict[str, Any] | None = None
     ) -> dict[str, Any]:
+        """Send one Converse request and return its response.
+
+        Adds the system prompt (closed by a cache point when ``system_cache_ttl`` is set), the tool config and the
+        guardrail config when there is one. A failure is logged with the model, the error type and a short message,
+        never the request (it carries user content), and raised again unchanged.
+        """
         kwargs: dict[str, Any] = {
             "modelId": self.model_id,
             "messages": messages,

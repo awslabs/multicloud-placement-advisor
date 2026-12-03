@@ -116,6 +116,7 @@ const SECTION_INFOTIP_TERMS: Record<string, string> = {
 
 /* ── Helpers ── */
 
+/** Whether the value is a plain object (not null, not an array). */
 const isRecord = (value: unknown): value is UnknownRecord =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -123,22 +124,28 @@ const isRecord = (value: unknown): value is UnknownRecord =>
 const isInfoTipClick = (e: React.MouseEvent): boolean =>
   !!(e.target as HTMLElement).closest?.('.infotip-wrapper');
 
+/** The value when it is a finite number, else null. */
 const finiteNumber = (value: unknown): number | null =>
   typeof value === 'number' && Number.isFinite(value) ? value : null;
 
+/** The trimmed value when it is a string with text, else null. */
 const nonEmptyString = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() ? value.trim() : null;
 
+/** The strings in the value when it is an array, else an empty list. */
 const stringArray = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
 
+/** The key two spellings of one provider id share: trimmed and lower case. */
 const providerKey = (provider: string): string => provider.trim().toLowerCase();
 
+/** A number with one decimal and an explicit plus sign when positive; "N/A" for null. */
 const formatSigned = (value: number | null): string => {
   if (value === null) return 'N/A';
   return `${value > 0 ? '+' : ''}${value.toFixed(1)}`;
 };
 
+/** A number with one decimal; "N/A" for null. */
 const formatUnsigned = (value: number | null): string => {
   if (value === null) return 'N/A';
   return value.toFixed(1);
@@ -188,6 +195,7 @@ const Results: FC = () => {
   const [showFindings, setShowFindings] = useState(false);
   // The open Findings Summary tile (one at a time, like the provider gravity cards).
   const [openFinding, setOpenFinding] = useState<FindingTileId | null>(null);
+  /** Open a Findings Summary tile's detail, or close it when it is the open one. Opening one counts as seeing the findings. */
   const toggleFinding = (tile: FindingTileId) => {
     setSeenFindings(true);
     setOpenFinding(prev => (prev === tile ? null : tile));
@@ -217,6 +225,7 @@ const Results: FC = () => {
 
   const getScenarioData = buildScenarioFromSession;
 
+  /** Download the scenario file: the answers, the workload and the review edits, for a later upload. */
   const handleSaveScenario = () => {
     const scenario = getScenarioData();
     downloadJson(scenario, scenarioFilename(scenario.workload_context.name));
@@ -238,18 +247,21 @@ const Results: FC = () => {
     };
   };
 
+  /** The name of a downloaded file: `<prefix>-<workload name>-<date>.<extension>`. */
   const reportFilename = (workloadName: string, extension: string, prefix: string) => {
     const date = new Date().toISOString().split('T')[0];
     const name = workloadName.toLowerCase().replace(/\s+/g, '-') || 'unnamed';
     return `${prefix}-${name}-${date}.${extension}`;
   };
 
+  /** Download the full report (JSON): the scenario, the accepted result and its configuration snapshot. */
   const handleDownloadReport = () => {
     if (!results) return;
     const report = buildReport(results);
     downloadJson(report, reportFilename(report.workload_context.name, 'json', 'report'));
   };
 
+  /** Send the report to the server and download the audit PDF it renders. A failure shows the cause above the page. */
   const handleGeneratePdf = async () => {
     if (!results || pdfBusy) return;
     setPdfBusy(true);
@@ -305,6 +317,7 @@ const Results: FC = () => {
   /** The saved override for a (question, provider) gravity score, to show it the way Review does. */
   const gravityEditFor = (questionId: string, provider: string) =>
     savedReviewEdits?.gravity_edits?.find((e) => e.question_id === questionId && e.provider === provider);
+  /** The label of a gravity score's source: You, AI, or ROC accepted by the user. */
   const scoreSourceLabel = (source: string | null): string =>
     (source === 'user' ? 'You' : source === 'ai_provider_score' ? 'AI' : source === 'roc_unvalidated' ? 'ROC (accepted by you)' : source ?? '—');
 
@@ -312,6 +325,7 @@ const Results: FC = () => {
 
   const orderedProviders: string[] = [];
   const seenProviders = new Set<string>();
+  /** Add a provider id to the ordered list once (a repeat or an unknown id is skipped). */
   const addProvider = (provider: unknown) => {
     const id = nonEmptyString(provider);
     if (!id || providerKey(id) === 'unknown' || seenProviders.has(providerKey(id))) return;
@@ -334,6 +348,7 @@ const Results: FC = () => {
 
   /* ── build gravity driver views per provider ── */
 
+  /** One provider's gravity by driver, with each driver's sources: the question, its answer, the score and where the score came from. */
   const getGravityDrivers = (ranking?: ProviderRanking): { available: boolean; drivers: GravityDriverView[] } => {
     if (!ranking || !isRecord(ranking.gravity_details)) return { available: false, drivers: [] };
     const drivers = Object.entries(ranking.gravity_details).flatMap(([driverId, rawDriver]) => {
@@ -407,12 +422,13 @@ const Results: FC = () => {
     ? providerViews.find(p => providerKey(p.id) === providerKey(selectedProvider)) ?? null
     : null;
 
-  // Display label for a provider id/key, honouring a custom ("Other") name the user typed.
+  /** The name shown for a provider id, honouring a custom ("Other") name the user typed on Workload Context. */
   const providerLabel = (value: string | null | undefined): string =>
     value ? resolveProviderLabel(value, workloadInfo?.providerLabels) : '';
 
   /* ── gravity sources grouped by question for selected provider ── */
 
+  /** The selected provider's questions that create gravity, one entry for each question with its gravity summed across drivers, grouped by section. */
   const getGroupedQuestionSources = (pv: ProviderView) => {
     // Collect the sources of every driver, one entry per question, adding up its gravity across drivers.
     const questionMap = new Map<string, GravitySourceView & { totalGravity: number; driverGravities: Array<{ driverId: string; driverName: string; gravity: number | null }> }>();

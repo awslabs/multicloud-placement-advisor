@@ -33,6 +33,7 @@ def split_passages(quote: Any) -> list[str]:
 
 
 def _passages_in_text(passages: list, t: str, needed: int) -> bool:
+    """Return True when every passage, as normalised words, has at least ``needed`` words and is a run of the words in ``t``."""
     passages = [p for p in (normalise(p) for p in passages) if p]
     return bool(passages) and all(len(p.split()) >= needed and p in t for p in passages)
 

@@ -57,6 +57,7 @@ const CATEGORY_INFOTIP_TERM: Record<string, string> = {
 
 // ── Helpers ──
 
+/** The text colour for a signed impact: green above 0, red below, grey at 0 (lighter shades in the dark theme). */
 const impactColor = (val: number, isDark: boolean): string =>
   val > 0
     ? isDark ? '#4ade80' : '#15803d'
@@ -80,9 +81,12 @@ export const driverTileClass = (score: number, bands: ReadinessBand[]): string =
   return band ? TILE_CLASS_BY_STATUS[band.status] : 'heatmap-tile--neutral';
 };
 
+/** A factor tile's colour class from its score and the top of its Large band (utils/factorHeat). */
 const factorHeatmapClass = (score: number, largeMax: number): string => factorTileClass(score, largeMax);
+/** A question chip's colour class from its score and the top of the factor's Large band (utils/factorHeat). */
 const chipHeatmapClass = (score: number, largeMax: number): string => factorHeatClass('chip', score, largeMax);
 
+/** A number with an explicit plus sign when it is positive. */
 const signed = (n: number): string => (n > 0 ? `+${n}` : `${n}`);
 
 /** Map the compounding-difficulty parameter k to the level label of the nearest step on the Config page's slider. */
@@ -127,6 +131,7 @@ const SourceCell = ({ source, rocResult }: { source: string; rocResult?: number 
   if (source === 'not_linked') return <>Not linked</>;
   return <>{source}</>;
 };
+/** A priority as filled and empty stars out of five. */
 const stars = (n: number): string => '★'.repeat(n) + '☆'.repeat(Math.max(0, 5 - n));
 
 // ── Normalised driver accessor ──
@@ -166,6 +171,7 @@ interface BaseScoreBound {
   method: string; terms: BaseScoreBoundTerm[]; synergy_ceiling: number; max: number; min: number;
 }
 
+/** One entry for each configured driver from the result's `driver_details`, with its score, priority, difficulty, working and the requirements that activate it. */
 function normaliseDrivers(results: AnalysisResponse): NormalisedDriver[] {
   const labels = resultLabels(results);
   const driverIds = labels.driverIds;
@@ -215,6 +221,7 @@ interface DriverTileProps {
   onToggle: () => void;
 }
 
+/** A driver's tile: its score out of 100, priority stars and difficulty; click to open its detail. */
 function DriverTile({ driver, readinessBands, isExpanded, onToggle }: DriverTileProps) {
   return (
     <div
@@ -247,6 +254,7 @@ interface DriverDetailPanelProps {
   priorityTop: number;
 }
 
+/** A driver's detail: how its score is made (factor adjustment, synergy, base score, difficulty penalty), the contributing factors and the requirements. */
 function DriverDetailPanel({ driver, isDark, reviewEdits, questionLabel, priorityTop }: DriverDetailPanelProps) {
   const [showFactorMath, setShowFactorMath] = useState(false);
   const [showDifficulty, setShowDifficulty] = useState(false);
@@ -589,6 +597,7 @@ export default function FlowDiagram({ results, onExpandReadiness }: FlowDiagramP
   // The saved Review & Adjust edits from session storage (written by Review & Adjust, or restored when a saved
   // scenario is uploaded). Where the user overrode a value, it is shown with what the AI said. Read-only.
   const reviewEdits = readSessionJson<ReviewEditsWire>('reviewEdits');
+  /** The saved Review & Adjust edit for a (question, factor) contribution, to label the user's override. */
   const factorEditFor = (questionId: string, factorId: string) =>
     reviewEdits?.factor_edits.find((e) => e.question_id === questionId && e.factor_id === factorId);
   const { theme } = useTheme();

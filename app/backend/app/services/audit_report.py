@@ -66,9 +66,11 @@ class _Names:
     """
 
     def __init__(self, inputs: ReportInputs):
+        """Keep the provider names saved with the workload."""
         self.labels = inputs.workload["provider_labels"]
 
     def __call__(self, provider: str | None) -> str:
+        """Return the name to print for a provider id: its saved name, or "None" when there is no provider."""
         if not provider:
             return "None"
         return provider_display_name(provider, self.labels)
@@ -112,6 +114,7 @@ def _driver_loss(driver_id: str, detail: dict[str, Any], share: float, result: d
 
 
 def _hardest_requirement(driver_id: str, result: dict[str, Any]) -> dict[str, Any] | None:
+    """Return the applicable requirement with the highest difficulty that activates the driver, or None when there is none."""
     applies = [
         r
         for r in result.get("requirement_assessments") or []
@@ -123,6 +126,7 @@ def _hardest_requirement(driver_id: str, result: dict[str, Any]) -> dict[str, An
 
 
 def _cause_text(row: dict[str, Any]) -> str:
+    """Return a driver's main causes of lost points: its worst factor and its hardest requirement, or "—" when it has neither."""
     parts = []
     if row["worst"]:
         parts.append(f'{row["worst"]["name"]} ({num(row["worst"]["contribution"])})')
@@ -204,6 +208,7 @@ def readiness_view(inputs: ReportInputs) -> dict[str, Any]:
 
 
 def _driver_rows(result: dict[str, Any]) -> list[Row]:
+    """Return one row per driver for the methods table: factor adjustment, synergy, base score, difficulty, difficulty impact and final score."""
     return [
         [
             d.get("name", did),
@@ -234,6 +239,7 @@ def _worked_example(result: dict[str, Any]) -> str | None:
 
 
 def _factor_rows(result: dict[str, Any]) -> list[Row]:
+    """Return one row per factor: its id, name, score, the number of questions that contribute and its interpretation."""
     names = {f["id"]: f.get("name", f["id"]) for f in _config(result, "factors").get("factors", [])}
     return [
         [
@@ -248,6 +254,7 @@ def _factor_rows(result: dict[str, Any]) -> list[Row]:
 
 
 def _config(result: dict[str, Any], name: str) -> dict[str, Any]:
+    """Return one configuration document (``model_config``, ``drivers``, ...) from the result's own snapshot, or an empty one."""
     return (result.get("model_configuration") or {}).get(name) or {}
 
 
@@ -255,6 +262,7 @@ def _config(result: dict[str, Any], name: str) -> dict[str, Any]:
 
 
 def _gravity(result: dict[str, Any]) -> dict[str, Any]:
+    """Return the result's ``provider_gravity`` section, or an empty one."""
     return result.get("provider_gravity") or {}
 
 
@@ -355,6 +363,7 @@ def _provider_view(
     total_priority: int,
     names: _Names,
 ) -> dict[str, Any]:
+    """Return one provider's part of Section 3: its total, its share of the gravity, its share of first places, its answer rows, benefits and risks."""
     return {
         "name": names(r["provider"]),
         "is_current": r["provider"] == current,
@@ -368,6 +377,7 @@ def _provider_view(
 
 
 def _leaving_view(pg: dict[str, Any], cx: dict[str, Any]) -> dict[str, Any]:
+    """Return the migration complexity working: the leaving-cost answers, the calculation lines, the score and its band."""
     return {
         "sources": [
             [
@@ -399,12 +409,14 @@ def _leaving_view(pg: dict[str, Any], cx: dict[str, Any]) -> dict[str, Any]:
 
 
 def _driver_names(result: dict[str, Any]) -> dict[str, str]:
+    """Return each driver's name by id, from the configuration and the result's driver details."""
     names = {d["id"]: d.get("name", d["id"]) for d in _config(result, "drivers").get("drivers", [])}
     names.update({k: v.get("name", k) for k, v in (result.get("driver_details") or {}).items()})
     return names
 
 
 def _band_range(result: dict[str, Any]) -> str:
+    """Return the score range of the result's readiness band, such as "50–74"."""
     readiness = result.get("readiness") or {}
     band = readiness.get("band") or {}
     above = [b["min"] for b in readiness.get("bands") or [] if b.get("min", 0) > band.get("min", 0)]
@@ -413,6 +425,8 @@ def _band_range(result: dict[str, Any]) -> str:
 
 
 def _findings(inputs: ReportInputs, names: _Names) -> list[Row]:
+    """Return the four findings as rows of (finding, value, explanation): the highest gravity provider (or a tie), the gravity lead,
+    the multicloud readiness and the migration complexity."""
     result, pg = inputs.result, _gravity(inputs.result)
     lead, cx = pg.get("lead_robustness") or {}, pg.get("migration_complexity_details") or {}
     totals, tied = lead.get("totals") or {}, list(pg.get("equivalent_candidates") or [])
@@ -468,6 +482,7 @@ def _findings(inputs: ReportInputs, names: _Names) -> list[Row]:
 
 
 def _deciding(inputs: ReportInputs, names: _Names) -> list[str]:
+    """Return one line for each answer whose removal changes the lead, with the outcome of leaving it out."""
     lead = _gravity(inputs.result).get("lead_robustness") or {}
     lines = []
     for d in lead.get("leave_one_out") or []:
@@ -536,6 +551,7 @@ def executive_view(inputs: ReportInputs) -> dict[str, Any]:
 
 
 def _question_index(result: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Return every configured question by id, from the result's own configuration snapshot."""
     questions = _config(result, "questions")
     index = {q["id"]: q for q in questions.get("workloadContextQuestions") or []}
     for section in (questions.get("decisionPointQuestions") or {}).values():
@@ -566,6 +582,7 @@ def answers_view(inputs: ReportInputs) -> dict[str, Any]:
 
 
 def _parameters(model: dict[str, Any]) -> list[Row]:
+    """Return the scoring parameters of ``model_config`` as rows of (area, parameter, value, what it does)."""
     g, d, c = model.get("gravity") or {}, model.get("driver_assessment") or {}, model.get("migration_complexity") or {}
     tb = g.get("tier_bands") or {}
     tiers = ", ".join(f'{t} {tb[t]["min"]}–{tb[t]["max"]}' for t in ("Small", "Medium", "Large") if t in tb)
@@ -701,6 +718,7 @@ def record_view(inputs: ReportInputs) -> dict[str, Any]:
 
 
 def _recorded(value: str | None) -> str:
+    """Return the value, or "Not recorded in the result" when the result does not carry it."""
     return value or "Not recorded in the result"
 
 

@@ -91,14 +91,18 @@ export const isOneEditApart = (a: string, b: string): boolean => {
 const lettersForms = (provider: KnownProvider): string[] =>
   [...new Set([lettersOf(provider.name), lettersOf(provider.id)].filter(Boolean))];
 
+/** Rule 1: the typed name and a provider's name or id have the same letters and digits ("Digital Ocean" and "DigitalOcean"). */
 const sameLetters = (typed: string, provider: KnownProvider): boolean =>
   lettersForms(provider).includes(lettersOf(typed));
 
+/** Rule 2: the typed name shares a distinctive word with the provider's name or id ("Oracle Cloud" and "Oracle Linux"). */
 const sharesWord = (typed: string, provider: KnownProvider): boolean => {
   const theirs = new Set([...distinctiveWordsOf(provider.name), ...distinctiveWordsOf(provider.id)]);
   return distinctiveWordsOf(typed).some(word => theirs.has(word));
 };
 
+/** Rule 3: the first letters of the typed name's words spell the provider's name or id ("Oracle Cloud Infrastructure" and
+ *  "oci"), or the typed name spells the first letters of the provider's name. */
 const matchesAcronym = (typed: string, provider: KnownProvider): boolean => {
   const typedAcronym = acronymOf(typed);
   if (typedAcronym.length >= MIN_ACRONYM_LENGTH && lettersForms(provider).includes(typedAcronym)) return true;
@@ -106,12 +110,14 @@ const matchesAcronym = (typed: string, provider: KnownProvider): boolean => {
   return theirAcronym.length >= MIN_ACRONYM_LENGTH && lettersOf(typed) === theirAcronym;
 };
 
+/** Rule 4: the typed name is one edit from the provider's name or id, for names of at least five letters. */
 const isTypo = (typed: string, provider: KnownProvider): boolean => {
   const letters = lettersOf(typed);
   return letters.length >= MIN_TYPO_LENGTH && lettersForms(provider)
     .some(form => form.length >= MIN_TYPO_LENGTH && isOneEditApart(letters, form));
 };
 
+/** Rule 5: one name is inside the other, for names of at least three letters. */
 const contains = (typed: string, provider: KnownProvider): boolean => {
   const letters = lettersOf(typed);
   return lettersForms(provider).some(form =>
@@ -119,18 +125,21 @@ const contains = (typed: string, provider: KnownProvider): boolean => {
     || (letters.length >= MIN_CONTAINED_LENGTH && form.includes(letters)));
 };
 
+/** The five rules that make a typed name "similar" to a provider. One match is enough. */
 const SIMILARITY_RULES = [sameLetters, sharesWord, matchesAcronym, isTypo, contains];
 
 /** "A", "A or B", "A, B or C". */
 const joinWithOr = (names: string[]): string =>
   names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`;
 
+/** The error shown for a name whose id is already used by `owner`. */
 const duplicateMessage = (typed: string, id: string, owner: KnownProvider): string =>
   `“${typed}” can't be added. This name produces the provider ID “${id}”, which ${owner.name} already uses. `
   + 'Each provider\'s scores and results are kept by its ID, so two providers with the same ID would share them '
   + `and the report would mix them up. If you meant ${owner.name}, cancel and select it from the list. If this is a `
   + 'different provider, change the name so it produces a different ID, for example by adding the region or product name.';
 
+/** The warning shown for a name that resembles the providers in `matches`. */
 const similarMessage = (typed: string, matches: KnownProvider[]): string =>
   `“${typed}” may be a duplicate of ${joinWithOr(matches.map(m => m.name))}. `
   + `Cancel and select ${matches.length === 1 ? 'it' : 'one'} from the list, change the name, or confirm this is a different provider.`;

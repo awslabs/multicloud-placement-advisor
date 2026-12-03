@@ -356,7 +356,11 @@ UNQUOTED_GAP = "the tier-resolving fact could not be quoted from the answer"
 
 
 def _claim_errors(label: str, claim: dict[str, Any], text: str) -> list[str]:
-    """Return the VERIFY errors for one sufficient claim: its quote must be in ``text`` and its criterion stated."""
+    """Return the VERIFY errors for one sufficient claim; an insufficient claim has none.
+
+    A sufficient claim needs a ``criterion_met`` that begins with the claim's tier, and an ``answer_quote`` that is
+    words copied from ``text`` (``quote_in_text``: passages of at least three consecutive words).
+    """
     if not claim.get("is_sufficient"):
         return []
     errors = []
@@ -551,6 +555,11 @@ def validate_answer(request: AIFollowUpRequest) -> AIFollowUpResponse:
 
     An answer under 10 characters is returned as insufficient without a model call. Returns 404 for an
     unknown question and 422 for an answer in the wrong shape.
+
+    Returns:
+        ``is_complete`` True when the answer is sufficient, with its tier, supporting finding and evidence in
+        ``ai_metadata``. Otherwise ``needs_clarification`` True with the gap as the one follow-up; the frontend
+        then calls ``generate_followups`` (Pass 2) for the real follow-up questions.
 
     Raises:
         AnalysisFailed: The model's output was unusable on every attempt, or Bedrock failed.

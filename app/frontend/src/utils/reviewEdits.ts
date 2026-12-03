@@ -30,6 +30,7 @@ export type ReqQEdit = {
   aiRationale?: string; aiQuote?: string; aiCondition?: string;
 } & UnvalidatedFields;
 
+/** Whether two texts are equal once trimmed (a missing text counts as empty). */
 const same = (a: string | undefined, b: string | undefined): boolean => (a ?? '').trim() === (b ?? '').trim();
 /** A rationale counts as changed only when there is an AI original to differ from (a link the user added has none). */
 const rationaleChanged = (rationale: string | undefined, aiRationale: string | undefined): boolean =>
@@ -49,10 +50,12 @@ export const isRequirementOverride = (e: ReqQEdit): boolean =>
 export const isGravityOverride = (e: Partial<GravityEdit>): boolean =>
   e.score !== e.aiScore || rationaleChanged(e.rationale, e.aiRationale) || Boolean(e.resolution);
 
+/** The saved fields that mark an unvalidated value and how the user resolved it. */
 const unvalidatedToWire = (v: UnvalidatedFields) => ({
   ...(v.unvalidated ? { unvalidated: true } : {}),
   ...(v.resolution ? { unvalidated_resolution: v.resolution } : {}),
 });
+/** `{ [name]: value }` when the value is present, else nothing. */
 const optional = (name: string, value: string | undefined) => (value !== undefined ? { [name]: value } : {});
 
 /** The saved record: only real overrides, each with the user's version and the AI's original. */
@@ -82,6 +85,7 @@ export const editsToWire = (
 
 /* ── Re-applying saved edits on top of a (new) analysis ─────────────────────────────────────────────── */
 
+/** The `resolution` field of an edit from a saved record's `unvalidated_resolution`, when it has one. */
 const resolution = (w: { unvalidated_resolution?: UnvalidatedResolution }): UnvalidatedFields =>
   (w.unvalidated_resolution ? { resolution: w.unvalidated_resolution } : {});
 

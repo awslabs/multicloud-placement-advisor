@@ -140,6 +140,7 @@ export const InteractiveQuestionCard: React.FC<InteractiveQuestionCardProps> = (
     }
   }, [question.id]);
 
+  /** Set the answer to Yes or No and report it. A No clears the selected providers and their details. */
   const handleYesNo = (value: string) => {
     const isYes = value === 'yes';
     setHasDependency(isYes);
@@ -153,6 +154,8 @@ export const InteractiveQuestionCard: React.FC<InteractiveQuestionCardProps> = (
     }
   };
 
+  /** Select or clear a provider's details box. Clearing a provider removes its details and reports the answer;
+   *  selecting one only opens its box. */
   const handleProviderToggle = (provider: string, checked: boolean) => {
     const newProviders = checked
       ? [...selectedProviders, provider]
@@ -166,12 +169,14 @@ export const InteractiveQuestionCard: React.FC<InteractiveQuestionCardProps> = (
     }
   };
 
+  /** Keep a provider's details (cut at the answer length limit) and report the answer. */
   const handleProviderDetailsChange = (provider: string, value: string) => {
     const newDetails = { ...providerDetails, [provider]: value.slice(0, ANSWER_MAX_CHARS) };
     setProviderDetails(newDetails);
     updateAnswer(selectedProviders, newDetails);
   };
 
+  /** Report a Yes with `providerAnswers` built from the selected providers and their details (`toProviderAnswers`). */
   const updateAnswer = (providers: string[], details: Record<string, string>) => {
     onAnswer({ hasDependency: true, providerAnswers: toProviderAnswers(providers, details, providerIdByLabel) });
   };

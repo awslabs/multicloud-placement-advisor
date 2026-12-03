@@ -18,8 +18,11 @@ interface LeadSolidityProps {
   providerLabel: (provider: string) => string;
 }
 
+/** A share as a percentage with one decimal. */
 const percent = (share: number): string => `${(share * 100).toFixed(1)}%`;
+/** A number with up to one decimal and thousands separators. */
 const count = (value: number): string => value.toLocaleString('en-GB', { maximumFractionDigits: 1 });
+/** "A", "A and B", "A, B and C". */
 const join = (items: string[]): string =>
   items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 

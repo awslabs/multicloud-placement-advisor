@@ -210,6 +210,7 @@ RELATIONS = ("SUPPORTS", "CONTRADICTS", "NEUTRAL")
 
 
 def _tool_schema() -> dict[str, Any]:
+    """Return the forced tool: one entry per requested (question, factor) pair with its link verdict, tier, value and evidence."""
     return {
         "name": TOOL_NAME,
         "description": "Return one tier and value per requested (question, factor) pair",

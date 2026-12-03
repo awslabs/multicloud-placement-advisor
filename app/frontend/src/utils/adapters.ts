@@ -32,6 +32,7 @@ import {
   type WorkloadInfo,
 } from '../types/contracts';
 
+/** Whether the value is a plain object (not null, not an array). */
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -55,6 +56,7 @@ export const normalizeTargetProviderId = (value: unknown): string =>
  */
 export const normalizeCurrentProvider = (value: unknown): string => normalizeTargetProviderId(value);
 
+/** Why a provider name is not usable (empty, over 80 characters, or no letters or numbers), or null when it is. */
 const targetProviderValidationError = (value: unknown): string | null => {
   if (typeof value !== 'string' || !value.trim()) return 'Enter a target platform name.';
   if (value.trim().length > 80) return 'Target platform names must be 80 characters or fewer.';
@@ -89,6 +91,7 @@ export const normalizeTargetProviders = (value: unknown): string[] => {
     .map(normalizeTargetProviderId))];
 };
 
+/** The target provider ids of a file, normalised and without repeats; throws unless there are 2 to 10 usable, distinct ones. */
 const strictTargetProvidersFromWire = (value: unknown): string[] => {
   if (!Array.isArray(value) || value.length < 2) {
     throw new Error('target_platforms must contain at least two distinct providers.');
@@ -108,6 +111,7 @@ const strictTargetProvidersFromWire = (value: unknown): string[] => {
   return normalized;
 };
 
+/** The current provider id of a file; throws when it is missing or not a usable provider name. */
 const strictCurrentProviderFromWire = (value: unknown): string => {
   if (typeof value !== 'string' || !value.trim()) {
     throw new Error('current_provider must be a provider name.');
@@ -117,11 +121,13 @@ const strictCurrentProviderFromWire = (value: unknown): string => {
   return normalizeTargetProviderId(value);
 };
 
+/** The operating model, or `distributed` when the value is not one of the three. */
 const normalizeOperatingModel = (value: unknown): OperatingModel =>
   value === 'primary_secondary' || value === 'single' || value === 'distributed'
     ? value
     : 'distributed';
 
+/** The operating model of a file: `distributed` when it is missing; throws when it is not one of the three. */
 const strictOperatingModelFromWire = (value: unknown): OperatingModel => {
   if (value === undefined) return 'distributed';
   if (value === 'primary_secondary' || value === 'single' || value === 'distributed') return value;
@@ -245,6 +251,7 @@ export const questionResponseFromWire = (value: unknown): QuestionResponseWire =
 /** Most characters one answer text takes (the API's per-answer limit, PER_ANSWER_MAX_CHARS). */
 export const ANSWER_MAX_CHARS = 2000;
 
+/** The value cut to `maxLength` when it is a string with text, else undefined. */
 const optionalString = (value: unknown, maxLength: number): string | undefined =>
   typeof value === 'string' && value.trim() ? value.slice(0, maxLength) : undefined;
 
@@ -416,11 +423,14 @@ const unvalidatedFieldsFromWire = (
 };
 
 const TIERS = new Set(['Large', 'Medium', 'Small']);
+/** The value as a tier; throws unless it is Large, Medium or Small. */
 const requireTier = (v: unknown, label: string): Tier => {
   if (typeof v !== 'string' || !TIERS.has(v)) throw new Error(`${label} must be Large, Medium or Small.`);
   return v as Tier;
 };
+/** The value as a tier, or null when it is null; throws for anything else. */
 const requireTierOrNull = (v: unknown, label: string): Tier | null => (v === null ? null : requireTier(v, label));
+/** The value when it is true or false; throws otherwise. */
 const requireBoolean = (v: unknown, label: string): boolean => {
   if (typeof v !== 'boolean') throw new Error(`${label} must be true or false.`);
   return v;
@@ -430,11 +440,13 @@ const optionalStringField = (item: Record<string, unknown>, name: string, label:
   if (item[name] === undefined) return {};
   return { [name]: requireString(item[name], `${label}.${name}`) };
 };
+/** The value when it is an array; throws otherwise. */
 const requireArray = (value: unknown, label: string): unknown[] => {
   if (!Array.isArray(value)) throw new Error(`${label} must be an array.`);
   return value;
 };
 
+/** Validate one saved factor edit: ids, tier, value, sign (1 or -1), the AI's original and the rationales. */
 const factorEditFromWire = (value: unknown, label: string): FactorEditWire => {
   const item = requireRecord(value, label);
   const sign = requireFiniteNumber(item.sign, `${label}.sign`);
@@ -454,6 +466,7 @@ const factorEditFromWire = (value: unknown, label: string): FactorEditWire => {
   };
 };
 
+/** Validate one saved requirement-link edit: ids, tier, score, linked state, the AI's original and its evidence. */
 const requirementEditFromWire = (value: unknown, label: string): RequirementEditWire => {
   const item = requireRecord(value, label);
   return {
@@ -473,6 +486,7 @@ const requirementEditFromWire = (value: unknown, label: string): RequirementEdit
   };
 };
 
+/** Validate one saved gravity edit: question and provider ids, tier, score, the AI's original and the rationales. */
 const gravityEditFromWire = (value: unknown, label: string): GravityEditWire => {
   const item = requireRecord(value, label);
   return {
@@ -513,11 +527,13 @@ export const scenarioToInternal = (scenario: ScenarioFileWire): {
   ),
 });
 
+/** The value when it is a plain object; throws naming `label` otherwise. */
 const requireRecord = (value: unknown, label: string): Record<string, unknown> => {
   if (!isRecord(value)) throw new Error(`${label} must be an object.`);
   return value;
 };
 
+/** The value when it is a finite number; throws naming `label` otherwise. */
 const requireFiniteNumber = (value: unknown, label: string): number => {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     throw new Error(`${label} must be a finite number.`);
@@ -525,11 +541,13 @@ const requireFiniteNumber = (value: unknown, label: string): number => {
   return value;
 };
 
+/** The value when it is a string; throws naming `label` otherwise. */
 const requireString = (value: unknown, label: string): string => {
   if (typeof value !== 'string') throw new Error(`${label} must be a string.`);
   return value;
 };
 
+/** The value when it is an array of strings; throws naming `label` otherwise. */
 const requireStringArray = (value: unknown, label: string): string[] => {
   if (!Array.isArray(value) || !value.every(item => typeof item === 'string')) {
     throw new Error(`${label} must be an array of strings.`);
@@ -537,6 +555,7 @@ const requireStringArray = (value: unknown, label: string): string[] => {
   return value;
 };
 
+/** The record when every entry is a finite number; throws naming the entry otherwise. */
 const validateNumericRecord = (value: unknown, label: string): Record<string, unknown> => {
   const record = requireRecord(value, label);
   for (const [key, item] of Object.entries(record)) {
@@ -545,6 +564,7 @@ const validateNumericRecord = (value: unknown, label: string): Record<string, un
   return record;
 };
 
+/** The provider rankings of a result; throws when they are not an array of objects with text lists. Undefined when absent. */
 const parseProviderRankings = (value: unknown): ProviderRanking[] | undefined => {
   if (value === undefined) return undefined;
   if (!Array.isArray(value)) throw new Error('provider_rankings must be an array.');

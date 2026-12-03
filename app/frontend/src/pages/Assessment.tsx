@@ -43,7 +43,9 @@ import Spinner from '@cloudscape-design/components/spinner';
 import ContentLayout from '@cloudscape-design/components/content-layout';
 import Header from '@cloudscape-design/components/header';
 
-// Read the workload context from sessionStorage; throws when it is missing or its targets are invalid.
+/** Read the workload context from sessionStorage (`workloadInfo`) with the strict provider checks: at least two
+ *  valid targets, a valid current provider and a name for every selected provider. Throws when it is missing or
+ *  fails them. */
 const readValidatedWorkloadInfo = (): WorkloadInfo => {
   const stored = sessionStorage.getItem('workloadInfo');
   if (!stored) throw new Error('Missing workload context.');
@@ -141,6 +143,8 @@ const Assessment: FC = () => {
     else setUnvalidated(null);
   };
 
+  /** Load the questions and the saved answers. In upload mode only the questions Upload Review flagged are shown;
+   *  otherwise all of them, opening at the question Upload Review stored as `resumeQuestionId` when there is one. */
   const loadData = async () => {
     setLoading(true);
     setError(null);
@@ -188,8 +192,10 @@ const Assessment: FC = () => {
     }
   }, [currentIndex, questions, uploadMode, validationIssuesMap]);
 
-  /** Store the card's answer. When it differs from the stored one (Yes or No, or any text), the question is marked
-   *  as not validated until the user validates it or continues without validation. */
+  /** Store the card's answer to the current question, in state and in sessionStorage (`answers`). The card's
+   *  text objects replace the earlier ones; every other field, including an earlier check's result, is kept. When the
+   *  answer differs from the stored one (Yes or No, or any text), the question is marked as not validated until the
+   *  user validates it or continues without validation. */
   const handleAnswer = (value: CardAnswer) => {
     const questionId = questions[currentIndex].id;
     if (!sameAnswer(answers.get(questionId), value)) setUnvalidated(questionId);
@@ -203,8 +209,8 @@ const Assessment: FC = () => {
     sessionStorage.setItem('answers', JSON.stringify(answersObj));
   };
 
-  // Record a question's completion state (validated shows green, skipped shows amber) in sessionStorage, so it
-  // survives navigation and goes into the scenario and report files.
+  /** Record a question's completion state (`validated` shows green, `skipped` amber) in state and in sessionStorage
+   *  (`questionCompletion`), so it survives navigation and goes into the scenario and report files. */
   const markCompletion = (questionId: string, state: QuestionCompletion) => {
     setCompletion((prev) => {
       if (prev[questionId] === state) return prev;
@@ -214,16 +220,17 @@ const Assessment: FC = () => {
     });
   };
 
-  // Persist the answers map to the session (the scenario file and the analysis read it there).
+  /** Keep the answers map in state and in sessionStorage (`answers`), where the scenario file and the analysis
+   *  read it. */
   const storeAnswers = (updated: Map<string, StoredAnswer>) => {
     setAnswers(updated);
     sessionStorage.setItem('answers', JSON.stringify(Object.fromEntries(updated)));
   };
 
-  // An answer the user did not validate carries no check result, so the analysis scores it by its
-  // rank-order centroid (ROC) value: drop any tier left from an earlier check of a different text.
-  // Returns the answers as stored, so a caller that goes on at once (the analysis after the last question) uses
-  // them rather than the state from before this change.
+  /** Drop the check result (tier, supporting finding, evidence and per-provider tiers) from a question's answer, so
+   *  the analysis sizes the unvalidated answer by its rank-order centroid (ROC) value. Returns the answers as stored,
+   *  so a caller that goes on at once (the analysis after the last question) uses them rather than the state from
+   *  before this change. */
   const clearCheckResult = (questionId: string): Map<string, StoredAnswer> => {
     const existing = answers.get(questionId);
     if (!existing) return answers;
@@ -234,11 +241,19 @@ const Assessment: FC = () => {
     return updated;
   };
 
+  /** Open the question at `index` and clear any failed-check message. The moves `handleNext` and
+   *  `handleSkipValidation` make use this; a move the user asks for (Back, the progress bar) goes through `requestGoTo`. */
   const goTo = (index: number) => {
     setValidationFailure(null);
     setCurrentIndex(index);
   };
 
+  /** Check the current answer, then move on. An answer with text goes to the answer check (`validateAnswer`):
+   *  a pass keeps its tier, supporting finding, evidence and per-provider tiers with the answer and marks the
+   *  question `validated`; an insufficient answer shows its follow-up questions and stays on the question; a failed
+   *  check shows the failure with Retry check. A question with no text to check is marked `validated`. Moving on
+   *  clears the question's not-validated mark; follow-up questions and a failed check leave it set. After the last
+   *  question it runs the analysis (`handleSubmit`). */
   const handleNext = async () => {
     // The answers this call leaves behind: the check result is added to them below, and the analysis after the
     // last question must be built from them, not from the state from before the check.
@@ -310,6 +325,8 @@ const Assessment: FC = () => {
     }
   };
 
+  /** Move on without a check result: record a `skipped` check, mark the question `skipped`, drop its check result,
+   *  clear its not-validated mark and open the next question, or run the analysis after the last one. */
   const handleSkipValidation = () => {
     const question = questions[currentIndex];
     let latestAnswers = answers;
@@ -340,10 +357,12 @@ const Assessment: FC = () => {
     goTo(index);
   };
 
+  /** Open the previous question, unless the open question has an answer that is not validated (see `requestGoTo`). */
   const handleBack = () => { if (currentIndex > 0) requestGoTo(currentIndex - 1); };
 
-  // Save the assessment so far as a scenario file, built the same way as "Save Scenario" on Results.
-  // Unanswered questions are left out of the file and their completion stays not_answered.
+  /** Save the assessment so far as a scenario file, built the same way as "Save Scenario" on Results.
+   *  Unanswered questions are left out of the file and their completion stays not_answered. While the open question
+   *  has an answer that is not validated, nothing is saved and the warning is shown. */
   const handleSaveScenario = () => {
     // An answer that is not validated is not saved with its old result: the user validates it or continues first.
     if (isLeavingBlocked()) { setShowUnvalidatedWarning(true); return; }
@@ -359,7 +378,11 @@ const Assessment: FC = () => {
     void handleSubmit();
   }, [loading, questions]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** Run the analysis on `submitted`: the answers as the caller has just stored them, or the page's answers. */
+  /** Run the analysis on `submitted`: the answers as the caller has just stored them, or the page's answers. Read
+   *  the workload context and the priorities (a driver without one gets the middle of the range), submit the answers,
+   *  keep the result in `analysisResults` with the answer checks merged in, and open Review & Adjust. An invalid
+   *  workload context returns the user to Workload Context. A failure shows the failure panel with Retry analysis; a
+   *  cancelled request shows nothing. */
   const handleSubmit = async (submitted: Map<string, StoredAnswer> = answers) => {
     setAnalyzing(true);
     setAnalysisFailure(null);

@@ -192,6 +192,7 @@ class _Heartbeat:
     """
 
     def __init__(self, job_id: str):
+        """Prepare the heartbeat for ``job_id``, at stage "starting". The thread starts when the ``with`` block is entered."""
         self.job_id, self.stage = job_id, "starting"
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._beat, name=f"heartbeat-{job_id[:8]}", daemon=True)
@@ -202,20 +203,24 @@ class _Heartbeat:
         self._write()
 
     def _write(self) -> None:
+        """Write the current stage while the job is still pending; a failed write is logged and ignored."""
         try:
             _update_if_pending(self.job_id, stage=self.stage)
         except Exception as exc:  # noqa: BLE001 - a missed heartbeat must not fail the analysis
             logger.warning("analysis_job_heartbeat_failed job_id=%s failure_type=%s", self.job_id, type(exc).__name__)
 
     def _beat(self) -> None:
+        """Write the stage every HEARTBEAT_INTERVAL_S until the ``with`` block exits."""
         while not self._stop.wait(HEARTBEAT_INTERVAL_S):
             self._write()
 
     def __enter__(self) -> "_Heartbeat":
+        """Start the heartbeat thread."""
         self._thread.start()
         return self
 
     def __exit__(self, *_exc) -> None:
+        """Stop the heartbeat thread."""
         self._stop.set()
 
 

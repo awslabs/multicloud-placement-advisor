@@ -112,6 +112,7 @@ class ConfigPersistenceError(RuntimeError):
 
 
 def _s3_client():
+    """Return an S3 client with adaptive retries (up to 3 attempts)."""
     return boto3.client(
         "s3",
         config=botocore.config.Config(retries={"max_attempts": 3, "mode": "adaptive"}),
@@ -119,6 +120,7 @@ def _s3_client():
 
 
 def _read_from_disk(filename: str) -> Any:
+    """Return one configuration file from the ``data/`` folder (a local run)."""
     with open(DATA_DIR / filename, encoding="utf-8") as stream:
         return json.load(stream)
 
@@ -161,6 +163,7 @@ def _head_etag(key: str) -> str | None:
 
 
 def _parse(body: bytes, name: str) -> Any:
+    """Return the JSON in ``body``; raise ConfigValidationError naming ``name`` when it is not valid JSON."""
     try:
         return json.loads(body)
     except (json.JSONDecodeError, UnicodeDecodeError) as exc:
@@ -240,6 +243,7 @@ def _canonical_json(configs: Mapping[str, Any]) -> bytes:
 
 
 def _snapshot(configs: Mapping[str, Any], etag: str | None, applied: int, orphaned: int) -> ConfigSnapshot:
+    """Return the snapshot of ``configs``: a copy, with its SHA-256 hash, its source and its generation (the ETag, else ``base:<hash>``)."""
     copied = copy.deepcopy(dict(configs))
     config_hash = hashlib.sha256(_canonical_json(copied)).hexdigest()
     return ConfigSnapshot(

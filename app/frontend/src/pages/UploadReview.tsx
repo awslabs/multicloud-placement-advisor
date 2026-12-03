@@ -111,7 +111,7 @@ const answerCheckFields = (aiMeta: Record<string, unknown>): Partial<QuestionRes
   };
 };
 
-// Write the scenario's workload, priorities, answers, review edits and completion into sessionStorage.
+/** Write the scenario's workload, priorities, answers, review edits and completion into sessionStorage. */
 const storeScenarioSession = (scenario: ScenarioFileWire): void => {
   const { workloadInfo, answers } = scenarioToInternal(scenario);
   sessionStorage.setItem('workloadInfo', JSON.stringify(workloadInfo));
@@ -198,8 +198,9 @@ export default function UploadReview() {
   }, [navigate]);
 
   // ── Answer checks and analysis ──
-  // One answer check: a success stores its tier; a failure is kept, with its causes, for Retry failed
-  // checks. No default tier is filled in.
+  /** One answer check: a success stores its tier and evidence with the answer, and a response that needs
+   *  clarification is kept for the clarifications screen; a failure is kept, with its causes, for Retry failed
+   *  checks. No default tier is filled in. */
   const checkOne = async (entry: ValidatableEntry, signal: AbortSignal): Promise<void> => {
     const { response, question } = entry;
     const scenario = analysisScenarioRef.current;
@@ -246,8 +247,8 @@ export default function UploadReview() {
     }
   };
 
-  // Check the given answers (five at a time), then go on: failed checks stop here for the user,
-  // then clarifications, else the analysis.
+  /** Check the given answers (five at a time), then go on: failed checks stop here for the user, then
+   *  clarifications, else the analysis. */
   const runChecks = async (entries: ValidatableEntry[]) => {
     const controller = new AbortController();
     controllerRef.current = controller;
@@ -265,6 +266,7 @@ export default function UploadReview() {
     proceedAfterChecks();
   };
 
+  /** After a round of checks: show the failed checks, else the clarifications (and set `uploadMode`), else run the analysis. */
   const proceedAfterChecks = () => {
     if (failedChecksRef.current.length > 0) {
       setFailedChecks([...failedChecksRef.current]);
@@ -281,8 +283,8 @@ export default function UploadReview() {
     void analyse();
   };
 
-  // The user chooses to go on without the failed checks: those answers are unvalidated, so the analysis
-  // scores them by their rank-order centroid (ROC) value, and any tier saved in the file is dropped.
+  /** The user chooses to go on without the failed checks: those answers are unvalidated, so the analysis
+   *  scores them by their rank-order centroid (ROC) value, and any tier saved in the file is dropped. */
   const continueWithoutFailedChecks = () => {
     const scenario = analysisScenarioRef.current;
     if (!scenario) return;
@@ -309,8 +311,8 @@ export default function UploadReview() {
     proceedAfterChecks();
   };
 
-  // The analysis on the checked answers. A failure keeps the checks, so Retry analysis re-runs
-  // only the analysis.
+  /** The analysis on the checked answers. Success stores the result as `analysisResults` and opens Review &
+   *  Adjust; a failure keeps the checks, so Retry analysis re-runs only the analysis. */
   const analyse = async () => {
     const scenario = analysisScenarioRef.current;
     if (!scenario) return;
@@ -343,6 +345,8 @@ export default function UploadReview() {
     }
   };
 
+  /** Start the answer checks on the scenario. With `defaultUnansweredToNo` an unanswered question is analysed as
+   *  "No" (its completion state does not change); then every Yes answer with text is checked. */
   const runAnalysis = async (opts: { defaultUnansweredToNo: boolean }) => {
     const scenario = scenarioRef.current;
     if (!scenario) return;
@@ -386,7 +390,7 @@ export default function UploadReview() {
     await runChecks(toValidate);
   };
 
-  // "Return to Assessment": open the question flow at the earliest not-answered question. No analysis is run.
+  /** "Return to Assessment": open the question flow at the earliest not-answered question. No analysis is run. */
   const returnToAssessment = () => {
     sessionStorage.removeItem('uploadMode');
     sessionStorage.removeItem('validationIssues');

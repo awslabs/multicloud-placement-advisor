@@ -62,6 +62,7 @@ import TierBandLabels from '../components/TierBandLabels';
 
 type Tier = 'Large' | 'Medium' | 'Small';
 
+/** A number with an explicit plus sign when it is positive. */
 const signed = (n: number): string => (n > 0 ? `+${n}` : `${n}`);
 
 /* Review colour rule: green is positive, red is negative, grey is neutral or not linked. No amber.
@@ -70,15 +71,18 @@ const signed = (n: number): string => (n > 0 ? `+${n}` : `${n}`);
    question's total across factors) one full Large contribution, the top of the Large band. */
 /** A factor tile shows the factor's total: the same scale as Results (utils/factorHeat). */
 const tileClassFactor = (score: number, largeMax: number): string => factorTileClass(score, largeMax);
+/** Tile colour for a requirement's difficulty: neutral at 0, negative below `strongAt`, strong negative from it. */
 const tileClassDifficulty = (d: number, strongAt: number): string => {
   if (d <= 0) return 'heatmap-tile--neutral';
   return d >= strongAt ? 'heatmap-tile--strong-negative' : 'heatmap-tile--negative';
 };
+/** Chip colour for a signed score: neutral at 0; positive or negative, strong from `strongAt` in either direction. */
 const chipClassScore = (score: number, strongAt: number): string => {
   if (score > 0) return score >= strongAt ? 'heatmap-chip--strong-positive' : 'heatmap-chip--positive';
   if (score < 0) return score <= -strongAt ? 'heatmap-chip--strong-negative' : 'heatmap-chip--negative';
   return 'heatmap-chip--neutral';
 };
+/** Chip colour for a requirement score: neutral at 0 or below, negative below `strongAt`, strong negative from it. */
 const chipClassDifficulty = (d: number, strongAt: number): string => {
   if (d <= 0) return 'heatmap-chip--neutral';
   return d >= strongAt ? 'heatmap-chip--strong-negative' : 'heatmap-chip--negative';
@@ -87,7 +91,11 @@ const chipClassDifficulty = (d: number, strongAt: number): string => {
 /** sessionStorage key of the user's Review & Adjust edits. */
 const REVIEW_EDITS_KEY = 'reviewEdits';
 
-// The review screen itself, working from the review-stage result in sessionStorage.
+/**
+ * The review screen itself, working from the review-stage result in sessionStorage. It seeds one edit for every
+ * factor contribution, requirement link and gravity score, applies the user's saved overrides on top, and sends the
+ * reviewed numbers to `postRecompute` on Accept and Continue.
+ */
 function ReviewAdjustPage() {
   const navigate = useNavigate();
   const { theme } = useTheme();
@@ -146,9 +154,11 @@ function ReviewAdjustPage() {
   const [acceptedGravity, setAcceptedGravity] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
+  /** The template rationale for a question's effect on a factor (`question_impacts`), or ''. */
   const rationaleFor = (qid: string, fid: string): string =>
     (baseResult as any)?.question_impacts?.[qid]?.impact_rationales?.[fid] ?? '';
 
+  /** A question's text and the user's answer to it, for the detail panels. */
   const questionInfo = (qid: string): { text: string; answer: AnswerSource | null } => {
     const qi: any = (baseResult as any)?.question_impacts?.[qid];
     const stored = answers?.[qid];
@@ -263,6 +273,7 @@ function ReviewAdjustPage() {
     for (const [qid, q] of Object.entries(baseResult?.question_impacts ?? {})) m[qid] = q.neutral_factors;
     return m;
   }, [baseResult]);
+  /** True when the configuration makes the answer neutral for the factor (shown as 0, not as unlinked) and the user has set nothing. */
   const isConfiguredNeutral = (qid: string, fid: string): boolean =>
     !factorEdits[`${qid}|${fid}`] && (neutralFactors[qid] ?? []).includes(fid);
   const linkedToReqs = useMemo(() => {
@@ -275,10 +286,11 @@ function ReviewAdjustPage() {
     [reqEdits],
   );
 
-  /* Unresolved unvalidated values per question, in the current lens (the heatmap triangle). */
+  /** True when the question has an unvalidated factor value still to decide (the selected factor's, or any when none is selected). */
   const factorMarked = (qid: string): boolean => (selFactor
     ? isOpenUnvalidated(factorEdits[`${qid}|${selFactor}`])
     : Object.entries(factorEdits).some(([k, v]) => k.startsWith(`${qid}|`) && isOpenUnvalidated(v)));
+  /** True when the question has an unvalidated requirement link still to decide (the selected requirement's, or any when none is selected). */
   const reqMarked = (qid: string): boolean => (selReq
     ? isOpenUnvalidated(reqEdits[`${qid}|${selReq}`])
     : Object.entries(reqEdits).some(([k, v]) => k.startsWith(`${qid}|`) && v.linked && isOpenUnvalidated(v)));
@@ -297,12 +309,14 @@ function ReviewAdjustPage() {
      clicking it opens the reason and lets the user link it, set the score and write their own rationale. */
   /* The all-factors chip (no factor selected) for a question that has factor entries: its total, or "not linked"
      (neutral colour) when every factor it is a candidate for was judged not linked (utils/questionLens). */
+  /** The chip for a question when no factor is selected: its total across factors, or "not linked". */
   const allFactorsChip = (qid: string) => {
     const entries = Object.entries(factorEdits).filter(([k]) => k.startsWith(`${qid}|`));
     const total = entries.reduce((s, [, v]) => s + v.sign * v.value, 0);
     return questionChipView({ lensFactor: null, factorIds: entries.map(([k]) => k.split('|')[1]), lensImpact: 0, total,
       allNotLinked: entries.length > 0 && entries.every(([, v]) => isUnlinkedContribution(v)) });
   };
+  /** The colour of a question's chip on the factor map. */
   const factorChipClass = (qid: string): string => {
     if (selFactor) {
       const e = factorEdits[`${qid}|${selFactor}`];
@@ -317,6 +331,7 @@ function ReviewAdjustPage() {
     const fullLarge = Math.max(...fids.map((fid) => bands.factor(fid).Large.max));
     return chipClassScore(allFactorsChip(qid).score ?? 0, fullLarge);
   };
+  /** The text of a question's chip on the factor map: the signed value, 0, "not linked" or a dash. */
   const factorChipLabel = (qid: string, label: string): string => {
     if (selFactor) {
       const e = factorEdits[`${qid}|${selFactor}`];
@@ -327,8 +342,8 @@ function ReviewAdjustPage() {
     return `${label} ${allFactorsChip(qid).text}`;
   };
 
-  /* Requirement map chip colour: difficulty is a cost, so it shows red; the selected requirement's score when
-     one is selected. A link left at 0 ("Not Set") has no impact yet, so it is not coloured. */
+  /** The colour of a question's chip on the requirement map. Difficulty is a cost, so it is red. A link left at 0
+   *  ("Not Set") has no impact yet and is not coloured. */
   const reqChipClass = (qid: string): string => {
     if (selReq) {
       const e = reqEdits[`${qid}|${selReq}`];
@@ -341,19 +356,21 @@ function ReviewAdjustPage() {
     const strong = linked.some((k) => reqEdits[k].score >= bands.requirement(k.split('|')[1]).Large.min);
     return strong ? 'heatmap-chip--strong-negative' : 'heatmap-chip--negative';
   };
-  /* A question not linked to the requirement (or, with none selected, to any requirement) says "not linked" after
-     its name, as the factor map does; the colour stays the faded inactive one. */
+  /** The text of a question's chip on the requirement map: its tier and score, "Not Set", or "not linked". */
   const reqChipLabel = (qid: string, label: string): string => {
     if (selReq) { const e = reqEdits[`${qid}|${selReq}`]; return e && e.linked ? `${label} ${e.score > 0 ? `${e.tier} ${e.score}` : 'Not Set'}` : `${label} not linked`; }
     if (!linkedToReqs.has(qid)) return `${label} not linked`;
     return `${label}`;
   };
 
+  /**
+   * The Accept payload's factor contributions: every contribution the user changed, as a user override with the
+   * text of its rationale box; every untouched AI-judged contribution as source "ai", because recompute makes no
+   * AI calls and has no other source for it; and every untouched not-linked judgement as source "not_linked".
+   * Untouched ROC and tier-maximum entries are left out, so the backend works them out from their own source,
+   * ROC breakdown included.
+   */
   const buildFactorContribs = (e: Record<string, FactorEdit>): FactorContributionWire[] =>
-    // Send every contribution the user changed, as a user override with the text in its rationale box; every
-    // untouched AI-judged contribution as source "ai", because recompute makes no AI calls and has no other
-    // source for it; and every untouched not-linked judgement as source "not_linked". Untouched ROC and
-    // tier-maximum entries are left out, so the backend works them out from their own source, ROC breakdown included.
     Object.entries(e)
       .filter(([, v]) => v.value !== v.aiValue || v.tier !== v.aiTier || v.source === 'ai' || v.source === NOT_LINKED_SOURCE)
       .map(([key, v]) => {
@@ -366,14 +383,14 @@ function ReviewAdjustPage() {
           ...(!changed && v.source === 'ai' && v.linkRationale ? { link_rationale: v.linkRationale } : {}),
         };
       });
-  /* The Accept payload's requirements: every requirement in the analysis result, from the reviewed links
-     (utils/reviewScores: the highest set score wins; a requirement with no set link is not activated, at 0). */
+  /** The Accept payload's requirements: every requirement in the analysis result, from the reviewed links
+   *  (utils/reviewScores: the highest set score wins; a requirement with no set link is not activated, at 0). */
   const buildRequirements = (re: Record<string, ReqQEdit>): RequirementAssessmentWire[] =>
     reviewedRequirementsWire((baseResult?.requirement_assessments ?? []) as Array<Record<string, any>>, re);
 
-  /* Gravity scores for recompute: every score the user changed (source "user") plus every untouched AI score
-     from the analysis (source "ai"), because recompute makes no AI calls. Untouched ROC scores (from unvalidated
-     answers) are left out, and the backend works them out again. */
+  /** The Accept payload's gravity scores: every score the user changed (source "user") plus every untouched AI
+   *  score from the analysis (source "ai"), because recompute makes no AI calls. Untouched ROC scores (from
+   *  unvalidated answers) are left out, and the backend works them out again. */
   const buildGravityScores = (ge: Record<string, GravityEdit>): GravityScoreWire[] =>
     Object.entries(ge)
       .filter(([, v]) => v.score !== v.aiScore || v.aiSource === 'ai_provider_score')
@@ -387,6 +404,9 @@ function ReviewAdjustPage() {
         };
       });
 
+  /** Send the reviewed numbers to `postRecompute`, cancelling an earlier request still running. Returns the accepted
+   *  result, which is also shown as `current`, or null when the page has nothing to review, the request was
+   *  cancelled, or it failed (the page then shows an error and keeps the edits). */
   const recompute = async (
     fe: Record<string, FactorEdit>, re: Record<string, ReqQEdit>, ge: Record<string, GravityEdit> = gravityEdits,
   ) => {
@@ -411,6 +431,8 @@ function ReviewAdjustPage() {
     } finally { setRecomputing(false); }
   };
 
+  /** Change a contribution's tier or value. The other follows: a tier sets the value to the middle of its band, a
+   *  value sets the tier whose band holds it. */
   const changeFactorQ = (qid: string, fid: string, patch: { tier?: Tier; value?: number }) => {
     setFactorEdits((prev) => {
       const key = `${qid}|${fid}`; const ex = prev[key]; if (!ex) return prev;
@@ -422,8 +444,8 @@ function ReviewAdjustPage() {
     });
   };
 
-  /* Set the user's free-text rationale for a (question, factor) contribution. It is saved with the edits and
-     sent with the contribution whenever buildFactorContribs includes that contribution. */
+  /** Set the user's free-text rationale for a (question, factor) contribution. It is saved with the edits and
+   *  sent with the contribution whenever buildFactorContribs includes that contribution. */
   const changeFactorRationale = (qid: string, fid: string, rationale: string) => {
     setFactorEdits((prev) => {
       const key = `${qid}|${fid}`; const ex = prev[key]; if (!ex) return prev;
@@ -431,6 +453,8 @@ function ReviewAdjustPage() {
       return { ...prev, [key]: { ...ex, rationale, resolution } };
     });
   };
+  /** Change a requirement link's tier, score or linked state. A tier sets the score to the middle of the
+   *  requirement's band; a score sets the tier whose band holds it. */
   const changeReqQ = (qid: string, reqId: string, patch: { tier?: Tier; score?: number; linked?: boolean }) => {
     setReqEdits((prev) => {
       const key = `${qid}|${reqId}`; const ex = prev[key]; if (!ex) return prev;
@@ -443,9 +467,9 @@ function ReviewAdjustPage() {
     });
   };
 
-  /* Set the user's free-text rationale for a (question, requirement) link. The rationale does not change
-     scoring (a requirement's difficulty is its highest linked score); it is saved with the edits and goes into
-     a saved scenario. */
+  /** Set the user's free-text rationale for a (question, requirement) link. The rationale does not change
+   *  scoring (a requirement's difficulty is its highest linked score); it is saved with the edits and goes into
+   *  a saved scenario. */
   const changeReqRationale = (qid: string, reqId: string, rationale: string) => {
     setReqEdits((prev) => {
       const key = `${qid}|${reqId}`; const ex = prev[key]; if (!ex) return prev;
@@ -454,9 +478,9 @@ function ReviewAdjustPage() {
     });
   };
 
-  /* Link an unlinked question to the selected requirement. The link starts at score 0 ("Not Set"), so the user
-     must choose a level (1 to the requirement's Large maximum) before Requirements can be accepted. A link the
-     AI did not make has aiLinked false, so it is recorded against the AI's original like any other change. */
+  /** Link an unlinked question to the selected requirement. The link starts at score 0 ("Not Set"), so the user
+   *  must choose a level (1 to the requirement's Large maximum) before Requirements can be accepted. A link the
+   *  AI did not make has aiLinked false, so it is recorded against the AI's original like any other change. */
   const linkReqQ = (qid: string, reqId: string) => {
     // A new link is Not Set (score 0) and needs a level, so the Requirements section's acceptance is cleared.
     setAcceptedReqs(false);
@@ -473,7 +497,7 @@ function ReviewAdjustPage() {
     });
   };
 
-  /* Change a provider's gravity score on a question; the tier follows the score. */
+  /** Change a provider's gravity score on a question; the tier follows the score. */
   const changeGravityScore = (qid: string, provider: string, score: number) => {
     setGravityEdits((prev) => {
       const key = gravityKey(qid, provider); const ex = prev[key]; if (!ex) return prev;
@@ -481,6 +505,7 @@ function ReviewAdjustPage() {
       return { ...prev, [key]: { ...ex, score, tier: tierForGravityScore(score, bands.gravity), resolution } };
     });
   };
+  /** Set the user's free-text rationale for a (question, provider) gravity score. */
   const changeGravityRationale = (qid: string, provider: string, rationale: string) => {
     setGravityEdits((prev) => {
       const key = gravityKey(qid, provider); const ex = prev[key]; if (!ex) return prev;
@@ -489,14 +514,17 @@ function ReviewAdjustPage() {
     });
   };
 
-  /* Accept a section. Any ⚠ value still open is accepted as it is (keeps its ROC score and rationale). */
+  /** Accept the factors section. Any ⚠ value still open is accepted as it is (keeps its ROC score and rationale). */
   const acceptFactors = () => { setFactorEdits((prev) => acceptOpenUnvalidated(prev)); setAcceptedFactors(true); };
+  /** Accept the requirements section: the open ⚠ links, as `acceptFactors` does. */
   const acceptReqs = () => { setReqEdits((prev) => acceptOpenUnvalidated(prev, (v) => v.linked)); setAcceptedReqs(true); };
+  /** Accept the gravity section: the open ⚠ scores, as `acceptFactors` does. */
   const acceptGravity = () => { setGravityEdits((prev) => acceptOpenUnvalidated(prev)); setAcceptedGravity(true); };
 
-  /* Accept and Continue: the one full calculation, from the reviewed numbers. On failure the page stays here
-     with the error: the stored result is review-stage (nothing is calculated yet), so it must never reach
-     Results. */
+  /** Accept and Continue: the one full calculation, from the reviewed numbers. It keeps the review-stage result as
+   *  `reviewResult`, stores the accepted result as `analysisResults` and opens Results. On failure the page stays
+   *  here with the error: the stored result is review-stage (nothing is calculated yet), so it must never reach
+   *  Results. */
   const acceptAndContinue = async () => {
     const result = await recompute(factorEdits, reqEdits);
     if (!result) return;
@@ -518,8 +546,10 @@ function ReviewAdjustPage() {
   }
 
   const detailPanel: React.CSSProperties = { marginTop: 12, padding: 16, border: `1px solid ${isDark ? '#2a3a4a' : '#e9ebed'}`, borderRadius: 8, background: isDark ? '#1a2332' : '#ffffff', color: isDark ? '#d1d5db' : '#0f1b2d' };
+  /** The open or closed marker on a tile. */
   const caret = (open: boolean) => <span style={{ position: 'absolute', top: 6, left: 8, fontSize: 16, color: '#0972d3' }}>{open ? '▾' : '▸'}</span>;
 
+  /** One factor or requirement tile: its id, title, number and badge, selectable with the keyboard. */
   const tile = (id: string, title: string, numberText: string, cls: string, selected: boolean, onClick: () => void, badge?: string, marked?: boolean) => (
     <div key={id} className={cls}
       style={{ padding: '12px 14px', borderRadius: 8, border: selected ? '2px solid #0972d3' : '1px solid', cursor: 'pointer', position: 'relative', paddingLeft: 20 }}
@@ -538,10 +568,13 @@ function ReviewAdjustPage() {
   const factorIds = Object.keys(current?.factor_assessments ?? {});
   const reqs = (current?.requirement_assessments ?? []) as any[];
 
+  /** Select a factor on the factor map, or deselect it when it is already selected. */
   const selectFactor = (fid: string) => { setSelFactor((p) => (p === fid ? null : fid)); setOpenFactorQ(null); };
+  /** Select a requirement on the requirement map, or deselect it when it is already selected. */
   const selectReq = (rid: string) => { setSelReq((p) => (p === rid ? null : rid)); setOpenReqQ(null); };
 
-  /* Question detail in the factor map, for the selected factor or, with none selected, for every candidate factor */
+  /** The detail panel of a question on the factor map: for the selected factor its link assessment, severity grid,
+   *  rationale, calculation and the controls to change it; with none selected, every factor the question can affect. */
   const factorQuestionDetail = (qid: string) => {
     const info = questionInfo(qid);
     const common = (<><Box>{info.text}</Box><Box variant="small"><strong>Your response:</strong> <AnswerText source={info.answer} /></Box></>);
@@ -812,7 +845,8 @@ function ReviewAdjustPage() {
     );
   };
 
-  /* Question detail in the requirement map (needs a selected requirement) */
+  /** The detail panel of a question on the requirement map. It needs a selected requirement: its link assessment,
+   *  severity grid and the controls to link, unlink and change the link. */
   const reqQuestionDetail = (qid: string) => {
     const info = questionInfo(qid);
     const common = (<><Box>{info.text}</Box><Box variant="small"><strong>Your response:</strong> <AnswerText source={info.answer} /></Box></>);
@@ -933,6 +967,7 @@ function ReviewAdjustPage() {
     );
   };
 
+  /** A map of every question as a chip, grouped by section, with the detail panel of the open question. */
   const questionMap = (
     mode: 'factor' | 'req',
     chipClass: (qid: string) => string,

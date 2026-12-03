@@ -25,6 +25,7 @@ export default function Home() {
   const scenarioInputRef = useRef<HTMLInputElement>(null);
   const reportInputRef = useRef<HTMLInputElement>(null);
 
+  /** Read a scenario file: validate it, clear the earlier assessment, keep it as `uploadedScenario` and open Upload Review. An invalid file shows an alert. */
   const handleScenarioUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -43,6 +44,7 @@ export default function Home() {
     reader.readAsText(file);
   };
 
+  /** Read a saved report: validate it, clear the earlier assessment, put its result, workload, priorities, answers, review edits, completion and configuration into the session keys Results reads, and open Results. A report built on an incomplete assessment is flagged for acknowledgement. An invalid file shows an alert. */
   const handleReportUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;

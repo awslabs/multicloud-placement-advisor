@@ -36,7 +36,9 @@ export interface DriverPointsLost {
 const SUMMARY_TABLE_FONT_PX = 12;
 
 type Record_ = Record<string, unknown>;
+/** Whether the value is a plain object (not null, not an array). */
 const isRecord = (value: unknown): value is Record_ => typeof value === 'object' && value !== null && !Array.isArray(value);
+/** The value when it is a finite number, else 0. */
 const num = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) ? value : 0);
 
 /** The applicable requirement with the highest difficulty that activates this driver. */

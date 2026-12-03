@@ -72,6 +72,8 @@ class BedrockToolCaller:
         max_tokens: int | None = None,
         read_timeout: int = STAGE_READ_TIMEOUT_S,
     ):
+        """Create the caller: the model (``BEDROCK_MODEL_ID`` unless given), the output token limit, and a
+        bedrock-runtime client with adaptive retries unless ``client`` is given."""
         self.model_id = resolve_bedrock_model_id(model_id)
         self.max_tokens = max_tokens or output_token_limit()
         self.client = client or boto3.client(
