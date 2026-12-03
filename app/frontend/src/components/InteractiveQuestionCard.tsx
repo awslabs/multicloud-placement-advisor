@@ -2,7 +2,7 @@
  * The question card on pages/Assessment: the question, its context and examples, a Yes/No choice and, for a
  * Yes, the answer text. A decision-point question takes one text per selected provider; a workload question
  * takes a single text. The providers offered come from the workload saved in session storage by Workload
- * Context. Every change is reported to the page through `onAnswer`.
+ * Context. Every change is reported to the page through `onAnswer`. With `disabled`, the answer cannot be changed.
  */
 import { isDecisionQuestion } from '../utils/questionSections';
 import React, { useState } from 'react';
@@ -45,6 +45,9 @@ interface InteractiveQuestionCardProps {
   question: Question;
   answer: CardAnswer | null;
   onAnswer: (answer: CardAnswer) => void;
+  /** Lock the Yes/No choice, the provider toggles and the answer text (the page sets it while a check or the
+   *  analysis runs). */
+  disabled?: boolean;
 }
 
 const CURRENT_SUFFIX = ' (current)';
@@ -89,6 +92,7 @@ export const InteractiveQuestionCard: React.FC<InteractiveQuestionCardProps> = (
   question,
   answer,
   onAnswer,
+  disabled = false,
 }) => {
   const [hasDependency, setHasDependency] = useState<boolean | null>(answer?.hasDependency ?? null);
   const [showNotes, setShowNotes] = useState(answer?.hasDependency === true);
@@ -212,8 +216,8 @@ export const InteractiveQuestionCard: React.FC<InteractiveQuestionCardProps> = (
               onChange={({ detail }) => handleYesNo(detail.value)}
               value={hasDependency === null ? null : hasDependency ? 'yes' : 'no'}
               items={[
-                { value: 'yes', label: 'Yes' },
-                { value: 'no', label: 'No' },
+                { value: 'yes', label: 'Yes', disabled },
+                { value: 'no', label: 'No', disabled },
               ]}
             />
 
@@ -225,6 +229,7 @@ export const InteractiveQuestionCard: React.FC<InteractiveQuestionCardProps> = (
                   <Toggle
                     key={provider}
                     checked={selectedProviders.includes(provider)}
+                    disabled={disabled}
                     onChange={({ detail }) => handleProviderToggle(provider, detail.checked)}
                   >
                     {provider}
@@ -234,6 +239,7 @@ export const InteractiveQuestionCard: React.FC<InteractiveQuestionCardProps> = (
                   <span key={provider} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                     <Toggle
                       checked={selectedProviders.includes(provider)}
+                      disabled={disabled}
                       onChange={({ detail }) => handleProviderToggle(provider, detail.checked)}
                     >
                       {provider}
@@ -269,6 +275,7 @@ export const InteractiveQuestionCard: React.FC<InteractiveQuestionCardProps> = (
               >
                 <Textarea
                   value={providerDetails[provider] || ''}
+                  disabled={disabled}
                   onChange={({ detail }) => handleProviderDetailsChange(provider, detail.value)}
                   rows={5}
                   placeholder={`Details for ${provider}...`}
@@ -284,6 +291,7 @@ export const InteractiveQuestionCard: React.FC<InteractiveQuestionCardProps> = (
           <FormField label="Please provide details:" constraintText={characterCount(providerDetails['GENERAL'] || '')}>
             <Textarea
               value={providerDetails['GENERAL'] || ''}
+              disabled={disabled}
               onChange={({ detail }) => {
                 const text = detail.value.slice(0, ANSWER_MAX_CHARS);
                 setProviderDetails({ GENERAL: text });

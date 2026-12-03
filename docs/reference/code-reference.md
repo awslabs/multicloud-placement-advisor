@@ -646,6 +646,7 @@ The web app is a single-page application written in TypeScript with React 18, bu
   - Text is capped at `ANSWER_MAX_CHARS` (`app/frontend/src/utils/adapters.ts`), which mirrors the backend limit.
   - The question type comes from `isDecisionQuestion` (`app/frontend/src/utils/questionSections.ts`), never from the id.
   - Providers are read from `workloadInfo` in `sessionStorage`; shown labels are mapped back to ids through `providerIdByLabel`.
+  - `disabled` locks every control (the Yes/No choice, the provider toggles, the text boxes). A new control must take it too, or it can change an answer while it is being checked.
   - Covered by `app/frontend/src/components/InteractiveQuestionCard.test.tsx`, `app/frontend/src/utils/providerLabels.test.ts`.
 
 #### `app/frontend/src/components/JourneyBar.tsx`
@@ -800,7 +801,8 @@ The web app is a single-page application written in TypeScript with React 18, bu
   - A request in flight is aborted when the page unmounts.
   - The question whose answer is not validated is kept in the page state and in the `sessionStorage` key `unvalidatedAnswer` (`UNVALIDATED_ANSWER_KEY` in `app/frontend/src/utils/session.ts`), so a reload reopens that question. It is never written to a scenario or report file, and the stored completion state does not change: the page only draws that question as not answered on the progress bar.
   - Back and the progress bar must go through `requestGoTo`, not `goTo`, or they skip the block; `goTo` is for the moves `handleNext` and `handleSkipValidation` make after they clear the mark.
-  - Covered by `app/frontend/src/pages/Assessment.unvalidated.test.tsx` and `app/frontend/src/pages/Assessment.submit.test.tsx`.
+  - The card is locked (`disabled={validating}`) while the answer check runs. `handleNext` stores the check result on the answer as it was sent, so an edit made during the check would be overwritten, or marked validated without being checked.
+  - Covered by `app/frontend/src/pages/Assessment.unvalidated.test.tsx`, `app/frontend/src/pages/Assessment.submit.test.tsx` and `app/frontend/src/pages/Assessment.lock.test.tsx`.
 
 #### `app/frontend/src/pages/UploadReview.tsx`
 

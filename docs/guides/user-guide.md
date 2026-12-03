@@ -141,6 +141,8 @@ When you click **Validate & Continue** (on the last question, **Get Findings**),
 - **If the check itself fails,** you see "This answer could not be checked" with **Retry check** and **Continue without validation**.
 - **A very short answer**, under 10 characters, is sent back straight away, without the AI, asking for more detail.
 
+While the check runs, you cannot change the answer: the Yes/No choice, the provider toggles and the text boxes are locked. They unlock when the check asks for more detail or fails, and the next question opens when it passes.
+
 **If you change an answer,** it is not validated until you check it or move on without checking. While the question you are on has an answer that is not validated, you cannot go back, click another question on the progress bar, or click **Save Scenario**. If you try, you see **Your answer is not validated**: you cannot continue without selecting **Validate & Continue** (**Get Findings** on the last question) or **Continue without validation**. Select one, then go back, jump or save again. This applies to a new answer you have not checked as well as to a change to one you have.
 
 Validation sets each answer's tier for the question. The analysis keeps that tier when it scores gravity and requirements, and sets the score within it. For each factor an answer can affect, the analysis decides the factor's own tier from the factor's criteria (see [Sizing Factors](../explanation/ai/sizing-factors.md)).

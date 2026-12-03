@@ -2,7 +2,7 @@
  * Tests for InteractiveQuestionCard and AnswerText, rendered into a real DOM node with React and a workload
  * in sessionStorage (no backend). A Yes reports its text by question type: providerAnswers per provider for a
  * decision question, workloadAnswer for a workload question, never a joined string. Every box shows how many
- * of its 2,000 characters are used and stops at 2,000. AnswerText shows each provider's entry beside its label.
+ * of its 2,000 characters are used and stops at 2,000. With `disabled`, every control in the card is locked. AnswerText shows each provider's entry beside its label.
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -70,6 +70,29 @@ describe('InteractiveQuestionCard', () => {
     const no = [...host.querySelectorAll('input[type="radio"]')].find((r) => (r as HTMLInputElement).value === 'no') as HTMLInputElement;
     act(() => no.click());
     expect(lastAnswer(onAnswer)).toEqual({ hasDependency: false });
+  });
+
+  it('with disabled, locks the Yes/No choice, the provider toggles and the answer text', () => {
+    const onAnswer = vi.fn();
+    const props = { question: question('DPQ_G001'), answer: { hasDependency: true, providerAnswers: { aws: '8TB' } }, onAnswer };
+    render(<InteractiveQuestionCard {...props} disabled />);
+    const radios = [...host.querySelectorAll('input[type="radio"]')] as HTMLInputElement[];
+    const toggles = [...host.querySelectorAll('input[type="checkbox"]')] as HTMLInputElement[];
+    expect(radios).toHaveLength(2);
+    expect(toggles.length).toBeGreaterThan(0);
+    expect(radios.every((r) => r.disabled)).toBe(true);
+    expect(toggles.every((t) => t.disabled)).toBe(true);
+    expect((host.querySelector('textarea') as HTMLTextAreaElement).disabled).toBe(true);
+
+    render(<InteractiveQuestionCard {...props} />);
+    expect(radios.some((r) => r.disabled)).toBe(false);
+    expect(toggles.some((t) => t.disabled)).toBe(false);
+    expect((host.querySelector('textarea') as HTMLTextAreaElement).disabled).toBe(false);
+  });
+
+  it('with disabled, locks the text of a workload question', () => {
+    render(<InteractiveQuestionCard question={question('WCQ001')} answer={{ hasDependency: true, workloadAnswer: 'abc' }} onAnswer={vi.fn()} disabled />);
+    expect((host.querySelector('textarea') as HTMLTextAreaElement).disabled).toBe(true);
   });
 
   it('counts characters with thousands separators', () => {

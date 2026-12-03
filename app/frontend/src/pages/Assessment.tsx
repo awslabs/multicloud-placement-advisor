@@ -478,6 +478,7 @@ const Assessment: FC = () => {
           question={currentQuestion}
           answer={currentAnswer}
           onAnswer={handleAnswer}
+          disabled={validating}
         />
 
         {followUpQuestions.length > 0 && (

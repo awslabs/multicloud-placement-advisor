@@ -94,6 +94,8 @@ An answer you change, or type for the first time, is not validated until you che
 - **Validate & Continue** (**Get Findings** on the last question) — check the answer now.
 - **Continue without validation** — keep the answer unvalidated, as above. Its earlier check result, if it had one, is dropped, so the answer is sized by the fixed calculation, not by a tier from the text it replaces.
 
+While the check runs, the answer is locked, so the tier it gives always belongs to the text you see. The answer unlocks when the check asks for more detail or fails.
+
 While an answer is not validated, its cell on the progress bar is grey, as for a question not answered. Select one, then go back, jump or save again.
 
 ---
