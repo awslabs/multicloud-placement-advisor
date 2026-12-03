@@ -32,7 +32,7 @@ import {
   mergeAnswerValidationMetadata,
   recordAnswerValidationEvent,
 } from '../utils/answerValidation';
-import { readSessionJson } from '../utils/session';
+import { readSessionJson, UNVALIDATED_ANSWER_KEY } from '../utils/session';
 import { RERUN_ANALYSIS_KEY, REVIEW_RESULT_KEY } from '../utils/reviewReturn';
 import SpaceBetween from '@cloudscape-design/components/space-between';
 import Button from '@cloudscape-design/components/button';
@@ -48,6 +48,16 @@ const readValidatedWorkloadInfo = (): WorkloadInfo => {
   const stored = sessionStorage.getItem('workloadInfo');
   if (!stored) throw new Error('Missing workload context.');
   return workloadContextFromWire(JSON.parse(stored), { strictTargets: true });
+};
+
+/** Whether the card's answer is the stored one: the same Yes or No and the same texts, whatever the order of the providers. */
+const sameAnswer = (stored: StoredAnswer | undefined, card: CardAnswer): boolean => {
+  const texts = (byProvider?: Record<string, string>) =>
+    JSON.stringify(Object.entries(byProvider ?? {}).sort(([a], [b]) => a.localeCompare(b)));
+  return stored !== undefined
+    && stored.hasDependency === card.hasDependency
+    && texts(stored.providerAnswers) === texts(card.providerAnswers)
+    && (stored.workloadAnswer ?? '') === (card.workloadAnswer ?? '');
 };
 
 /** Store the answer check's per-provider scores on the answer. */
@@ -77,6 +87,13 @@ const Assessment: FC = () => {
   // A failed answer check or analysis: shown with its causes and a Retry button. No substitute result is used.
   const [validationFailure, setValidationFailure] = useState<AiFailure | null>(null);
   const [analysisFailure, setAnalysisFailure] = useState<AiFailure | null>(null);
+  // The question whose answer has changed since it was last validated or skipped, kept in sessionStorage too so a
+  // reload keeps it. While it is the open question the user cannot leave it (see requestGoTo).
+  const [unvalidatedQuestionId, setUnvalidatedQuestionId] = useState<string | null>(
+    () => sessionStorage.getItem(UNVALIDATED_ANSWER_KEY),
+  );
+  // Set when the user tried to leave an unvalidated answer: shows the warning above the buttons.
+  const [showUnvalidatedWarning, setShowUnvalidatedWarning] = useState(false);
   const controllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -105,6 +122,25 @@ const Assessment: FC = () => {
     return () => controller.abort();
   }, [navigate]);
 
+  /** Mark a question as having an answer that is not validated, or clear the mark with null. The mark is kept in
+   *  sessionStorage as well, so a reload keeps it. Setting or clearing it hides the warning. */
+  const setUnvalidated = (questionId: string | null) => {
+    setUnvalidatedQuestionId(questionId);
+    setShowUnvalidatedWarning(false);
+    if (questionId) sessionStorage.setItem(UNVALIDATED_ANSWER_KEY, questionId);
+    else sessionStorage.removeItem(UNVALIDATED_ANSWER_KEY);
+  };
+
+  /** After a load or a reload, open the question whose answer is not validated, so the user meets it before
+   *  anything else. A question that is not among the questions shown has nothing to leave, so its mark is dropped. */
+  const openUnvalidatedQuestion = (shown: Question[]) => {
+    const markedId = sessionStorage.getItem(UNVALIDATED_ANSWER_KEY);
+    if (!markedId) return;
+    const index = shown.findIndex((q) => q.id === markedId);
+    if (index >= 0) setCurrentIndex(index);
+    else setUnvalidated(null);
+  };
+
   const loadData = async () => {
     setLoading(true);
     setError(null);
@@ -120,7 +156,9 @@ const Assessment: FC = () => {
         if (issuesStr) {
           const issues = JSON.parse(issuesStr);
           const issueIds = issues.map((i: any) => i.questionId);
-          setQuestions(questionsData.filter((q: Question) => issueIds.includes(q.id)));
+          const shown = questionsData.filter((q: Question) => issueIds.includes(q.id));
+          setQuestions(shown);
+          openUnvalidatedQuestion(shown);
         }
       } else {
         setQuestions(questionsData);
@@ -132,6 +170,7 @@ const Assessment: FC = () => {
           const resumeIdx = questionsData.findIndex((q: Question) => q.id === resumeId);
           if (resumeIdx >= 0) setCurrentIndex(resumeIdx);
         }
+        openUnvalidatedQuestion(questionsData);
       }
     } catch (err) {
       console.error('Failed to load questions:', err);
@@ -149,8 +188,11 @@ const Assessment: FC = () => {
     }
   }, [currentIndex, questions, uploadMode, validationIssuesMap]);
 
+  /** Store the card's answer. When it differs from the stored one (Yes or No, or any text), the question is marked
+   *  as not validated until the user validates it or continues without validation. */
   const handleAnswer = (value: CardAnswer) => {
     const questionId = questions[currentIndex].id;
+    if (!sameAnswer(answers.get(questionId), value)) setUnvalidated(questionId);
     // The card's text objects replace the previous ones (a No, or a removed provider, clears them).
     const { providerAnswers: _providers, workloadAnswer: _workload, ...previous } = answers.get(questionId) ?? {};
     const newAnswers = new Map(answers);
@@ -252,6 +294,7 @@ const Assessment: FC = () => {
     }
     setFollowUpQuestions([]);
     // The answer passed its check, or had no text to check: mark the question validated (green).
+    setUnvalidated(null);
     markCompletion(questions[currentIndex].id, 'validated');
     if (currentIndex < questions.length - 1) { goTo(currentIndex + 1); }
     else {
@@ -270,17 +313,31 @@ const Assessment: FC = () => {
       // The user chose to continue without validation: mark it skipped (amber); the analysis uses ROC for it.
       markCompletion(question.id, 'skipped');
       clearCheckResult(question.id);
+      setUnvalidated(null);
     }
     setFollowUpQuestions([]);
     if (currentIndex < questions.length - 1) { goTo(currentIndex + 1); }
     else { void handleSubmit(); }
   };
 
-  const handleBack = () => { if (currentIndex > 0) goTo(currentIndex - 1); };
+  /** Whether the open question has an answer that is not validated, so the user cannot leave it yet. */
+  const isLeavingBlocked = () => unvalidatedQuestionId !== null && unvalidatedQuestionId === questions[currentIndex]?.id;
+
+  /** Open another question on the user's request (Back, or a click on the progress bar). An answer that is not
+   *  validated stays open and shows the warning: the user must validate it or continue without validation first. */
+  const requestGoTo = (index: number) => {
+    if (index === currentIndex) return;
+    if (isLeavingBlocked()) { setShowUnvalidatedWarning(true); return; }
+    goTo(index);
+  };
+
+  const handleBack = () => { if (currentIndex > 0) requestGoTo(currentIndex - 1); };
 
   // Save the assessment so far as a scenario file, built the same way as "Save Scenario" on Results.
   // Unanswered questions are left out of the file and their completion stays not_answered.
   const handleSaveScenario = () => {
+    // An answer that is not validated is not saved with its old result: the user validates it or continues first.
+    if (isLeavingBlocked()) { setShowUnvalidatedWarning(true); return; }
     const scenario = buildScenarioFromSession();
     downloadJson(scenario, scenarioFilename(scenario.workload_context.name));
   };
@@ -388,7 +445,14 @@ const Assessment: FC = () => {
     }>
       <SpaceBetween size="l">
         {/* Per-question progress: one heatmap cell per question; selecting a cell opens that question. */}
-        <ProgressBar questions={questions} currentIndex={currentIndex} completion={completion} onSelect={goTo} />
+        {/* An answer that is not validated shows as not answered until it is validated or skipped. This is only how the bar
+            draws it: the stored completion (and so every scenario and report file) is unchanged. */}
+        <ProgressBar
+          questions={questions}
+          currentIndex={currentIndex}
+          completion={unvalidatedQuestionId ? { ...completion, [unvalidatedQuestionId]: 'not_answered' } : completion}
+          onSelect={requestGoTo}
+        />
 
         {analysisFailure && !analyzing && (
           <FailurePanel
@@ -451,22 +515,34 @@ const Assessment: FC = () => {
           />
         )}
 
+        {/* The user tried to leave (Back, the progress bar or Save Scenario) while this answer is not validated. */}
+        {showUnvalidatedWarning && isLeavingBlocked() && !validationFailure && followUpQuestions.length === 0 && (
+          <Alert type="warning" header="Your answer is not validated">
+            You cannot continue without selecting <strong>Validate &amp; Continue</strong> or <strong>Continue without validation</strong>.
+          </Alert>
+        )}
+
         <SpaceBetween size="xs" direction="horizontal">
           <Button onClick={handleBack} disabled={currentIndex === 0}>Back</Button>
 
           {validationFailure ? null : followUpQuestions.length > 0 ? (
             <>
               <Button variant="primary" onClick={handleNext} disabled={validating} loading={validating}>
-                ✓ Validate Update & Continue
+                Validate & Continue
               </Button>
               <Button onClick={handleSkipValidation}>
-                Continue Without Update →
+                Continue without validation
               </Button>
             </>
           ) : (
-            <Button variant="primary" onClick={handleNext} disabled={!canProceed} loading={validating || analyzing}>
-              {analyzing ? 'Analyzing...' : isLastQuestion ? 'Get Findings' : 'Validate & Continue'}
-            </Button>
+            <>
+              <Button variant="primary" onClick={handleNext} disabled={!canProceed} loading={validating || analyzing}>
+                {analyzing ? 'Analyzing...' : isLastQuestion ? 'Get Findings' : 'Validate & Continue'}
+              </Button>
+              {isLeavingBlocked() && (
+                <Button onClick={handleSkipValidation} disabled={validating || analyzing}>Continue without validation</Button>
+              )}
+            </>
           )}
         </SpaceBetween>
       </SpaceBetween>

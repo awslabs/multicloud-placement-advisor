@@ -675,7 +675,7 @@ The web app is a single-page application written in TypeScript with React 18, bu
 #### `app/frontend/src/components/ProgressBar.tsx`
 
 - **Language:** TypeScript (React, TSX; Cloudscape design tokens).
-- **What it does:** The assessment progress strip: one clickable cell per question, grouped by section, coloured by completion state (validated, continued without validation, not answered) with the current question outlined. A summary line shows the position and the count per state.
+- **What it does:** The assessment progress strip: one clickable cell per question, grouped by section, coloured by completion state (validated, continued without validation, not answered) with the current question outlined. A summary line shows the position and the count per state. It draws the `completion` it is given: the Assessment page passes `not_answered` for a question whose answer is not validated.
 - **Used by:** `app/frontend/src/pages/Assessment.tsx`.
 - **Before you change it:**
   - Status is also shown by a symbol and an `aria-label`, never by colour alone; keep both.
@@ -790,13 +790,16 @@ The web app is a single-page application written in TypeScript with React 18, bu
 #### `app/frontend/src/pages/Assessment.tsx`
 
 - **Language:** TypeScript (React, TSX; React Router, Cloudscape).
-- **What it does:** Steps through the questions with `InteractiveQuestionCard` and `ProgressBar`. "Next" runs the answer check (`validateAnswer`) on any Yes with text: follow-up questions stop the user, a pass stores the tier and evidence on the answer and marks the question `validated`, and a failure shows `FailurePanel` with Retry or "Continue without validation" (marks it `skipped` and drops any earlier check result). After the last question it calls `submitAnalysis`, merges answer-validation metadata, stores `analysisResults` and opens `/review`. It also saves a scenario mid-assessment and runs in an upload mode that shows only the questions an upload flagged.
+- **What it does:** Steps through the questions with `InteractiveQuestionCard` and `ProgressBar`. "Next" runs the answer check (`validateAnswer`) on any Yes with text: follow-up questions stop the user, a pass stores the tier and evidence on the answer and marks the question `validated`, and a failure shows `FailurePanel` with Retry or "Continue without validation" (marks it `skipped` and drops any earlier check result). An answer the user changes (or types for the first time) is not validated until one of those two happens: Back, a click on the progress bar and Save Scenario are blocked with a warning while it is open (`requestGoTo`, `isLeavingBlocked`). After the last question it calls `submitAnalysis`, merges answer-validation metadata, stores `analysisResults` and opens `/review`. It also saves a scenario mid-assessment and runs in an upload mode that shows only the questions an upload flagged.
 - **Used by:** `app/frontend/src/App.tsx` (route `/assessment`).
 - **Before you change it:**
   - Answers, completion and validation events live in `sessionStorage` (`answers`, `questionCompletion`, `answerValidationMetadata`); `app/frontend/src/utils/scenarioFile.ts` reads them back.
   - The analysis request builds `driver_priorities` from a fixed list of driver ids, the same ids as `DriverPriorities` in `app/frontend/src/types/contracts.ts` and `DriverPrioritiesRequest` in the backend; a new driver needs adding in all of them, or its priority is not sent.
   - It re-validates `workloadInfo` with `strictTargets` and returns to `/workload-context` if it is invalid.
   - A request in flight is aborted when the page unmounts.
+  - The question whose answer is not validated is kept in the page state and in the `sessionStorage` key `unvalidatedAnswer` (`UNVALIDATED_ANSWER_KEY` in `app/frontend/src/utils/session.ts`), so a reload reopens that question. It is never written to a scenario or report file, and the stored completion state does not change: the page only draws that question as not answered on the progress bar.
+  - Back and the progress bar must go through `requestGoTo`, not `goTo`, or they skip the block; `goTo` is for the moves `handleNext` and `handleSkipValidation` make after they clear the mark.
+  - Covered by `app/frontend/src/pages/Assessment.unvalidated.test.tsx`.
 
 #### `app/frontend/src/pages/UploadReview.tsx`
 

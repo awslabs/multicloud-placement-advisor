@@ -137,9 +137,11 @@ You can't continue from a **Yes** without details.
 
 When you click **Validate & Continue** (on the last question, **Get Findings**), the AI checks your answer against the question's **severity tiers** (Small, Medium, Large). For a question with providers, it checks each provider's details separately. The answer passes only when every provider you named has enough detail to place it in a tier.
 
-- **If it needs more detail,** you see "Please add these details to your answer, in your own words:" with follow-up questions, and a reminder that the answer is checked on its own, so a reply like "c" cannot be understood. Add the details to your answer in a full sentence. They cover every provider that is missing detail in one go. Each follow-up carries a badge showing where it came from: ORG-KB (your organisation's knowledge), EXT-KB (external knowledge), MIXED-KB (both) or AI-DERIVED (the AI, with no knowledge source). Click **✓ Validate Update & Continue** to send your extra detail, or **Continue Without Update →** to move on.
+- **If it needs more detail,** you see "Please add these details to your answer, in your own words:" with follow-up questions, and a reminder that the answer is checked on its own, so a reply like "c" cannot be understood. Add the details to your answer in a full sentence. They cover every provider that is missing detail in one go. Each follow-up carries a badge showing where it came from: ORG-KB (your organisation's knowledge), EXT-KB (external knowledge), MIXED-KB (both) or AI-DERIVED (the AI, with no knowledge source). Click **Validate & Continue** to send your extra detail, or **Continue without validation** to move on.
 - **If the check itself fails,** you see "This answer could not be checked" with **Retry check** and **Continue without validation**.
 - **A very short answer**, under 10 characters, is sent back straight away, without the AI, asking for more detail.
+
+**If you change an answer,** it is not validated until you check it or move on without checking. While the question you are on has an answer that is not validated, you cannot go back, click another question on the progress bar, or click **Save Scenario**. If you try, you see **Your answer is not validated**: you cannot continue without selecting **Validate & Continue** (**Get Findings** on the last question) or **Continue without validation**. Select one, then go back, jump or save again. This applies to a new answer you have not checked as well as to a change to one you have.
 
 Validation sets each answer's tier for the question. The analysis keeps that tier when it scores gravity and requirements, and sets the score within it. For each factor an answer can affect, the analysis decides the factor's own tier from the factor's criteria (see [Sizing Factors](../explanation/ai/sizing-factors.md)).
 
@@ -150,10 +152,10 @@ At the top of the page is a progress bar with one cell per question, grouped by 
 | Cell | Means |
 |------|-------|
 | ✓ green | Answered and validated (or a No, which needs no check) |
-| ! amber | Answered, but you moved on with **Continue without validation** or **Continue Without Update →** |
-| grey | Not answered yet |
+| ! amber | Answered, but you moved on with **Continue without validation** |
+| grey | Not answered yet, or an answer that is not validated (you changed it, or typed it and have not checked it) |
 
-Click any cell to jump to that question.
+Click any cell to jump to that question, unless the question you are on has an answer that is not validated (see above).
 
 An amber answer is not sized by the AI. It gets a fixed value calculated with the Rank-Order Centroid method, from how many examples each factor it affects has in each tier (for readiness), or how many findings the question has in each tier (for gravity and requirements) (see [Calculation Methods](../reference/calculation-methods.md)). You can change it in Review & Adjust.
 
@@ -161,7 +163,7 @@ The bar along the bottom of the screen shows where you are in the whole journey:
 
 #### Saving and returning
 
-**Save Scenario**, at the top of the Assessment page, downloads your answers so far, including which questions are validated, amber or not answered. Upload the file later with **Upload Scenario** to carry on (see [Path B](#path-b-upload-a-scenario)).
+**Save Scenario**, at the top of the Assessment page, downloads your answers so far, including which questions are validated, amber or not answered. You cannot save while the question you are on has an answer that is not validated: select **Validate & Continue** or **Continue without validation** first. Upload the file later with **Upload Scenario** to carry on (see [Path B](#path-b-upload-a-scenario)).
 
 #### Decisions You'll Make
 
@@ -355,6 +357,7 @@ Click **Generate PDF Report**. The button shows **Generating…** for a few seco
 | You see | What it means | What to do |
 |---|---|---|
 | **Unable to load configuration** (Workload Context) or **Unable to load assessment** | The page could not fetch the questions or settings from the app | Click **Retry**. If it keeps failing, check you are still signed in, or ask whoever runs the deployment |
+| **Your answer is not validated** | You changed the answer on this question, or typed one you have not checked, and tried to go back, jump to another question or save | Select **Validate & Continue** to check it, or **Continue without validation** to keep it unvalidated, then repeat what you were doing |
 | **This answer could not be checked** | The AI check on one answer failed | Click **Retry check**, or **Continue without validation** to move on with the answer unvalidated |
 | **The analysis failed** | One of the analysis tasks failed; the cause is shown, and no partial result is kept | Click **Retry analysis**. Your answers are kept |
 | **Scenario could not be processed** | The uploaded scenario file could not be read | Click **Retry**, or check you uploaded a scenario file saved by the tool |

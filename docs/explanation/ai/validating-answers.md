@@ -1,6 +1,6 @@
 # Validating Your Answers
 
-How the AI checks each answer while you take the assessment: what it reads, what it decides, how its decision is checked, and what you see. This happens every time you click **Validate & Continue** (on the last question, **Get Findings**; after follow-up questions, **✓ Validate Update & Continue**).
+How the AI checks each answer while you take the assessment: what it reads, what it decides, how its decision is checked, and what you see. This happens every time you click **Validate & Continue** (on the last question, **Get Findings**).
 
 Part of [How the AI Is Used](./how-the-ai-is-used.md).
 
@@ -82,8 +82,19 @@ The AI bases each question on the knowledge file: on your organisation's own fin
 
 "Please add these details to your answer, in your own words:", the follow-up questions, and a reminder that the answer is checked on its own. Each question has a badge for its source: **ORG-KB**, **EXT-KB**, **MIXED-KB** or **AI-DERIVED**.
 
-- **✓ Validate Update & Continue** checks your edited answer. Add the details as a full sentence first.
-- **Continue Without Update →** keeps the answer as it is, unvalidated. It is sized later by a fixed calculation, as below.
+- **Validate & Continue** checks your edited answer. Add the details as a full sentence first.
+- **Continue without validation** keeps the answer as it is, unvalidated. It is sized later by a fixed calculation, as below.
+
+---
+
+## When you change an answer
+
+An answer you change, or type for the first time, is not validated until you check it or continue without validation. While the question you are on has such an answer, you cannot go back, jump to another question with the progress bar, or save your scenario. If you try, you see **Your answer is not validated**, with the two ways forward:
+
+- **Validate & Continue** (**Get Findings** on the last question) — check the answer now.
+- **Continue without validation** — keep the answer unvalidated, as above. Its earlier check result, if it had one, is dropped, so the answer is sized by the fixed calculation, not by a tier from the text it replaces.
+
+While an answer is not validated, its cell on the progress bar is grey, as for a question not answered. Select one, then go back, jump or save again.
 
 ---
 

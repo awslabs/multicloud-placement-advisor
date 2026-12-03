@@ -68,7 +68,7 @@ Some questions affect no factor. They still create provider gravity, and a Yes c
 
 When you click **Validate & Continue**, the AI checks that your answer has enough detail and gives it a **tier**: Small, Medium or Large. That tier is kept for the requirements your answer shows. Factors are judged separately, each against its own test. See [Validating your answers](./ai/validating-answers.md).
 
-An answer you move on from with **Continue without validation** or **Continue Without Update →** (amber on the progress bar) has no AI tier. It is sized by a fixed calculation instead, as described in [step 3](#factors).
+An answer you move on from with **Continue without validation** (amber on the progress bar) has no AI tier. It is sized by a fixed calculation instead, as described in [step 3](#factors).
 
 ### When you finish the questions
 

@@ -1,6 +1,10 @@
 /* The assessment's sessionStorage state: the keys that belong to one assessment, clearing them, and a safe JSON
    read. */
 
+/** sessionStorage key of the question whose answer changed since it was last validated or skipped (Assessment). It
+ *  is kept only in the browser: no scenario or report file holds it. */
+export const UNVALIDATED_ANSWER_KEY = 'unvalidatedAnswer';
+
 /** Every sessionStorage key that belongs to the current assessment; other keys (such as sign-in state) are kept. */
 const ASSESSMENT_SESSION_KEYS = [
   'uploadedScenario',
@@ -20,6 +24,7 @@ const ASSESSMENT_SESSION_KEYS = [
   'questionCompletion',
   'resumeQuestionId',
   'reportIncompleteAck',
+  UNVALIDATED_ANSWER_KEY,
 ] as const;
 
 /** Remove every assessment key from sessionStorage, to start a new assessment. */
