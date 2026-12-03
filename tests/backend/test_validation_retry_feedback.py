@@ -26,12 +26,12 @@ def _pass1_prompts(*outputs):
     """Run Pass 1 against scripted (data, stop_reason) outputs; return the prompt of every attempt."""
     prompts, script = [], list(outputs)
 
-    def invoke(_bedrock, params):
+    def invoke(params):
         prompts.append(json.loads(params["body"])["messages"][0]["content"])
         return script.pop(0)
 
     with patch.object(vs, "_invoke_pass1", invoke):
-        vs._run_pass1(None, PARAMS, "WCQ001", None)
+        vs._run_pass1(PARAMS, "WCQ001", None)
     return prompts
 
 

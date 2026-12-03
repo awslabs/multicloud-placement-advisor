@@ -322,7 +322,7 @@ def _build_validation_prompt(
     return instructions, guarded_data
 
 
-def _invoke_pass1(bedrock, params: dict[str, Any]) -> tuple[dict[str, Any], Any]:
+def _invoke_pass1(params: dict[str, Any]) -> tuple[dict[str, Any], Any]:
     """Make one Pass 1 call through the Converse transport; return (tool input, stop_reason).
 
     A truncated output returns ``({}, "max_tokens")``. Raises ValueError when no tool output is produced; the
@@ -481,9 +481,7 @@ def _log_pass1_verify_failed(question_id: str, attempt: int, errors: list[str]) 
         )
 
 
-def _run_pass1(
-    bedrock, params: dict[str, Any], question_id: str, provider_answers, notes: str = ""
-) -> tuple[Any, list[str]]:
+def _run_pass1(params: dict[str, Any], question_id: str, provider_answers, notes: str = "") -> tuple[Any, list[str]]:
     """Run Pass 1 for up to PASS1_MAX_ATTEMPTS attempts, retrying malformed output or failed VERIFY checks.
 
     A malformed output is retried with the same prompt; a VERIFY failure (a sufficient claim whose quote is
@@ -501,7 +499,7 @@ def _run_pass1(
         else:
             call = _with_unusable_note(params, unusable) if unusable else params
         try:
-            data, stop_reason = _invoke_pass1(bedrock, call)
+            data, stop_reason = _invoke_pass1(call)
         except ContentFiltered:  # the model's own filter stopped it: retried, and named if every attempt is stopped
             filtered += 1
             data, stop_reason = {}, "content_filtered"
@@ -600,7 +598,6 @@ def validate_answer(request: AIFollowUpRequest) -> AIFollowUpResponse:
 
         try:
             ai_metadata["outcome"] = "requested"
-            bedrock = _get_bedrock_client()
 
             platform = _workload_platform(request.workload_info)
 
@@ -715,9 +712,6 @@ def validate_answer(request: AIFollowUpRequest) -> AIFollowUpResponse:
                 schema["properties"] = {"provider_tiers": provider_gate.provider_tiers_schema(), **schema["properties"]}
                 schema["required"].insert(0, "provider_tiers")
 
-            guardrail_id = get_settings().BEDROCK_GUARDRAIL_ID
-            guardrail_version = get_settings().BEDROCK_GUARDRAIL_VERSION
-
             # ── Pass 1: the sufficiency decision ──
             pass1_instructions, pass1_guarded = _build_validation_prompt(
                 question,
@@ -738,11 +732,7 @@ def validate_answer(request: AIFollowUpRequest) -> AIFollowUpResponse:
             )
 
             pass1_params = {"modelId": resolve_bedrock_model_id(), "body": pass1_body}
-            if guardrail_id:
-                pass1_params["guardrailIdentifier"] = guardrail_id
-                pass1_params["guardrailVersion"] = guardrail_version
-
-            pass1_data, verify_errors = _run_pass1(bedrock, pass1_params, request.question_id, provider_answers, notes)
+            pass1_data, verify_errors = _run_pass1(pass1_params, request.question_id, provider_answers, notes)
             if verify_errors:
                 # Still unverified after the last attempt: those claims were marked insufficient.
                 ai_metadata.update(degraded=True, verify_failures=verify_errors)
