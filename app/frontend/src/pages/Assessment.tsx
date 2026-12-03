@@ -526,10 +526,11 @@ const Assessment: FC = () => {
           />
         )}
 
-        {/* The user tried to leave (Back, the progress bar or Save Scenario) while this answer is not validated. */}
+        {/* The user tried to leave (Back, the progress bar or Save Scenario) while this answer is not validated. It names
+            the primary button as shown below it: Get Findings on the last question, Validate & Continue elsewhere. */}
         {showUnvalidatedWarning && isLeavingBlocked() && !validationFailure && followUpQuestions.length === 0 && (
           <Alert type="warning" header="Your answer is not validated">
-            You cannot continue without selecting <strong>Validate &amp; Continue</strong> or <strong>Continue without validation</strong>.
+            You cannot continue without selecting <strong>{isLastQuestion ? 'Get Findings' : 'Validate & Continue'}</strong> or <strong>Continue without validation</strong>.
           </Alert>
         )}
 

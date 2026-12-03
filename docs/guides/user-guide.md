@@ -359,7 +359,7 @@ Click **Generate PDF Report**. The button shows **Generating…** for a few seco
 | You see | What it means | What to do |
 |---|---|---|
 | **Unable to load configuration** (Workload Context) or **Unable to load assessment** | The page could not fetch the questions or settings from the app | Click **Retry**. If it keeps failing, check you are still signed in, or ask whoever runs the deployment |
-| **Your answer is not validated** | You changed the answer on this question, or typed one you have not checked, and tried to go back, jump to another question or save | Select **Validate & Continue** to check it, or **Continue without validation** to keep it unvalidated, then repeat what you were doing |
+| **Your answer is not validated** | You changed the answer on this question, or typed one you have not checked, and tried to go back, jump to another question or save | Select **Validate & Continue** (**Get Findings** on the last question) to check it, or **Continue without validation** to keep it unvalidated, then repeat what you were doing |
 | **This answer could not be checked** | The AI check on one answer failed | Click **Retry check**, or **Continue without validation** to move on with the answer unvalidated |
 | **The analysis failed** | One of the analysis tasks failed; the cause is shown, and no partial result is kept | Click **Retry analysis**. Your answers are kept |
 | **Scenario could not be processed** | The uploaded scenario file could not be read | Click **Retry**, or check you uploaded a scenario file saved by the tool |

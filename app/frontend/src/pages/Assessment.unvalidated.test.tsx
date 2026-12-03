@@ -1,7 +1,7 @@
 /**
  * Assessment → an answer that is not validated: once the user changes an answer, Back, a click on the progress bar
- * and Save Scenario are blocked with a warning until they select Validate & Continue or Continue without
- * validation. The block is only on the open question, a question with no edit is not blocked, the mark survives a
+ * and Save Scenario are blocked with a warning until they select Validate & Continue (Get Findings on the last
+ * question, and the warning names it so) or Continue without validation. The block is only on the open question, a question with no edit is not blocked, the mark survives a
  * reload (it opens at that question), and it is never written to the scenario file. The API module is mocked: the
  * answer check passes, and nothing else is called.
  */
@@ -137,7 +137,7 @@ describe('an answer that is not validated', () => {
 
     expect(onQuestion('WCQ002')).toBe(true);
     expect(host.textContent).toContain(WARNING);
-    expect(host.textContent).toContain('You cannot continue without selecting');
+    expect(host.textContent).toContain('You cannot continue without selecting Validate & Continue or Continue without validation');
     expect(button('Validate & Continue')).toBeTruthy();
     expect(button('Continue without validation')).toBeTruthy();
 
@@ -218,6 +218,20 @@ describe('an answer that is not validated', () => {
     await render();
     expect(onQuestion('WCQ001')).toBe(true);
     expect(sessionStorage.getItem(UNVALIDATED_ANSWER_KEY)).toBeNull();
+  });
+
+  it('names Get Findings in the warning on the last question, the button shown there', async () => {
+    await validatedQuestionTwo();
+    await click('Validate & Continue');
+    expect(onQuestion('WCQ003')).toBe(true);
+    await answer('third answer');
+    await click('Back');
+
+    expect(onQuestion('WCQ003')).toBe(true);
+    expect(host.textContent).toContain(WARNING);
+    expect(host.textContent).toContain('You cannot continue without selecting Get Findings or Continue without validation');
+    expect(button('Get Findings')).toBeTruthy();
+    expect(button('Validate & Continue')).toBeUndefined();
   });
 
   it('keeps the question marked when the answer check says more detail is needed', async () => {
