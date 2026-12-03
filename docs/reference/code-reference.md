@@ -569,6 +569,7 @@ The web app is a single-page application written in TypeScript with React 18, bu
   - `MAX_CHAT_HISTORY_MESSAGES` and `MAX_CHAT_MESSAGE_CHARS` match the limits of the same names in `app/backend/app/models/requests.py`.
   - The context sent is the whole `AnalysisResponse`, including the configuration snapshot, so the backend chat service can explain methods from it.
   - Any error shows a generic retry message; the cause is not shown.
+  - Covered by `app/frontend/src/components/ChatDrawer.test.tsx`.
 
 #### `app/frontend/src/components/ExplanationsProvider.tsx`
 
@@ -799,7 +800,7 @@ The web app is a single-page application written in TypeScript with React 18, bu
   - A request in flight is aborted when the page unmounts.
   - The question whose answer is not validated is kept in the page state and in the `sessionStorage` key `unvalidatedAnswer` (`UNVALIDATED_ANSWER_KEY` in `app/frontend/src/utils/session.ts`), so a reload reopens that question. It is never written to a scenario or report file, and the stored completion state does not change: the page only draws that question as not answered on the progress bar.
   - Back and the progress bar must go through `requestGoTo`, not `goTo`, or they skip the block; `goTo` is for the moves `handleNext` and `handleSkipValidation` make after they clear the mark.
-  - Covered by `app/frontend/src/pages/Assessment.unvalidated.test.tsx`.
+  - Covered by `app/frontend/src/pages/Assessment.unvalidated.test.tsx` and `app/frontend/src/pages/Assessment.submit.test.tsx`.
 
 #### `app/frontend/src/pages/UploadReview.tsx`
 
@@ -811,6 +812,7 @@ The web app is a single-page application written in TypeScript with React 18, bu
   - Continuing without failed checks strips their check results (`withoutCheckResult`) and marks them `skipped`, so the analysis scores them by ROC.
   - Successful checks are kept across Retry so only failed ones re-run.
   - `storeScenarioSession` writes the scenario into the same session keys the Assessment uses.
+  - Covered by `app/frontend/src/pages/UploadReview.test.tsx`.
 
 #### `app/frontend/src/pages/ReviewAdjust.tsx`
 
@@ -823,6 +825,7 @@ The web app is a single-page application written in TypeScript with React 18, bu
   - If recompute fails the page stays put with an error; a review-stage result must never reach Results.
   - Tier and value conversions use the bands from the result's snapshot (`configuredBands`).
   - Severity tier grids are fetched once per opened question and cached in component state.
+  - Covered by `app/frontend/src/pages/ReviewAdjust.accept.test.tsx`; its edit model by `app/frontend/src/utils/reviewEdits.test.ts` and `app/frontend/src/utils/reviewScores.test.ts`.
 
 #### `app/frontend/src/pages/Results.tsx`
 
@@ -847,7 +850,7 @@ The web app is a single-page application written in TypeScript with React 18, bu
   - Read-only mode never loads the live config, because it may differ from the one the report was made with.
   - The baseline advances per document as each PUT succeeds, so a later failure does not make Cancel revert a saved document.
   - The page does not know whether the user is a model administrator: the prune call returns null on 401, 403 or 503 and the page shows nothing, and any other failure is logged to the console only.
-  - Covered by `app/frontend/src/pages/Config.complexityBands.test.tsx`, `app/frontend/src/pages/Config.prune.test.tsx` and `app/frontend/src/pages/Config.reset.test.tsx`.
+  - Covered by `app/frontend/src/pages/Config.complexityBands.test.tsx`, `app/frontend/src/pages/Config.prune.test.tsx`, `app/frontend/src/pages/Config.reset.test.tsx` and `app/frontend/src/pages/Config.saveCancel.test.tsx`.
 
 ---
 
@@ -1231,7 +1234,7 @@ The backend is a Python 3 FastAPI application that runs on AWS Lambda behind API
   - The numbered rules in `_PASS1_TASKS` and `_PASS2_TASKS` are referenced by number from their VERIFY steps; `tests/backend/test_prompt_rule_numbering.py` checks numbering and every `STEP x.y` pointer.
   - `PASS1_RULES` and `PASS2_RULES` are read by the eval judge (`tests/ai/questioning/judge.py`), and the tool-schema field names must match the tasks text.
   - An unusable output on every attempt raises `AnalysisFailed`; the check is never accepted unchecked. The raw model output is logged only when `LOG_RAW_MODEL_OUTPUT` is on, because it quotes the user's answer.
-  - Knowledge sections are found by their headings (`## Severity Test`, `## Organisational Knowledge`, `## External Knowledge`, `#### ` plus `**Synopsis**:`). Covered by `tests/backend/test_validation_service.py`, `tests/backend/test_provider_gate.py`, `tests/backend/test_ai_metadata.py`.
+  - Knowledge sections are found by their headings (`## Severity Test`, `## Organisational Knowledge`, `## External Knowledge`, `#### ` plus `**Synopsis**:`). Covered by `tests/backend/test_validation_service.py`, `tests/backend/test_provider_gate.py`, `tests/backend/test_ai_metadata.py`, `tests/backend/test_pass1_request.py`.
 
 ### `app/backend/app/templates/`
 
