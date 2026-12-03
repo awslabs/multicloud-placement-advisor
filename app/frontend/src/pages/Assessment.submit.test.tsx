@@ -1,0 +1,201 @@
+/**
+ * Assessment → the failed answer check and the analysis. Rendered with two workload questions; validateAnswer,
+ * getDrivers and submitAnalysis are mocked. A failed check shows its panel with Retry check and Continue without
+ * validation, and the user cannot move on otherwise. Get Findings on the last question checks the answer and runs
+ * the analysis: the request carries every driver's priority (the middle of the range when none was set), the
+ * result is stored with the answer checks merged in, and Review & Adjust opens. A failed analysis shows its panel,
+ * and Retry analysis runs it again. On the last question the analysis is built from the answers as just stored: the
+ * check result of a validated answer is sent, and none for an answer the user continues without validating.
+ */
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { validateAnswer, submitAnalysis } = vi.hoisted(() => ({ validateAnswer: vi.fn(), submitAnalysis: vi.fn() }));
+
+vi.mock('../api/client', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    getQuestions: async () => ['WCQ001', 'WCQ002'].map((id) => ({
+      id, text: `Question ${id}?`, shortLabel: id, category: 'workload_context', type: 'yes_no',
+    })),
+    getDrivers: async () => [
+      { id: 'DRV001', name: 'Resilience', description: '', priorityRange: { min: 1, max: 5 } },
+      { id: 'DRV002', name: 'Cost', description: '', priorityRange: { min: 1, max: 5 } },
+    ],
+    validateAnswer: (...args: unknown[]) => validateAnswer(...args),
+    submitAnalysis: (...args: unknown[]) => submitAnalysis(...args),
+  };
+});
+
+import Assessment from './Assessment';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const PASS = {
+  is_complete: true, needs_clarification: false, follow_up_questions: [],
+  ai_metadata: { severity_tier: 'Medium', supporting_finding_id: 'F1', supporting_evidence: 'quote' },
+};
+const RESULT = { stage: 'review', factor_assessments: {}, requirement_assessments: [] };
+/** A failure as the API reports it (503 AI_FAILED): an axios-like error carrying the structured failure. */
+const aiFailure = () => Object.assign(new Error('Request failed with status code 503'), {
+  isAxiosError: true,
+  response: { status: 503, data: { error: { code: 'AI_FAILED', message: 'pass1: throttled', failure: {
+    kind: 'transport', summary: 'pass1: throttled',
+    causes: [{ stage: 'pass1', code: 'throttled', kind: 'transport', message: 'The AI service was busy' }],
+  } } } },
+});
+
+let host: HTMLDivElement;
+let root: Root;
+const flush = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+const render = async () => {
+  await act(async () => {
+    root.render(
+      <MemoryRouter initialEntries={['/assessment']}>
+        <Routes>
+          <Route path="/assessment" element={<Assessment />} />
+          <Route path="/review" element={<div>REVIEW PAGE</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await flush();
+  });
+};
+const button = (label: string) =>
+  [...host.querySelectorAll('button')].find((b) => b.textContent?.trim() === label) as HTMLButtonElement | undefined;
+const click = async (label: string) => {
+  const found = button(label);
+  expect(found, `button "${label}"`).toBeTruthy();
+  await act(async () => { found!.click(); await flush(); await flush(); });
+};
+const answer = async (text: string) => {
+  const yes = host.querySelector('input[type="radio"][value="yes"]') as HTMLInputElement;
+  if (!host.querySelector('textarea')) await act(async () => { yes.click(); await flush(); });
+  const area = host.querySelector('textarea') as HTMLTextAreaElement;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(area, text);
+    area.dispatchEvent(new Event('input', { bubbles: true }));
+    await flush();
+  });
+};
+const onQuestion = (id: string) => host.textContent?.includes(`Question ${id}?`) ?? false;
+
+beforeEach(() => {
+  sessionStorage.clear();
+  validateAnswer.mockReset();
+  submitAnalysis.mockReset();
+  validateAnswer.mockResolvedValue(PASS);
+  submitAnalysis.mockResolvedValue(RESULT);
+  sessionStorage.setItem('workloadInfo', JSON.stringify({
+    name: 'Payments', description: 'Card payments', currentProvider: 'aws', targetPlatforms: ['azure', 'gcp'],
+    providerLabels: { aws: 'AWS', azure: 'Azure', gcp: 'GCP' }, operatingModel: 'distributed',
+  }));
+  sessionStorage.setItem('driverPriorities', JSON.stringify({ DRV001: 5 }));
+  sessionStorage.setItem('reviewResult', JSON.stringify({ stage: 'review' }));
+  host = document.createElement('div');
+  document.body.appendChild(host);
+  root = createRoot(host);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+});
+
+describe('a failed answer check', () => {
+  it('shows the cause with Retry check, and a retry that passes moves on', async () => {
+    validateAnswer.mockRejectedValueOnce(aiFailure());
+    await render();
+    await answer('first answer');
+    await click('Validate & Continue');
+
+    expect(onQuestion('WCQ001')).toBe(true);
+    expect(host.textContent).toContain('This answer could not be checked');
+    expect(button('Validate & Continue')).toBeUndefined();
+    expect(button('Continue without validation')).toBeTruthy();
+
+    await click('Retry check');
+    expect(validateAnswer).toHaveBeenCalledTimes(2);
+    expect(onQuestion('WCQ002')).toBe(true);
+    expect(JSON.parse(sessionStorage.getItem('questionCompletion')!).WCQ001).toBe('validated');
+  });
+
+  it('lets the user continue without validation, marking the answer skipped', async () => {
+    validateAnswer.mockRejectedValueOnce(aiFailure());
+    await render();
+    await answer('first answer');
+    await click('Validate & Continue');
+    await click('Continue without validation');
+
+    expect(onQuestion('WCQ002')).toBe(true);
+    expect(JSON.parse(sessionStorage.getItem('questionCompletion')!).WCQ001).toBe('skipped');
+    expect(JSON.parse(sessionStorage.getItem('answers')!).WCQ001.severityTier).toBeUndefined();
+  });
+});
+
+describe('the analysis', () => {
+  const answerBoth = async () => {
+    await render();
+    await answer('first answer');
+    await click('Validate & Continue');
+    await answer('second answer');
+  };
+
+  it('runs on Get Findings, stores the result with the checks, and opens Review & Adjust', async () => {
+    await answerBoth();
+    await click('Get Findings');
+
+    expect(submitAnalysis).toHaveBeenCalledTimes(1);
+    const request = submitAnalysis.mock.calls[0][0];
+    expect(request.driver_priorities).toEqual({ DRV001: 5, DRV002: 3 });
+    expect(request.workload_context).toEqual(expect.objectContaining({ current_provider: 'aws', target_platforms: ['azure', 'gcp'] }));
+    expect(request.question_responses).toEqual(expect.arrayContaining([
+      expect.objectContaining({ question_id: 'WCQ001', workload_answer: 'first answer', severity_tier: 'Medium' }),
+      expect.objectContaining({ question_id: 'WCQ002', workload_answer: 'second answer', severity_tier: 'Medium' }),
+    ]));
+    expect(host.textContent).toContain('REVIEW PAGE');
+    const stored = JSON.parse(sessionStorage.getItem('analysisResults')!);
+    expect(stored.stage).toBe('review');
+    expect(stored.analysis_metadata?.answer_validation).toBeTruthy();
+    expect(sessionStorage.getItem('reviewResult')).toBeNull();
+  });
+
+  it('sends no check result for a last answer the user continues without validating', async () => {
+    // The last answer was checked once (Medium); the user then edits it and continues without validation.
+    await answerBoth();
+    await click('Get Findings');
+    submitAnalysis.mockClear();
+    sessionStorage.setItem('analysisResults', '');
+    act(() => root.unmount());
+    root = createRoot(host);
+    await render();
+    await act(async () => { [...host.querySelectorAll('nav button')].find((b) => b.getAttribute('aria-label')?.startsWith('WCQ002'))
+      ?.dispatchEvent(new MouseEvent('click', { bubbles: true })); await flush(); });
+    await answer('second answer, changed');
+    await click('Continue without validation');
+
+    expect(submitAnalysis).toHaveBeenCalledTimes(1);
+    const last = submitAnalysis.mock.calls[0][0].question_responses.find((r: { question_id: string }) => r.question_id === 'WCQ002');
+    expect(last).toEqual(expect.objectContaining({ workload_answer: 'second answer, changed' }));
+    expect(last.severity_tier).toBeUndefined();
+    expect(last.supporting_evidence).toBeUndefined();
+  });
+
+  it('shows a failed analysis with Retry analysis, which runs it again', async () => {
+    submitAnalysis.mockRejectedValueOnce(aiFailure());
+    await answerBoth();
+    await click('Get Findings');
+
+    expect(host.textContent).toContain('The analysis failed');
+    expect(host.textContent).not.toContain('REVIEW PAGE');
+    expect(sessionStorage.getItem('analysisResults')).toBeNull();
+
+    await click('Retry analysis');
+    expect(submitAnalysis).toHaveBeenCalledTimes(2);
+    expect(host.textContent).toContain('REVIEW PAGE');
+  });
+});

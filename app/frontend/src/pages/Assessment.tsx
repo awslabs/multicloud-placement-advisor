@@ -222,12 +222,16 @@ const Assessment: FC = () => {
 
   // An answer the user did not validate carries no check result, so the analysis scores it by its
   // rank-order centroid (ROC) value: drop any tier left from an earlier check of a different text.
-  const clearCheckResult = (questionId: string) => {
+  // Returns the answers as stored, so a caller that goes on at once (the analysis after the last question) uses
+  // them rather than the state from before this change.
+  const clearCheckResult = (questionId: string): Map<string, StoredAnswer> => {
     const existing = answers.get(questionId);
-    if (!existing) return;
+    if (!existing) return answers;
     const { severityTier: _tier, supportingFindingId: _finding, supportingEvidence: _evidence,
       providerTiers: _providers, ...rest } = existing;
-    storeAnswers(new Map(answers).set(questionId, rest));
+    const updated = new Map(answers).set(questionId, rest);
+    storeAnswers(updated);
+    return updated;
   };
 
   const goTo = (index: number) => {
@@ -236,6 +240,9 @@ const Assessment: FC = () => {
   };
 
   const handleNext = async () => {
+    // The answers this call leaves behind: the check result is added to them below, and the analysis after the
+    // last question must be built from them, not from the state from before the check.
+    let latestAnswers = answers;
     const currentAnswer = answers.get(questions[currentIndex].id);
     const questionId = questions[currentIndex].id;
     if (currentAnswer && hasAnswerText(questionId, currentAnswer)) {
@@ -279,6 +286,7 @@ const Assessment: FC = () => {
               ...providerTiersPatch(aiMeta.provider_tiers),
             });
             storeAnswers(updated);
+            latestAnswers = updated;
           }
         }
       } catch (validationError) {
@@ -298,12 +306,13 @@ const Assessment: FC = () => {
     markCompletion(questions[currentIndex].id, 'validated');
     if (currentIndex < questions.length - 1) { goTo(currentIndex + 1); }
     else {
-      void handleSubmit();
+      void handleSubmit(latestAnswers);
     }
   };
 
   const handleSkipValidation = () => {
     const question = questions[currentIndex];
+    let latestAnswers = answers;
     if (question) {
       recordAnswerValidationEvent(createAnswerValidationEvent(
         question.id,
@@ -312,12 +321,12 @@ const Assessment: FC = () => {
       ));
       // The user chose to continue without validation: mark it skipped (amber); the analysis uses ROC for it.
       markCompletion(question.id, 'skipped');
-      clearCheckResult(question.id);
+      latestAnswers = clearCheckResult(question.id);
       setUnvalidated(null);
     }
     setFollowUpQuestions([]);
     if (currentIndex < questions.length - 1) { goTo(currentIndex + 1); }
-    else { void handleSubmit(); }
+    else { void handleSubmit(latestAnswers); }
   };
 
   /** Whether the open question has an answer that is not validated, so the user cannot leave it yet. */
@@ -350,7 +359,8 @@ const Assessment: FC = () => {
     void handleSubmit();
   }, [loading, questions]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handleSubmit = async () => {
+  /** Run the analysis on `submitted`: the answers as the caller has just stored them, or the page's answers. */
+  const handleSubmit = async (submitted: Map<string, StoredAnswer> = answers) => {
     setAnalyzing(true);
     setAnalysisFailure(null);
     setAnalysisStage(undefined);
@@ -372,7 +382,7 @@ const Assessment: FC = () => {
       const priorities = Object.fromEntries(
         drivers.map(driver => [driver.id, parsedPriorities[driver.id] ?? defaultPriority]),
       );
-      const answersObject = Object.fromEntries(answers);
+      const answersObject = Object.fromEntries(submitted);
       sessionStorage.removeItem('reportModelConfig');
       sessionStorage.removeItem('importedReportInfo');
       sessionStorage.removeItem('analysisModelConfig');
