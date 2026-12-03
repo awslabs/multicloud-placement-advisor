@@ -72,7 +72,7 @@ An answer you move on from with **Continue without validation** (amber on the pr
 
 ### When you finish the questions
 
-After the last question, the analysis runs. Two of its AI tasks are for readiness:
+When you click **Get Findings**, the analysis runs. Two of its AI tasks are for readiness:
 
 - **Sizing factors.** For each validated Yes and each factor it can move, the AI decides whether your answer is linked to that factor and, if it is, how far it moves it: it judges the answer against that factor's own description of a Small, Medium and Large case, picks a tier, and gives a value inside that tier's band. See [Sizing factors](./ai/sizing-factors.md).
 - **Finding requirements.** The AI reads your Yes answers against the library of requirements, decides which apply, and scores how difficult each one is, inside the band of your validated tier. An answer you did not validate can still be linked; its difficulty is then calculated by the Rank-Order Centroid method and marked ⚠. See [Finding requirements](./ai/finding-requirements.md).

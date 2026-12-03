@@ -5,6 +5,11 @@
  *  is kept only in the browser: no scenario or report file holds it. */
 export const UNVALIDATED_ANSWER_KEY = 'unvalidatedAnswer';
 
+/** sessionStorage key of the questions an upload flagged for clarification that the user has not yet validated or
+ *  continued without validation (Upload Review sets it, Assessment empties it). Until then they count as not
+ *  answered, so Get Findings stays disabled. No scenario or report file holds it. */
+export const PENDING_CLARIFICATIONS_KEY = 'pendingClarifications';
+
 /** Every sessionStorage key that belongs to the current assessment; other keys (such as sign-in state) are kept. */
 const ASSESSMENT_SESSION_KEYS = [
   'uploadedScenario',
@@ -25,6 +30,7 @@ const ASSESSMENT_SESSION_KEYS = [
   'resumeQuestionId',
   'reportIncompleteAck',
   UNVALIDATED_ANSWER_KEY,
+  PENDING_CLARIFICATIONS_KEY,
 ] as const;
 
 /** Remove every assessment key from sessionStorage, to start a new assessment. */

@@ -3,15 +3,17 @@
  *
  * Reads `workloadInfo`, `driverPriorities` and any saved `answers` from sessionStorage, and writes the answers
  * and each question's completion state back as the user goes. Validate & Continue sends the answer to the
- * answer check (`validateAnswer`); after the last question `handleSubmit` runs the analysis (`submitAnalysis`),
- * stores the result as `analysisResults` and opens Review & Adjust. In upload mode (from Upload Review) only the
- * questions whose answers need more detail are shown.
+ * answer check (`validateAnswer`) and opens the next question, the first one after the last. Get Findings, at the
+ * top of the page, is enabled once every question shown is validated or continued without validation; it runs the
+ * analysis (`handleSubmit`, `submitAnalysis`), stores the result as `analysisResults` and opens Review & Adjust. In
+ * upload mode (from Upload Review) only the questions whose answers need more detail are shown.
  */
 import { midPriority, priorityRangeOf } from '../utils/priorityScale';
 import { useState, useEffect, useRef, type FC } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { InteractiveQuestionCard, type CardAnswer } from '../components/InteractiveQuestionCard';
 import ProgressBar from '../components/ProgressBar';
+import InfoTip from '../components/InfoTip';
 import JourneyBar from '../components/JourneyBar';
 import StageProgress from '../components/StageProgress';
 import FailurePanel from '../components/FailurePanel';
@@ -32,7 +34,8 @@ import {
   mergeAnswerValidationMetadata,
   recordAnswerValidationEvent,
 } from '../utils/answerValidation';
-import { readSessionJson, UNVALIDATED_ANSWER_KEY } from '../utils/session';
+import { PENDING_CLARIFICATIONS_KEY, readSessionJson, UNVALIDATED_ANSWER_KEY } from '../utils/session';
+import { completionOf, isAnswered } from '../utils/assessmentCompletion';
 import { RERUN_ANALYSIS_KEY, REVIEW_RESULT_KEY } from '../utils/reviewReturn';
 import SpaceBetween from '@cloudscape-design/components/space-between';
 import Button from '@cloudscape-design/components/button';
@@ -93,6 +96,11 @@ const Assessment: FC = () => {
   // reload keeps it. While it is the open question the user cannot leave it (see requestGoTo).
   const [unvalidatedQuestionId, setUnvalidatedQuestionId] = useState<string | null>(
     () => sessionStorage.getItem(UNVALIDATED_ANSWER_KEY),
+  );
+  // Questions an upload flagged for clarification that the user has not yet validated or skipped here. They count as
+  // not answered, whatever completion the uploaded file gave them.
+  const [pendingClarifications, setPendingClarifications] = useState<string[]>(
+    () => readSessionJson<string[]>(PENDING_CLARIFICATIONS_KEY) ?? [],
   );
   // Set when the user tried to leave an unvalidated answer: shows the warning above the buttons.
   const [showUnvalidatedWarning, setShowUnvalidatedWarning] = useState(false);
@@ -228,18 +236,26 @@ const Assessment: FC = () => {
   };
 
   /** Drop the check result (tier, supporting finding, evidence and per-provider tiers) from a question's answer, so
-   *  the analysis sizes the unvalidated answer by its rank-order centroid (ROC) value. Returns the answers as stored,
-   *  so a caller that goes on at once (the analysis after the last question) uses them rather than the state from
-   *  before this change. */
-  const clearCheckResult = (questionId: string): Map<string, StoredAnswer> => {
+   *  the analysis sizes the unvalidated answer by its rank-order centroid (ROC) value. */
+  const clearCheckResult = (questionId: string) => {
     const existing = answers.get(questionId);
-    if (!existing) return answers;
+    if (!existing) return;
     const { severityTier: _tier, supportingFindingId: _finding, supportingEvidence: _evidence,
       providerTiers: _providers, ...rest } = existing;
-    const updated = new Map(answers).set(questionId, rest);
-    storeAnswers(updated);
-    return updated;
+    storeAnswers(new Map(answers).set(questionId, rest));
   };
+
+  /** Take a question off the flagged-for-clarification list once the user has validated it or continued without
+   *  validation, in the page state and in sessionStorage. */
+  const resolvePendingClarification = (questionId: string) => {
+    if (!pendingClarifications.includes(questionId)) return;
+    const remaining = pendingClarifications.filter((id) => id !== questionId);
+    setPendingClarifications(remaining);
+    sessionStorage.setItem(PENDING_CLARIFICATIONS_KEY, JSON.stringify(remaining));
+  };
+
+  /** Open the question after the open one; after the last question, the first. */
+  const goToNext = () => goTo((currentIndex + 1) % questions.length);
 
   /** Open the question at `index` and clear any failed-check message. The moves `handleNext` and
    *  `handleSkipValidation` make use this; a move the user asks for (Back, the progress bar) goes through `requestGoTo`. */
@@ -252,12 +268,9 @@ const Assessment: FC = () => {
    *  a pass keeps its tier, supporting finding, evidence and per-provider tiers with the answer and marks the
    *  question `validated`; an insufficient answer shows its follow-up questions and stays on the question; a failed
    *  check shows the failure with Retry check. A question with no text to check is marked `validated`. Moving on
-   *  clears the question's not-validated mark; follow-up questions and a failed check leave it set. After the last
-   *  question it runs the analysis (`handleSubmit`). */
+   *  clears the question's not-validated mark and opens the next question (the first one after the last); follow-up
+   *  questions and a failed check leave the mark set. */
   const handleNext = async () => {
-    // The answers this call leaves behind: the check result is added to them below, and the analysis after the
-    // last question must be built from them, not from the state from before the check.
-    let latestAnswers = answers;
     const currentAnswer = answers.get(questions[currentIndex].id);
     const questionId = questions[currentIndex].id;
     if (currentAnswer && hasAnswerText(questionId, currentAnswer)) {
@@ -301,7 +314,6 @@ const Assessment: FC = () => {
               ...providerTiersPatch(aiMeta.provider_tiers),
             });
             storeAnswers(updated);
-            latestAnswers = updated;
           }
         }
       } catch (validationError) {
@@ -318,18 +330,15 @@ const Assessment: FC = () => {
     setFollowUpQuestions([]);
     // The answer passed its check, or had no text to check: mark the question validated (green).
     setUnvalidated(null);
-    markCompletion(questions[currentIndex].id, 'validated');
-    if (currentIndex < questions.length - 1) { goTo(currentIndex + 1); }
-    else {
-      void handleSubmit(latestAnswers);
-    }
+    resolvePendingClarification(questionId);
+    markCompletion(questionId, 'validated');
+    goToNext();
   };
 
   /** Move on without a check result: record a `skipped` check, mark the question `skipped`, drop its check result,
-   *  clear its not-validated mark and open the next question, or run the analysis after the last one. */
+   *  clear its not-validated mark and open the next question (the first one after the last). */
   const handleSkipValidation = () => {
     const question = questions[currentIndex];
-    let latestAnswers = answers;
     if (question) {
       recordAnswerValidationEvent(createAnswerValidationEvent(
         question.id,
@@ -338,12 +347,12 @@ const Assessment: FC = () => {
       ));
       // The user chose to continue without validation: mark it skipped (amber); the analysis uses ROC for it.
       markCompletion(question.id, 'skipped');
-      latestAnswers = clearCheckResult(question.id);
+      clearCheckResult(question.id);
       setUnvalidated(null);
+      resolvePendingClarification(question.id);
     }
     setFollowUpQuestions([]);
-    if (currentIndex < questions.length - 1) { goTo(currentIndex + 1); }
-    else { void handleSubmit(latestAnswers); }
+    goToNext();
   };
 
   /** Whether the open question has an answer that is not validated, so the user cannot leave it yet. */
@@ -378,12 +387,11 @@ const Assessment: FC = () => {
     void handleSubmit();
   }, [loading, questions]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** Run the analysis on `submitted`: the answers as the caller has just stored them, or the page's answers. Read
-   *  the workload context and the priorities (a driver without one gets the middle of the range), submit the answers,
+  /** Run the analysis (Get Findings, Retry analysis, or a rerun after a configuration change). Read the workload context and the priorities (a driver without one gets the middle of the range), submit the answers,
    *  keep the result in `analysisResults` with the answer checks merged in, and open Review & Adjust. An invalid
    *  workload context returns the user to Workload Context. A failure shows the failure panel with Retry analysis; a
    *  cancelled request shows nothing. */
-  const handleSubmit = async (submitted: Map<string, StoredAnswer> = answers) => {
+  const handleSubmit = async () => {
     setAnalyzing(true);
     setAnalysisFailure(null);
     setAnalysisStage(undefined);
@@ -405,7 +413,7 @@ const Assessment: FC = () => {
       const priorities = Object.fromEntries(
         drivers.map(driver => [driver.id, parsedPriorities[driver.id] ?? defaultPriority]),
       );
-      const answersObject = Object.fromEntries(submitted);
+      const answersObject = Object.fromEntries(answers);
       sessionStorage.removeItem('reportModelConfig');
       sessionStorage.removeItem('importedReportInfo');
       sessionStorage.removeItem('analysisModelConfig');
@@ -417,6 +425,7 @@ const Assessment: FC = () => {
       const resultWithValidation = mergeAnswerValidationMetadata(result);
       sessionStorage.removeItem('uploadMode');
       sessionStorage.removeItem('validationIssues');
+      sessionStorage.removeItem(PENDING_CLARIFICATIONS_KEY);
       sessionStorage.setItem('analysisResults', JSON.stringify(resultWithValidation));
       sessionStorage.removeItem(REVIEW_RESULT_KEY); // a new result: no earlier review to return to
       navigate('/review');
@@ -453,7 +462,15 @@ const Assessment: FC = () => {
   const canProceed = !validating && currentAnswer !== null && (
     !currentAnswer.hasDependency || hasAnswerText(currentQuestion.id, currentAnswer) || followUpQuestions.length > 0
   );
-  const isLastQuestion = currentIndex === questions.length - 1;
+  // The completion the progress bar draws: an answer that is not validated, and a flagged question not yet resolved,
+  // count as not answered. Get Findings is enabled only when every question shown is validated or skipped. One line
+  // shows under it: the count not answered while any is grey, then the count not validated.
+  const shownCompletion: Record<string, QuestionCompletion> = { ...completion };
+  for (const id of pendingClarifications) shownCompletion[id] = 'not_answered';
+  if (unvalidatedQuestionId) shownCompletion[unvalidatedQuestionId] = 'not_answered';
+  const notAnswered = questions.filter((q) => !isAnswered(completionOf(shownCompletion, q.id))).length;
+  const notValidated = questions.filter((q) => completionOf(shownCompletion, q.id) === 'skipped').length;
+  const canGetFindings = notAnswered === 0 && !validating;
 
   // While the analysis runs, show only the progress view: no question card, navigation buttons, question progress
   // bar or journey bar, as in the upload flow.
@@ -471,19 +488,37 @@ const Assessment: FC = () => {
     <ContentLayout header={
       <Header
         variant="h1"
-        actions={<Button onClick={handleSaveScenario} iconName="download">Save Scenario</Button>}
+        actions={
+          <SpaceBetween size="xxs" alignItems="end">
+            <SpaceBetween size="xs" direction="horizontal">
+              <Button onClick={handleSaveScenario} iconName="download">Save Scenario</Button>
+              <Button variant="primary" onClick={() => void handleSubmit()} disabled={!canGetFindings}>Get Findings</Button>
+            </SpaceBetween>
+            {notAnswered > 0 && (
+              <Box variant="small" color="text-body-secondary">
+                Answer every question to get findings: {notAnswered} not answered
+              </Box>
+            )}
+            {notAnswered === 0 && notValidated > 0 && (
+              <Box variant="small" color="text-status-warning">
+                AI cannot score unvalidated answers, they get fixed ROC values instead: {notValidated} not validated <InfoTip term="roc_method" />
+              </Box>
+            )}
+          </SpaceBetween>
+        }
       >
         Assessment
       </Header>
     }>
       <SpaceBetween size="l">
         {/* Per-question progress: one heatmap cell per question; selecting a cell opens that question. */}
-        {/* An answer that is not validated shows as not answered until it is validated or skipped. This is only how the bar
-            draws it: the stored completion (and so every scenario and report file) is unchanged. */}
+        {/* An answer that is not validated, and a flagged question not yet resolved, show as not answered until they are
+            validated or skipped. This is only how the bar draws them: the stored completion (and so every scenario and
+            report file) is unchanged. */}
         <ProgressBar
           questions={questions}
           currentIndex={currentIndex}
-          completion={unvalidatedQuestionId ? { ...completion, [unvalidatedQuestionId]: 'not_answered' } : completion}
+          completion={shownCompletion}
           onSelect={requestGoTo}
         />
 
@@ -549,11 +584,10 @@ const Assessment: FC = () => {
           />
         )}
 
-        {/* The user tried to leave (Back, the progress bar or Save Scenario) while this answer is not validated. It names
-            the primary button as shown below it: Get Findings on the last question, Validate & Continue elsewhere. */}
+        {/* The user tried to leave (Back, the progress bar or Save Scenario) while this answer is not validated. */}
         {showUnvalidatedWarning && isLeavingBlocked() && !validationFailure && followUpQuestions.length === 0 && (
           <Alert type="warning" header="Your answer is not validated">
-            You cannot continue without selecting <strong>{isLastQuestion ? 'Get Findings' : 'Validate & Continue'}</strong> or <strong>Continue without validation</strong>.
+            You cannot continue without selecting <strong>Validate &amp; Continue</strong> or <strong>Continue without validation</strong>.
           </Alert>
         )}
 
@@ -571,11 +605,11 @@ const Assessment: FC = () => {
             </>
           ) : (
             <>
-              <Button variant="primary" onClick={handleNext} disabled={!canProceed} loading={validating || analyzing}>
-                {analyzing ? 'Analyzing...' : isLastQuestion ? 'Get Findings' : 'Validate & Continue'}
+              <Button variant="primary" onClick={handleNext} disabled={!canProceed} loading={validating}>
+                Validate & Continue
               </Button>
               {isLeavingBlocked() && (
-                <Button onClick={handleSkipValidation} disabled={validating || analyzing}>Continue without validation</Button>
+                <Button onClick={handleSkipValidation} disabled={validating}>Continue without validation</Button>
               )}
             </>
           )}

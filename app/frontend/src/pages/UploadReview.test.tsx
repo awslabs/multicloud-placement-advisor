@@ -4,8 +4,8 @@
  * submitAnalysis are mocked. Covered: a complete scenario goes straight to Review & Adjust with the check
  * results; an incomplete one stops at the choice and, on Review & Adjust, analyses the unanswered question as
  * No; a failed check stops with Retry failed checks and Continue without validation (which drops that answer's
- * tier); an answer that needs more detail stops at the clarifications screen; a failed analysis offers Retry
- * analysis, which does not check the answers again.
+ * tier); an answer that needs more detail stops at the clarifications screen and is kept as pending clarification;
+ * a failed analysis offers Retry analysis, which does not check the answers again.
  */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -167,6 +167,8 @@ describe('Upload Review', () => {
     expect(host.textContent).toContain('Which region?');
     expect(submitAnalysis).not.toHaveBeenCalled();
     expect(sessionStorage.getItem('uploadMode')).toBe('true');
+    // The flagged answer is pending until it is validated or skipped on the Assessment page, whatever the file says.
+    expect(JSON.parse(sessionStorage.getItem('pendingClarifications')!)).toEqual(['WCQ002']);
 
     await click('Provide Clarifications');
     await waitFor('ASSESSMENT PAGE');

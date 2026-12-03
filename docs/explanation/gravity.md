@@ -55,7 +55,7 @@ One question asks: "Are there concentration-based drivers to place this workload
 
 ### When you finish the questions
 
-After the last question, the analysis runs. Its gravity task gives each link a **score** inside the band of its validated tier:
+When you click **Get Findings**, the analysis runs. Its gravity task gives each link a **score** inside the band of its validated tier:
 
 | Tier | Score band |
 |---|---|

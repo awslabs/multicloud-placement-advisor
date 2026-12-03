@@ -1,6 +1,6 @@
 # Validating Your Answers
 
-How the AI checks each answer while you take the assessment: what it reads, what it decides, how its decision is checked, and what you see. This happens every time you click **Validate & Continue** (on the last question, **Get Findings**).
+How the AI checks each answer while you take the assessment: what it reads, what it decides, how its decision is checked, and what you see. This happens every time you click **Validate & Continue**.
 
 Part of [How the AI Is Used](./how-the-ai-is-used.md).
 
@@ -91,7 +91,7 @@ The AI bases each question on the knowledge file: on your organisation's own fin
 
 An answer you change, or type for the first time, is not validated until you check it or continue without validation. While the question you are on has such an answer, you cannot go back, jump to another question with the progress bar, or save your scenario. If you try, you see **Your answer is not validated**, with the two ways forward:
 
-- **Validate & Continue** (**Get Findings** on the last question) — check the answer now.
+- **Validate & Continue** — check the answer now.
 - **Continue without validation** — keep the answer unvalidated, as above. Its earlier check result, if it had one, is dropped, so the answer is sized by the fixed calculation, not by a tier from the text it replaces.
 
 While the check runs, the answer is locked, so the tier it gives always belongs to the text you see. The answer unlocks when the check asks for more detail or fails.
@@ -118,6 +118,7 @@ The answers in an uploaded scenario are checked the same way on the **Scenario V
 ## How you review it
 
 - **During the questions:** the progress bar shows every answer as checked, or answered with no details to check (green, ✓), continued without validation (amber, !), or not answered (grey).
+- **Before the analysis:** **Get Findings** is enabled only when no question is grey. Once it is, the line under it counts the amber answers: "AI cannot score unvalidated answers, they get fixed ROC values instead: N not validated", with an ⓘ that explains the Rank-Order Centroid method.
 - **In Review & Adjust:** every tier and value the analysis built on your validated answers appears with its severity tiers, and you can change it, along with any value from an answer you did not validate.
 
 ---

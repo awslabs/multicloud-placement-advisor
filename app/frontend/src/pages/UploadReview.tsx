@@ -24,7 +24,7 @@ import {
   mergeAnswerValidationMetadata,
   recordAnswerValidationEvent,
 } from '../utils/answerValidation';
-import { clearAssessmentSession, readSessionJson } from '../utils/session';
+import { clearAssessmentSession, PENDING_CLARIFICATIONS_KEY, readSessionJson } from '../utils/session';
 import Container from '@cloudscape-design/components/container';
 import Header from '@cloudscape-design/components/header';
 import SpaceBetween from '@cloudscape-design/components/space-between';
@@ -277,6 +277,7 @@ export default function UploadReview() {
       setClarifications([...clarificationsRef.current]);
       sessionStorage.setItem('uploadMode', 'true');
       sessionStorage.setItem('validationIssues', JSON.stringify(clarificationsRef.current));
+      sessionStorage.setItem(PENDING_CLARIFICATIONS_KEY, JSON.stringify(clarificationsRef.current.map((c) => c.questionId)));
       setPhase('clarifications');
       return;
     }
@@ -320,6 +321,7 @@ export default function UploadReview() {
     controllerRef.current = controller;
     sessionStorage.removeItem('uploadMode');
     sessionStorage.removeItem('validationIssues');
+    sessionStorage.removeItem(PENDING_CLARIFICATIONS_KEY);
     sessionStorage.removeItem('analysisModelConfig');
     setAnalysisStage(undefined);
     setPhase('analysing');
@@ -394,6 +396,7 @@ export default function UploadReview() {
   const returnToAssessment = () => {
     sessionStorage.removeItem('uploadMode');
     sessionStorage.removeItem('validationIssues');
+    sessionStorage.removeItem(PENDING_CLARIFICATIONS_KEY);
     if (summary?.firstUnanswered) {
       sessionStorage.setItem('resumeQuestionId', summary.firstUnanswered);
     }
