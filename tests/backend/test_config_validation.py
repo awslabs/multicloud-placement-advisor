@@ -30,7 +30,7 @@ from botocore.exceptions import ClientError
 from fastapi import HTTPException
 from pydantic import ValidationError
 
-from app import config_loader, main
+from app import config_loader, config_overrides, main
 from app.config_validation import (
     ConfigValidationError,
     DriversDocument,
@@ -55,6 +55,13 @@ def _not_found():
     )
 
 
+def _not_found_head():
+    """The error S3 gives a HeadObject on a missing key when the caller may list the bucket (code "404", no body)."""
+    return ClientError(
+        {"Error": {"Code": "404", "Message": "Not Found"}, "ResponseMetadata": {"HTTPStatusCode": 404}}, "HeadObject"
+    )
+
+
 class FakeS3:
     """A configuration bucket in memory: ``objects`` maps a key to its JSON body; each PUT gets a new ETag."""
 
@@ -67,6 +74,7 @@ class FakeS3:
         self.etags = dict.fromkeys(self.objects, "etag-base")
         self.writes = 0
         self.get_calls = []
+        self.head_calls = []
         self.put_calls = []
 
     def get_object(self, **kwargs):
@@ -74,6 +82,12 @@ class FakeS3:
         if kwargs["Key"] not in self.objects:
             raise _not_found()
         return {"Body": io.BytesIO(self.objects[kwargs["Key"]]), "ETag": f'"{self.etags[kwargs["Key"]]}"'}
+
+    def head_object(self, **kwargs):
+        self.head_calls.append(kwargs)
+        if kwargs["Key"] not in self.objects:
+            raise _not_found_head()
+        return {"ETag": f'"{self.etags[kwargs["Key"]]}"'}
 
     def put_object(self, **kwargs):
         self.put_calls.append(kwargs)
@@ -793,3 +807,89 @@ def test_reset_route_needs_write_access(monkeypatch):
 
     monkeypatch.setattr(config_routes, "require_config_write_access", refuse)
     assert TestClient(main.app).delete("/api/v1/config/overrides").status_code == 403
+
+
+# ── A cached read checks the overrides version (several processes share one bucket) ──
+
+
+def _another_process_saves(bucket, config_snapshot, description):
+    """Write overrides to the bucket as another process's save would, without touching this process's cache."""
+    candidate = copy.deepcopy(config_snapshot.configs)
+    candidate["drivers.json"]["drivers"][0]["description"] = description
+    overrides = config_overrides.diff(
+        {name: json.loads(bucket.objects[config_loader.BASE_PREFIX + name]) for name in config_loader.CONFIG_FILES},
+        candidate,
+    )
+    bucket.put_object(
+        Bucket="test-bucket",
+        Key=config_loader.OVERRIDES_KEY,
+        Body=json.dumps({"schema_version": config_loader.OVERRIDES_SCHEMA_VERSION, "overrides": overrides}).encode(),
+    )
+
+
+def _description():
+    return config_loader.get_config_snapshot().configs["drivers.json"]["drivers"][0]["description"]
+
+
+def test_a_cached_read_sees_a_save_made_by_another_process(bucket, config_snapshot):
+    base = _description()
+    _another_process_saves(bucket, config_snapshot, "saved elsewhere")
+    assert _description() == "saved elsewhere"
+    assert base != "saved elsewhere"
+
+
+def test_a_cached_read_with_an_unchanged_overrides_object_makes_one_head_call_and_no_full_read(bucket):
+    config_loader.get_config_snapshot()
+    gets, heads = len(bucket.get_calls), len(bucket.head_calls)
+
+    config_loader.get_config_snapshot()
+
+    assert len(bucket.get_calls) == gets
+    assert [call["Key"] for call in bucket.head_calls[heads:]] == [config_loader.OVERRIDES_KEY]
+
+
+def test_a_cached_read_sees_the_overrides_object_appear_and_go(bucket, config_snapshot):
+    base = _description()
+    _another_process_saves(bucket, config_snapshot, "first save elsewhere")
+    assert _description() == "first save elsewhere"
+    del bucket.objects[config_loader.OVERRIDES_KEY]
+    assert _description() == base
+
+
+def test_this_process_save_needs_no_full_read_afterwards(bucket, config_snapshot):
+    candidate = copy.deepcopy(config_snapshot.configs["drivers.json"])
+    candidate["drivers"][0]["description"] = "saved here"
+    config_loader.save_config("drivers.json", candidate)
+    gets = len(bucket.get_calls)
+
+    assert _description() == "saved here"
+    assert len(bucket.get_calls) == gets
+
+
+def test_a_failed_version_check_serves_the_cache_and_logs_it(bucket, config_snapshot, monkeypatch, caplog):
+    base = _description()
+    _another_process_saves(bucket, config_snapshot, "saved elsewhere")
+
+    def refuse(**kwargs):
+        raise ClientError(
+            {"Error": {"Code": "SlowDown", "Message": "busy"}, "ResponseMetadata": {"HTTPStatusCode": 503}},
+            "HeadObject",
+        )
+
+    monkeypatch.setattr(bucket, "head_object", refuse)
+    with caplog.at_level("WARNING"):
+        assert _description() == base
+    assert "config_cache_check_failed" in caplog.text
+    assert config_loader.get_config_snapshot(force_refresh=True).configs["drivers.json"]["drivers"][0][
+        "description"
+    ] == ("saved elsewhere")
+
+
+def test_without_a_bucket_a_cached_read_makes_no_s3_call(monkeypatch):
+    def no_s3():
+        raise AssertionError("no S3 client without a configuration bucket")
+
+    monkeypatch.setattr(config_loader, "CONFIG_BUCKET", "")
+    config_loader.get_config_snapshot()
+    monkeypatch.setattr(config_loader, "_s3_client", no_s3)
+    config_loader.get_config_snapshot()

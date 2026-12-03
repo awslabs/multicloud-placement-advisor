@@ -11,8 +11,10 @@ The configuration is the seven JSON documents in ``CONFIG_FILES``, read together
 
 Entry points:
 
-- ``get_config_snapshot``: the base with the overrides applied, as a ``ConfigSnapshot`` (cached per process; read
-  again with ``force_refresh``). An override that no longer applies is left out and logged.
+- ``get_config_snapshot``: the base with the overrides applied, as a ``ConfigSnapshot``. It is cached per process;
+  a cached read first checks the overrides object's ETag (one ``HeadObject``) and reads everything again when it has
+  changed, so a save made by another process is seen. ``force_refresh`` always reads again. An override that no
+  longer applies is left out and logged.
 - ``save_config``: replaces one document and stores the difference from the base as the overrides. It is the only
   writer of ``OVERRIDES_KEY``.
 - ``prune_overrides``: removes the overrides that no longer apply and returns them.
@@ -76,7 +78,8 @@ class ConfigSnapshot:
     Frozen, but ``configs`` is a plain dict, so callers must not mutate it; ``get_config_snapshot`` hands out
     deep copies. ``source`` is ``deployed`` (the base in the bucket) or ``repository`` (``data/`` on disk);
     ``overrides`` is how many administrator changes it includes. ``generation`` is the overrides object's ETag
-    (``base:<hash>`` when there are none).
+    (``base:<hash>`` when there are none). ``overrides_etag`` is that ETag as S3 returns it (None when there is no
+    overrides object, or no bucket): a cached read compares it with the object's current ETag.
     """
 
     configs: Mapping[str, Any]
@@ -85,6 +88,7 @@ class ConfigSnapshot:
     generation: str
     overrides: int = 0
     orphaned: int = 0
+    overrides_etag: str | None = None
 
     @property
     def provenance(self) -> dict[str, Any]:
@@ -137,6 +141,23 @@ def _get_object(key: str) -> tuple[bytes, str | None] | None:
     except Exception as exc:
         logger.error("config_s3_read_failed key=%s", key)
         raise ConfigPersistenceError(f"unable to read {key} from the configuration bucket") from exc
+
+
+def _head_etag(key: str) -> str | None:
+    """Return the ETag of one object in the configuration bucket, or None when it does not exist (one HeadObject).
+
+    Raises:
+        ConfigPersistenceError: any other failure.
+    """
+    try:
+        return _s3_client().head_object(Bucket=CONFIG_BUCKET, Key=key).get("ETag")
+    except ClientError as exc:
+        code = exc.response.get("Error", {}).get("Code", "unknown")
+        if code in {"NoSuchKey", "404", "NotFound"}:
+            return None
+        raise ConfigPersistenceError(f"unable to check {key} in the configuration bucket ({code})") from exc
+    except Exception as exc:
+        raise ConfigPersistenceError(f"unable to check {key} in the configuration bucket") from exc
 
 
 def _parse(body: bytes, name: str) -> Any:
@@ -228,6 +249,7 @@ def _snapshot(configs: Mapping[str, Any], etag: str | None, applied: int, orphan
         generation=etag.strip('"') if isinstance(etag, str) and etag else f"base:{config_hash}",
         overrides=applied,
         orphaned=orphaned,
+        overrides_etag=etag or None,
     )
 
 
@@ -251,11 +273,28 @@ def _merge(base: dict[str, Any], overrides: list[dict[str, Any]]):
     return configs, applied, orphaned
 
 
+def _cache_is_current(snapshot: ConfigSnapshot) -> bool:
+    """Return True when the cached snapshot still has the overrides the bucket holds (its ETag is unchanged).
+
+    Only the overrides change while the app runs: the base changes with a deploy. Without a bucket there is nothing to
+    compare, so the cache is current. When the check itself fails, the failure is logged and the cache is kept: these
+    are display reads, and every analysis, recompute and answer check reads the configuration again in full.
+    """
+    if not CONFIG_BUCKET:
+        return True
+    try:
+        return _head_etag(OVERRIDES_KEY) == snapshot.overrides_etag
+    except ConfigPersistenceError as exc:
+        logger.warning("config_cache_check_failed reason=%s", exc)
+        return True
+
+
 def get_config_snapshot(force_refresh: bool = False) -> ConfigSnapshot:
     """Return a deep copy of the current validated configuration: the base with the overrides that apply.
 
     The first call (or any call with ``force_refresh=True``) reads the base and the overrides and caches the
-    result for the process.
+    result for the process. A later call serves the cache when the overrides object's ETag is unchanged, and
+    reads again when it has changed (another process saved, pruned or reset the configuration).
 
     Raises:
         ConfigValidationError: the base breaks a rule, or the overrides file is invalid.
@@ -263,7 +302,7 @@ def get_config_snapshot(force_refresh: bool = False) -> ConfigSnapshot:
     """
     global _snapshot_cache
     with _lock:
-        if not force_refresh and _snapshot_cache is not None:
+        if not force_refresh and _snapshot_cache is not None and _cache_is_current(_snapshot_cache):
             return copy.deepcopy(_snapshot_cache)
         base, overrides, etag = _read_layers()
         configs, applied, orphaned = _merge(base, overrides)
