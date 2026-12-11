@@ -13,7 +13,8 @@ The facts come from the components themselves:
 
 - **Python packages:** each package's own metadata (`License-Expression`, `License`, licence classifiers) and its
   licence files. The runtime set is exactly what `scripts/deploy.py` packages: `requirements.txt` resolved for the Lambda
-  (manylinux2014 x86_64, Python 3.13).
+  (`manylinux2014_x86_64` wheels, or `manylinux_2_28_x86_64` for a package that publishes no `manylinux2014` wheel;
+  Python 3.13).
 - **Native libraries inside Python wheels:** the licence files the wheels ship (`numpy` `LICENSE.txt`, `pillow`
   `LICENSE`).
 - **Layer:** the RPM database of the Amazon Linux 2023 build image. The layer build records each file's package,
@@ -27,7 +28,7 @@ The facts come from the components themselves:
 ## Licensing position
 
 All components are open source. All but the items below are under permissive licences (MIT, BSD, Apache-2.0, ISC,
-Zlib, PSF-2.0, 0BSD, MIT-CMU, public domain). The items below carry conditions to note.
+Zlib, PSF-2.0, 0BSD, MIT-CMU, CC0-1.0, public domain). The items below carry conditions to note.
 
 ### Weak copyleft, shipped
 
@@ -35,14 +36,13 @@ Zlib, PSF-2.0, 0BSD, MIT-CMU, public domain). The items below carry conditions t
 |---|---|---|---|
 | Pango, GLib (GObject, GIO, GModule), FriBidi, libthai, libdatrie, libblkid, libmount | Lambda layer (`/opt/lib`) | LGPL-2.0-or-later / LGPL-2.1-or-later | Used unmodified, as separate shared libraries that WeasyPrint opens at run time. The licence texts ship in the layer's `licenses/` folder. The corresponding source is the Amazon Linux 2023 source RPM of each version listed in [A3](#a3-pdf-renderer-layer-native-libraries-and-fonts). If the product is given to others, give them the licence texts (already in the layer) and say where the source is. |
 | graphite2 | Lambda layer | (LGPL-2.0+ or GPL-2.0+ or MPL-1.1) and (Netscape or GPL-2.0+ or LGPL-2.0+) | As the LGPL libraries, under the LGPL option. |
-| libquadmath | Inside the `numpy` wheel (`numpy.libs`) | LGPL-2.1-or-later | A shared library shipped by numpy, used unmodified. |
 | Pyphen | Python package (a WeasyPrint dependency) | GPL-2.0+, LGPL-2.1+ or MPL-1.1, your choice | Taken under LGPL-2.1+ or MPL-1.1. **Open item:** Pyphen also ships 84 hyphenation dictionaries, from LibreOffice, under GPL, LGPL and/or MPL. The headers of two (`hyph_ca.dic`, `hyph_ro_RO.dic`) name only the GPL, and 35 have no licence header. The product never uses them: the audit PDF's stylesheet does not turn hyphenation on (`hyphens` is not set), so WeasyPrint never loads a dictionary. They are still in the Lambda package. Leaving them out of the package (for example, `deploy.py` deleting `pyphen/dictionaries/` after `pip install`) would remove the question. That needs a decision and is not done. |
 
 ### Copyleft with an exception, shipped
 
 | Component | Where | Licence | Position |
 |---|---|---|---|
-| GCC runtime (`libgfortran`) | Inside the `numpy` wheel (`numpy.libs`) | GPL-3.0 with the GCC Runtime Library Exception | The exception allows distribution with programs under any licence. |
+| GCC runtime (`libgfortran`) | Statically linked into OpenBLAS, inside the `numpy` wheel (`numpy.libs`) | GPL-3.0 with the GCC Runtime Library Exception | The exception allows distribution with programs under any licence. |
 
 ### Dual-licensed, shipped (the permissive option is taken)
 
@@ -77,7 +77,7 @@ is given to others, include their `NOTICE` and `THIRD-PARTY-LICENSES.txt` files 
 
 ## Part A: shipped with the product
 
-### A1. Python packages in the Lambda package (36)
+### A1. Python packages in the Lambda package (37)
 
 `app/backend/requirements.txt` and every package it pulls in, as packaged for the Lambda.
 
@@ -85,36 +85,37 @@ is given to others, include their `NOTICE` and `THIRD-PARTY-LICENSES.txt` files 
 |---|---|---|---|
 | annotated-doc | 0.0.7 | MIT | https://github.com/fastapi/annotated-doc |
 | annotated-types | 0.8.0 | MIT | https://github.com/annotated-types/annotated-types |
-| anyio | 4.14.2 | MIT | https://github.com/agronholm/anyio |
-| boto3 | 1.42.97 | Apache-2.0 | https://github.com/boto/boto3 |
-| botocore | 1.42.97 | Apache-2.0 | https://github.com/boto/botocore |
+| anyio | 4.16.0 | MIT | https://github.com/agronholm/anyio |
+| boto3 | 1.44.23 | Apache-2.0 | https://github.com/boto/boto3 |
+| botocore | 1.44.23 | Apache-2.0 | https://github.com/boto/botocore |
 | brotli | 1.2.1 | MIT | https://github.com/google/brotli |
 | cffi | 2.1.1 | MIT-0 | https://github.com/python-cffi/cffi |
 | cssselect2 | 0.10.1 | BSD License | https://doc.courtbouillon.org/cssselect2/ |
-| fastapi | 0.141.1 | MIT | https://github.com/fastapi/fastapi |
+| fastapi | 0.167.0 | MIT | https://github.com/fastapi/fastapi |
 | fonttools | 4.69.1 | MIT | http://github.com/fonttools/fonttools |
 | idna | 3.20 | BSD-3-Clause | https://github.com/kjd/idna |
 | Jinja2 | 3.1.6 | BSD License | https://github.com/pallets/jinja/ |
 | jmespath | 1.1.0 | MIT | https://github.com/jmespath/jmespath.py |
-| mangum | 0.21.0 | MIT License | https://github.com/Kludex/mangum |
+| mangum | 0.22.0 | MIT License | https://github.com/Kludex/mangum |
 | MarkupSafe | 3.0.4 | BSD-3-Clause | https://github.com/pallets/markupsafe/ |
-| numpy | 2.2.6 | Copyright (c) 2005-2024, NumPy Developers. | https://numpy.org |
+| numpy | 2.5.5 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | https://numpy.org |
+| opentelemetry-api | 1.46.1 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-python |
 | pillow | 13.0.0 | MIT-CMU | https://python-pillow.github.io |
 | pycparser | 3.12 | BSD-3-Clause | https://github.com/eliben/pycparser |
-| pydantic | 2.13.4 | MIT | https://github.com/pydantic/pydantic |
-| pydantic-settings | 2.16.3 | MIT | https://github.com/pydantic/pydantic-settings |
-| pydantic_core | 2.46.4 | MIT | https://github.com/pydantic |
+| pydantic | 2.14.4 | MIT | https://github.com/pydantic/pydantic |
+| pydantic-settings | 2.16.4 | MIT | https://github.com/pydantic/pydantic-settings |
+| pydantic_core | 2.50.5 | MIT | https://github.com/pydantic |
 | pydyf | 0.13.0 | BSD License | https://www.courtbouillon.org/pydyf |
 | pyphen | 0.19.0 | GPL-2.0-or-later OR LGPL-2.1-or-later OR MPL-1.1 | https://www.courtbouillon.org/pyphen |
 | python-dateutil | 2.9.0.post0 | Dual License | https://github.com/dateutil/dateutil |
 | python-dotenv | 1.2.4 | BSD-3-Clause | https://github.com/theskumar/python-dotenv |
-| s3transfer | 0.16.1 | Apache License 2.0 | https://github.com/boto/s3transfer |
+| s3transfer | 0.19.3 | Apache License 2.0 | https://github.com/boto/s3transfer |
 | six | 1.17.0 | MIT | https://github.com/benjaminp/six |
-| starlette | 1.3.1 | BSD-3-Clause | https://github.com/Kludex/starlette |
+| starlette | 1.10.0 | BSD-3-Clause | https://github.com/Kludex/starlette |
 | tinycss2 | 1.5.1 | BSD License | https://www.courtbouillon.org/tinycss2 |
 | tinyhtml5 | 2.1.0 | MIT License | https://github.com/CourtBouillon/tinyhtml5 |
 | typing-inspection | 0.4.5 | MIT | https://github.com/pydantic/typing-inspection |
-| typing_extensions | 4.15.0 | PSF-2.0 | https://github.com/python/typing_extensions |
+| typing_extensions | 4.16.0 | PSF-2.0 | https://github.com/python/typing_extensions |
 | urllib3 | 2.8.0 | MIT |  |
 | weasyprint | 70.0 | BSD License | https://weasyprint.org/ |
 | webencodings | 0.6.1 | BSD License | https://github.com/CourtBouillon/webencodings |
@@ -126,9 +127,8 @@ These ship inside the wheels in A1, as their own shared libraries.
 
 | Library | Inside | Licence (from the wheel's licence file) |
 |---|---|---|
-| OpenBLAS, with LAPACK (`libscipy_openblas64_`) | numpy | BSD-3-Clause (LAPACK: BSD-3-Clause-Attribution) |
-| GCC runtime (`libgfortran`) | numpy | GPL-3.0-with-GCC-exception |
-| libquadmath | numpy | LGPL-2.1-or-later |
+| OpenBLAS, with LAPACK (`libscipy_openblas64_`) | numpy | BSD-3-Clause (LAPACK: BSD-3-Clause-Open-MPI) |
+| GCC runtime (`libgfortran`, statically linked into OpenBLAS) | numpy | GPL-3.0-or-later WITH GCC-exception-3.1 |
 | lapack-lite, dragon4, libdivide (compiled in) | numpy | BSD-3-Clause, MIT, Zlib |
 | AOM, libavif, dav1d (AVIF images) | pillow | BSD-2-Clause |
 | Brotli | pillow | MIT |
@@ -189,7 +189,7 @@ rewrites `LICENSES.txt`.
 | libxml2.so.2 | libxml2 | 2.10.4-1.amzn2023.0.22 | MIT |
 | libz.so.1 | zlib | 1.2.11-33.amzn2023.0.6 | zlib and Boost |
 
-### A4. npm packages bundled into the web app (161)
+### A4. npm packages bundled into the web app (160)
 
 The production dependency tree of `app/frontend/package.json` (`dependencies` and everything they pull in). Vite
 bundles these into the built JavaScript and CSS.
@@ -367,23 +367,23 @@ bundles these into the built JavaScript and CSS.
 
 | Package | Version | Licence | Source |
 |---|---|---|---|
-| certifi | 2026.10.23 | MPL-2.0 | https://github.com/certifi/python-certifi |
+| certifi | 2026.11.20 | MPL-2.0 | https://github.com/certifi/python-certifi |
 | click | 8.5.1 | BSD-3-Clause | https://github.com/pallets/click/ |
-| coverage | 7.17.3 | Apache-2.0 | https://github.com/coveragepy/coveragepy |
+| coverage | 7.18.0 | Apache-2.0 | https://github.com/coveragepy/coveragepy |
 | h11 | 0.16.0 | MIT | https://github.com/python-hyper/h11 |
 | httpcore | 1.0.9 | BSD-3-Clause | https://www.encode.io/httpcore/ |
-| httpx | 0.28.1 | BSD-3-Clause | https://github.com/encode/httpx |
-| hypothesis | 6.170.17 | MPL-2.0 | https://hypothesis.works |
+| httpx | 0.29.0 | BSD-3-Clause | https://github.com/encode/httpx |
+| hypothesis | 6.170.33 | MPL-2.0 | https://hypothesis.works |
 | iniconfig | 2.3.1 | MIT | https://github.com/pytest-dev/iniconfig |
-| packaging | 26.3 | Apache-2.0 OR BSD-2-Clause | https://github.com/pypa/packaging |
+| packaging | 26.4 | Apache-2.0 OR BSD-2-Clause | https://github.com/pypa/packaging |
 | pluggy | 1.7.0 | MIT | https://github.com/pytest-dev/pluggy |
 | Pygments | 2.21.0 | BSD-2-Clause | https://pygments.org |
-| pypdf | 7.1.0 | BSD-3-Clause | https://github.com/py-pdf/pypdf |
-| pytest | 9.1.1 | MIT | https://docs.pytest.org/en/latest/ |
+| pypdf | 7.3.1 | BSD-3-Clause | https://github.com/py-pdf/pypdf |
+| pytest | 9.2.0 | MIT | https://docs.pytest.org/en/latest/ |
 | pytest-cov | 7.1.0 | MIT | https://github.com/pytest-dev/pytest-cov |
-| PyYAML | 6.0.3 | MIT | https://github.com/yaml/pyyaml |
+| PyYAML | 6.0.4 | MIT | https://github.com/yaml/pyyaml |
 | sortedcontainers | 2.4.0 | Apache 2.0 | http://www.grantjenks.com/docs/sortedcontainers/ |
-| uvicorn | 0.38.0 | BSD-3-Clause | https://uvicorn.dev/ |
+| uvicorn | 0.56.0 | BSD-3-Clause | https://uvicorn.dev/ |
 
 ### B2. npm build and test packages (174)
 

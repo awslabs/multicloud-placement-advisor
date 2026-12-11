@@ -45,7 +45,6 @@ app = FastAPI(
     title="Multicloud Placement Advisor API",
     description="Multicloud Workload Placement Analysis API",
     version="1.0.0",
-    root_path="/dev",
 )
 
 # Allowed browser origins: the comma-separated CORS_ORIGINS setting (none when empty).
@@ -211,7 +210,8 @@ register_routes(app)
 
 # ── Lambda handler ──────────────────────────────────────────────────────────
 
-_mangum_handler = Mangum(app, lifespan="off")
+# The API is served on the "dev" stage; Mangum removes the stage from a request path that starts with it.
+_mangum_handler = Mangum(app, lifespan="off", api_gateway_base_path="/dev")
 
 
 def handler(event, context=None):
