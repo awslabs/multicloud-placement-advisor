@@ -1837,7 +1837,7 @@ These files deploy the app to an AWS account, remove it, run it on a developer m
 #### `.github/workflows/tests.yml`
 
 - **Language:** GitHub Actions workflow (YAML).
-- **What it does:** The **Tests** workflow. On every pull request and every push to `main`, the `python` job runs `python -m pytest` and the `frontend` job runs `npm ci`, `tsc` and `vitest`, each on `ubuntu-latest` and `windows-latest` (Python 3.13, Node.js 22, `fail-fast` off, `AWS_DEFAULT_REGION` set). The Linux Python job installs Pango so the PDF render tests run. The `dependencies` job runs on Linux for pull requests, pushes and every Monday: `lock_requirements.py --check`, `pip-audit` on the lock and `npm audit` on the production packages.
+- **What it does:** The **Tests** workflow. On every pull request and every push to `main`, the `python` job runs `python -m pytest` and the `frontend` job runs `npm ci`, `tsc`, `vitest` and `npm run build`, each on `ubuntu-latest` and `windows-latest` (Python 3.13, Node.js 22, `fail-fast` off, `AWS_DEFAULT_REGION` set). The Linux Python job installs Pango so the PDF render tests run. The `dependencies` job runs on Linux for pull requests, pushes and every Monday: `lock_requirements.py --check`, `pip-audit` on the lock and `npm audit` on the production packages.
 - **Used by:** GitHub.
 - **Before you change it:**
   - Every action is pinned to a commit with its version in a comment. Update the pin and the comment together.

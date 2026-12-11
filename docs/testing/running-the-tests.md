@@ -235,7 +235,7 @@ The **Tests** workflow runs the commands on this page for you, on GitHub, for ev
 | Job | Where | What it runs |
 |---|---|---|
 | Python tests | Linux and Windows, Python 3.13 | `python -m pytest`, with `AWS_DEFAULT_REGION` set |
-| Frontend tests | Linux and Windows, Node.js 22 | `npm ci`, `npx tsc --noEmit -p tsconfig.json`, `npx vitest run` |
+| Frontend tests | Linux and Windows, Node.js 22 | `npm ci`, `npx tsc --noEmit -p tsconfig.json`, `npx vitest run`, then `npm run build`, the build a deploy runs |
 | Dependency checks | Linux | The lock check and the two audits from [Before you release](#before-you-release) |
 
 The jobs run apart, so a failure on Windows does not hide the Linux result. The PDF render tests run on Linux, where the job installs Pango, and skip on Windows. The dependency checks also run every Monday. [Supported Platforms and Versions](../reference/supported-platforms.md) lists what is and is not tested.

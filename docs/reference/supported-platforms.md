@@ -29,7 +29,7 @@ What the app runs on, and which of those combinations a pull request tests autom
 The **Tests** workflow has three jobs:
 
 - **Python tests**, on Linux and on Windows: `python -m pytest`, the default suite. It needs no AWS credentials. It sets a region (`us-east-1`), because five backend tests fail without one.
-- **Frontend tests**, on Linux and on Windows: `npm ci`, `npx tsc --noEmit -p tsconfig.json` and `npx vitest run`.
+- **Frontend tests**, on Linux and on Windows: `npm ci`, `npx tsc --noEmit -p tsconfig.json`, `npx vitest run`, then `npm run build`, the build a deploy runs.
 - **Dependency checks**, on Linux only: the lock file and the two audits. See [Managing Dependencies](../guides/managing-dependencies.md#what-the-automatic-checks-do).
 
 The jobs run separately, and a failure on one system does not stop the other.

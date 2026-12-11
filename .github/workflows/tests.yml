@@ -1,6 +1,6 @@
-# Runs the Python and frontend test suites on Linux and on Windows, and checks the dependencies on Linux: the Python lock
-# file is what requirements.in resolves to, and neither the locked Python packages nor the frontend's production packages
-# have a known vulnerability. The dependency checks also run every Monday, so a new advisory shows up without a change.
+# Runs the Python and frontend test suites on Linux and on Windows, builds the web app there the way a deploy does
+# (npm run build), and checks the dependencies on Linux: the Python lock file is what requirements.in resolves to, and
+# neither the locked Python packages nor the frontend's production packages have a known vulnerability. The dependency checks also run every Monday, so a new advisory shows up without a change.
 #
 # Test jobs run the default suites only: no AWS credentials, and none of the live AI evals. The PDF render tests run on
 # Linux, where the job installs Pango; on Windows WeasyPrint's native libraries are not installed, so they skip.
@@ -76,6 +76,8 @@ jobs:
         run: npx tsc --noEmit -p tsconfig.json
       - name: Run the frontend suite
         run: npx vitest run
+      - name: Build the web app
+        run: npm run build
 
   dependencies:
     name: Dependency checks
