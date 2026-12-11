@@ -467,7 +467,9 @@ def chat_about_analysis(request: ChatRequest) -> ChatResponse:
     overrides_text = _build_user_overrides_summary(ctx.get("review_edits"), gravity_top, labels)
     roc_text = _build_engine_magnitudes(ctx.get("factor_assessments"))
 
-    system_prompt_template = (Path(__file__).parent.parent.parent / "prompts" / "chat_system.txt").read_text()
+    system_prompt_template = (Path(__file__).parent.parent.parent / "prompts" / "chat_system.txt").read_text(
+        encoding="utf-8"
+    )
     # Our placeholders first, so text inside the analysis summary is never treated as one.
     system_prompt = (
         system_prompt_template.replace("{gravity_score_top}", str(gravity_top))

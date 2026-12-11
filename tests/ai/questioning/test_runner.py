@@ -217,7 +217,7 @@ def test_transport_exhausted_writes_stop_marker(monkeypatch, no_wait, tmp_path):
         with pytest.raises(CouldNotComplete):
             runner.run_rung_once(s, s.rungs[1])
     assert gate.call_count == 3
-    assert "RUN FAILED — could not complete: questioning DPQ_O002 rung 2 pass1" in stop.read_text()
+    assert "RUN FAILED — could not complete: questioning DPQ_O002 rung 2 pass1" in stop.read_text(encoding="utf-8")
 
 
 def test_config_failure_stops_at_once(monkeypatch, no_wait, tmp_path):

@@ -101,4 +101,4 @@ def test_stop_marker_keeps_the_first_reason(tmp_path, monkeypatch):
     monkeypatch.setenv("EVAL_STOP_FILE", str(marker))
     er.write_stop_marker("RUN FAILED — could not complete: s1 run 2")
     er.write_stop_marker("second")
-    assert marker.read_text() == "RUN FAILED — could not complete: s1 run 2\n"
+    assert marker.read_text(encoding="utf-8") == "RUN FAILED — could not complete: s1 run 2\n"

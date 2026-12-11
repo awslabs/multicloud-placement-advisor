@@ -231,7 +231,7 @@ def _identify(text):
 
 def test_the_identify_section_is_written_out_and_word_for_word_the_same_in_both_prompts():
     assert _identify(ft.FACTOR_RULES) == _identify(ft.FACTOR_BALANCE_RULES)
-    src = open("src/engine/factor_tiering.py").read()
+    src = open("src/engine/factor_tiering.py", encoding="utf-8").read()
     assert (
         "2.2 You MUST choose, in criterion_id, the ONE criterion whose PRIMARY fact THAT pair's response states." in src
     )
