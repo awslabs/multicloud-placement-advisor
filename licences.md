@@ -385,7 +385,7 @@ bundles these into the built JavaScript and CSS.
 | sortedcontainers | 2.4.0 | Apache 2.0 | http://www.grantjenks.com/docs/sortedcontainers/ |
 | uvicorn | 0.56.0 | BSD-3-Clause | https://uvicorn.dev/ |
 
-### B2. npm build and test packages (174)
+### B2. npm build and test packages (194)
 
 The `devDependencies` of `app/frontend/package.json` and everything they pull in. This includes the
 platform-specific binary packages of esbuild and Rollup, which install only on their own platform.
@@ -484,6 +484,26 @@ platform-specific binary packages of esbuild and Rollup, which install only on t
 | @types/deep-eql | 4.0.2 | MIT |
 | @types/node | 26.6.11 | MIT |
 | @types/react-dom | 18.3.7 | MIT |
+| @typescript/typescript-aix-ppc64 | 7.0.2 | Apache-2.0 |
+| @typescript/typescript-darwin-arm64 | 7.0.2 | Apache-2.0 |
+| @typescript/typescript-darwin-x64 | 7.0.2 | Apache-2.0 |
+| @typescript/typescript-freebsd-arm64 | 7.0.2 | Apache-2.0 |
+| @typescript/typescript-freebsd-x64 | 7.0.2 | Apache-2.0 |
+| @typescript/typescript-linux-arm | 7.0.2 | Apache-2.0 |
+| @typescript/typescript-linux-arm64 | 7.0.2 | Apache-2.0 |
+| @typescript/typescript-linux-loong64 | 7.0.2 | Apache-2.0 |
+| @typescript/typescript-linux-mips64el | 7.0.2 | Apache-2.0 |
+| @typescript/typescript-linux-ppc64 | 7.0.2 | Apache-2.0 |
+| @typescript/typescript-linux-riscv64 | 7.0.2 | Apache-2.0 |
+| @typescript/typescript-linux-s390x | 7.0.2 | Apache-2.0 |
+| @typescript/typescript-linux-x64 | 7.0.2 | Apache-2.0 |
+| @typescript/typescript-netbsd-arm64 | 7.0.2 | Apache-2.0 |
+| @typescript/typescript-netbsd-x64 | 7.0.2 | Apache-2.0 |
+| @typescript/typescript-openbsd-arm64 | 7.0.2 | Apache-2.0 |
+| @typescript/typescript-openbsd-x64 | 7.0.2 | Apache-2.0 |
+| @typescript/typescript-sunos-x64 | 7.0.2 | Apache-2.0 |
+| @typescript/typescript-win32-arm64 | 7.0.2 | Apache-2.0 |
+| @typescript/typescript-win32-x64 | 7.0.2 | Apache-2.0 |
 | @vitejs/plugin-react | 4.7.0 | MIT |
 | @vitest/expect | 4.1.12 | MIT |
 | @vitest/mocker | 4.1.12 | MIT |
@@ -551,7 +571,7 @@ platform-specific binary packages of esbuild and Rollup, which install only on t
 | tldts-core | 6.1.86 | MIT |
 | tough-cookie | 5.1.2 | BSD-3-Clause |
 | tr46 | 5.1.1 | MIT |
-| typescript | 5.9.3 | Apache-2.0 |
+| typescript | 7.0.2 | Apache-2.0 |
 | undici-types | 8.9.0 | MIT |
 | update-browserslist-db | 1.3.1 | MIT |
 | vite | 6.4.6 | MIT |
