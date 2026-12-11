@@ -21,6 +21,8 @@ filterwarnings = [
     "ignore::starlette.exceptions.StarletteDeprecationWarning",
     "ignore::ResourceWarning",
     "ignore:The anyio:DeprecationWarning",
+    # Mangum calls asyncio.get_event_loop() and makes its own loop if none exists; Python 3.13 warns there.
+    "ignore:There is no current event loop:DeprecationWarning:mangum.adapter",
 ]
 
 [tool.coverage.run]
