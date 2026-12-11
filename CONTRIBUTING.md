@@ -94,6 +94,7 @@ Whatever you change:
 - **Update the docs in the same pull request.** A change to behaviour, numbers, files, commands or the UI comes with
   its doc change. The docs describe the app as it is, in the present tense. When you rename anything, search
   `docs/` and `README.md` for the old name. The [docs index](./docs/README.md) shows where each topic lives.
+- **Leave line endings to Git.** Text files use LF on every system, and `.gitattributes` makes Git store and check them out that way, including on Windows. Set your editor to save LF.
 - **New dependencies** are pinned, pass the dependency audits, and are added to [licences.md](./licences.md).
 - **Keep the principles the model is built on:**
   - the configuration in `data/` is the source of truth for the scoring model;
