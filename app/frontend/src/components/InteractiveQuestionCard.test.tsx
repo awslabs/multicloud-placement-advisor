@@ -40,7 +40,7 @@ const type = (area: HTMLTextAreaElement, text: string) => act(() => {
   area.dispatchEvent(new Event('input', { bubbles: true }));
 });
 
-const lastAnswer = (onAnswer: ReturnType<typeof vi.fn>): CardAnswer => onAnswer.mock.calls.at(-1)![0];
+const lastAnswer = (onAnswer: ReturnType<typeof vi.fn>): CardAnswer => onAnswer.mock.calls[onAnswer.mock.calls.length - 1][0];
 
 describe('InteractiveQuestionCard', () => {
   it('a workload answer goes in workloadAnswer, with a counter, capped at 2,000 characters', () => {

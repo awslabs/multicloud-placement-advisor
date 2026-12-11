@@ -95,7 +95,7 @@ describe('Ask About This Report', () => {
 
     // Before the last question there are 22 messages (11 questions and 11 replies); only the most recent 20 go, so
     // the first exchange (the long question and its reply) is left out.
-    const history = chatAboutAnalysis.mock.calls.at(-1)![1] as Array<{ role: string; content: string }>;
+    const history = chatAboutAnalysis.mock.calls[chatAboutAnalysis.mock.calls.length - 1][1] as Array<{ role: string; content: string }>;
     expect(history).toHaveLength(20);
     expect(history[0]).toEqual({ role: 'user', content: 'question 1' });
     expect(chatAboutAnalysis.mock.calls[1][1][0]).toEqual({ role: 'user', content: 'x'.repeat(2000) });

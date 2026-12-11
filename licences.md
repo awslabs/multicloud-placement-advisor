@@ -482,7 +482,7 @@ platform-specific binary packages of esbuild and Rollup, which install only on t
 | @types/babel__traverse | 7.28.0 | MIT |
 | @types/chai | 5.2.3 | MIT |
 | @types/deep-eql | 4.0.2 | MIT |
-| @types/node | 22.14.1 | MIT |
+| @types/node | 26.6.11 | MIT |
 | @types/react-dom | 18.3.7 | MIT |
 | @vitejs/plugin-react | 4.7.0 | MIT |
 | @vitest/expect | 4.1.12 | MIT |
@@ -552,7 +552,7 @@ platform-specific binary packages of esbuild and Rollup, which install only on t
 | tough-cookie | 5.1.2 | BSD-3-Clause |
 | tr46 | 5.1.1 | MIT |
 | typescript | 5.9.3 | Apache-2.0 |
-| undici-types | 6.21.0 | MIT |
+| undici-types | 8.9.0 | MIT |
 | update-browserslist-db | 1.3.1 | MIT |
 | vite | 6.4.6 | MIT |
 | vitest | 4.1.12 | MIT |
