@@ -199,9 +199,9 @@ bundles these into the built JavaScript and CSS.
 | @babel/runtime | 7.29.7 | MIT |
 | @cloudscape-design/collection-hooks | 1.0.100 | Apache-2.0 |
 | @cloudscape-design/component-toolkit | 1.0.0-beta.169 | Apache-2.0 |
-| @cloudscape-design/components | 3.0.1352 | Apache-2.0 |
-| @cloudscape-design/design-tokens | 3.0.108 | Apache-2.0 |
-| @cloudscape-design/global-styles | 1.0.67 | Apache-2.0 |
+| @cloudscape-design/components | 3.0.1435 | Apache-2.0 |
+| @cloudscape-design/design-tokens | 3.0.120 | Apache-2.0 |
+| @cloudscape-design/global-styles | 1.0.73 | Apache-2.0 |
 | @cloudscape-design/test-utils-core | 1.0.84 | Apache-2.0 |
 | @cloudscape-design/theming-runtime | 1.0.118 | Apache-2.0 |
 | @dnd-kit/accessibility | 3.1.1 | MIT |
@@ -228,7 +228,7 @@ bundles these into the built JavaScript and CSS.
 | ace-builds | 1.44.0 | BSD-3-Clause |
 | agent-base | 6.0.2 | MIT |
 | asynckit | 0.4.0 | MIT |
-| axios | 1.21.1 | MIT |
+| axios | 1.22.0 | MIT |
 | bail | 2.0.2 | MIT |
 | call-bind-apply-helpers | 1.0.2 | MIT |
 | ccount | 2.0.1 | MIT |
@@ -325,7 +325,6 @@ bundles these into the built JavaScript and CSS.
 | parse-entities | 4.0.2 | MIT |
 | prop-types | 15.8.1 | MIT |
 | property-information | 7.2.0 | MIT |
-| proxy-from-env | 2.1.0 | MIT |
 | react | 18.3.1 | MIT |
 | react-dom | 18.3.1 | MIT |
 | react-is | 16.13.1 | MIT |

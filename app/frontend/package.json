@@ -9,10 +9,10 @@
     "test": "vitest"
   },
   "dependencies": {
-    "@cloudscape-design/components": "3.0.1352",
-    "@cloudscape-design/design-tokens": "3.0.108",
-    "@cloudscape-design/global-styles": "1.0.67",
-    "axios": "1.21.1",
+    "@cloudscape-design/components": "3.0.1435",
+    "@cloudscape-design/design-tokens": "3.0.120",
+    "@cloudscape-design/global-styles": "1.0.73",
+    "axios": "1.22.0",
     "oidc-client-ts": "3.5.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
