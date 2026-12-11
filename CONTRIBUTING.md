@@ -95,7 +95,9 @@ Whatever you change:
   its doc change. The docs describe the app as it is, in the present tense. When you rename anything, search
   `docs/` and `README.md` for the old name. The [docs index](./docs/README.md) shows where each topic lives.
 - **Leave line endings to Git.** Text files use LF on every system, and `.gitattributes` makes Git store and check them out that way, including on Windows. Set your editor to save LF.
-- **New dependencies** are pinned, pass the dependency audits, and are added to [licences.md](./licences.md).
+- **Dependencies** are listed in `app/backend/requirements.in` (Python) or `app/frontend/package.json`, locked
+  (`python3 scripts/lock_requirements.py`, `npm install`), pinned exactly, pass the dependency audits, and are added to
+  [licences.md](./licences.md). [Managing Dependencies](./docs/guides/managing-dependencies.md) shows how.
 - **Keep the principles the model is built on:**
   - the configuration in `data/` is the source of truth for the scoring model;
   - the AI chooses only within limits the configuration sets, and every number it gives can be traced;
@@ -116,7 +118,8 @@ section says *which* tests to run; the linked guides say *how*.
 Run the Python suite, the lint and format checks, the frontend tests and the frontend build
 ([Running the Tests: How to run](./docs/testing/running-the-tests.md#how-to-run)). Before you ask for review, also
 run the dependency audits ([Before you release](./docs/testing/running-the-tests.md#before-you-release)). None of
-these calls AWS or costs anything. A change that adds behaviour adds tests for it;
+these calls AWS or costs anything. Your pull request also runs these suites on Linux and Windows, and the dependency
+checks, as the **Tests** workflow ([What runs on a pull request](./docs/testing/running-the-tests.md#what-runs-on-a-pull-request)). A change that adds behaviour adds tests for it;
 [How the Tool Is Tested](./docs/testing/how-the-tool-is-tested.md) shows which suite covers what.
 
 ### Changes to the AI or the scoring model: the live AI evals

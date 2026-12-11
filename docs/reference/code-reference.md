@@ -1280,18 +1280,27 @@ The backend is a Python 3 FastAPI application that runs on AWS Lambda behind API
 
 ### `app/backend/`
 
-#### `app/backend/requirements.txt`
+#### `app/backend/requirements.in`
 
 - **Language:** pip requirements file.
-- **What it does:** Pins the runtime dependencies installed into the Lambda package: FastAPI, Starlette, Mangum, Pydantic, pydantic-settings, boto3, typing-extensions, NumPy, WeasyPrint and Jinja2.
-- **Used by:** `scripts/deploy.py` (pip install into the package) and `requirements-dev.txt`.
+- **What it does:** Lists, by name only, the ten packages the Lambda uses directly: FastAPI, Starlette, Mangum, Pydantic, pydantic-settings, boto3, typing-extensions, NumPy, WeasyPrint and Jinja2.
+- **Used by:** `scripts/lock_requirements.py`, which resolves it into `requirements.txt`.
 - **Before you change it:**
-  - Versions are pinned exactly; WeasyPrint also needs native libraries and fonts from the Lambda layer.
+  - Edit this file, then run `python3 scripts/lock_requirements.py` and commit both files. Do not put versions here; the lock holds them.
+
+#### `app/backend/requirements.txt`
+
+- **Language:** pip requirements file (generated).
+- **What it does:** The lock file: every package a deploy installs into the Lambda package, with its exact version. It lists the ten packages in `requirements.in` and the packages they need (36 in all).
+- **Used by:** `scripts/deploy.py` (pip install into the package) and `requirements-dev.txt`. `scripts/lock_requirements.py --check` and `pip-audit` read it in the **Dependency checks** job.
+- **Before you change it:**
+  - Do not edit it by hand: change `requirements.in` and run `python3 scripts/lock_requirements.py` (`--upgrade-package <name>` moves one package). The script resolves for Python 3.13 and the Lambda's wheel platforms, so it lists what a deploy installs.
+  - `licences.md` must list exactly these packages; `tests/data/test_licences_match_lock.py` checks it. WeasyPrint also needs native libraries and fonts from the Lambda layer.
 
 #### `app/backend/requirements-dev.txt`
 
 - **Language:** pip requirements file.
-- **What it does:** Includes `requirements.txt` and adds the test and local-development tools: pytest, httpx, uvicorn, hypothesis, pytest-cov, pypdf and PyYAML.
+- **What it does:** Includes `requirements.txt` and adds the test and local-development tools: pytest, httpx, uvicorn, hypothesis, pytest-cov, pypdf and PyYAML, each pinned exactly.
 - **Used by:** Developers and CI to run the whole test suite and the local server.
 - **Before you change it:**
   - Installing this file alone must be enough to run every test suite, as its header comment states.
@@ -1728,8 +1737,8 @@ These files deploy the app to an AWS account, remove it, run it on a developer m
 #### `scripts/mpa_lifecycle.py`
 
 - **Language:** Python 3 (standard library only).
-- **What it does:** Defines what the lifecycle scripts share: the supported-region table `REGIONS` (geography, Bedrock inference-profile prefix and bucket-name suffix per region), the supported model families `MODEL_FAMILIES` and `MODEL_PATTERN`, the models proven with the evals `TESTED_MODELS` with the default `DEFAULT_MODEL`, `inference_profile` (the profile id for a model in a region, regional or global), `validate_model` (rejects a model outside the families) and `model_tested_note` (marks a model the evals have not proven), argument helpers (`split_positionals`, `option_value`, `validate_target`), and the `AwsCli` wrapper that adds `--region`, `--no-cli-pager` and `--profile` to every `aws` call. It also names the deployment artifact bucket (`deployment_bucket_name`), reads and writes its tags, versioning and lifecycle rule (`bucket_tags`, `ensure_bucket_versioning`, `object_version`, `bucket_region`), asks for typed confirmations (`confirm_exact`) and turns a `LifecycleError` into `ERROR: <message>` with exit code 1 (`run_main`).
-- **Used by:** `scripts/deploy.py`, `scripts/cleanup.py`, `scripts/build_layer.py`, `scripts/run_local.py`; `tests/lifecycle/conftest.py` imports it directly.
+- **What it does:** Defines what the lifecycle scripts share: the supported-region table `REGIONS` (geography, Bedrock inference-profile prefix and bucket-name suffix per region), the supported model families `MODEL_FAMILIES` and `MODEL_PATTERN`, the models proven with the evals `TESTED_MODELS` with the default `DEFAULT_MODEL`, `inference_profile` (the profile id for a model in a region, regional or global), `validate_model` (rejects a model outside the families) and `model_tested_note` (marks a model the evals have not proven), argument helpers (`split_positionals`, `option_value`, `validate_target`), and the `AwsCli` wrapper that adds `--region`, `--no-cli-pager` and `--profile` to every `aws` call. It also names the deployment artifact bucket (`deployment_bucket_name`), reads and writes its tags, versioning and lifecycle rule (`bucket_tags`, `ensure_bucket_versioning`, `object_version`, `bucket_region`), asks for typed confirmations (`confirm_exact`) and turns a `LifecycleError` into `ERROR: <message>` with exit code 1 (`run_main`). It also holds the Lambda's Python version and wheel platforms (`LAMBDA_PYTHON_VERSION`, `LAMBDA_WHEEL_PLATFORMS`), which `deploy.py` installs with and `lock_requirements.py` resolves with.
+- **Used by:** `scripts/deploy.py`, `scripts/cleanup.py`, `scripts/build_layer.py`, `scripts/run_local.py`, `scripts/lock_requirements.py`; `tests/lifecycle/conftest.py` imports it directly.
 - **Before you change it:**
   - `REGIONS` must match the `RegionConfiguration` mapping in `app/infrastructure/cloudformation.yaml` and `EXPECTED_REGIONS` in `tests/infrastructure/test_template.py`. Adding a region means changing all three.
   - `MODEL_PATTERN` must be the same text as the `BedrockModel` `AllowedPattern`, and `MODEL_FAMILIES` the same families as the Bedrock IAM policy, in `app/infrastructure/cloudformation.yaml`; `TESTED_MODELS` must match the README's Models tested table, and every tested model must be in a family. `tests/infrastructure/test_template.py` checks all of these. A new version in a family needs no change; a model proven by the evals is added to `TESTED_MODELS` and the README table together.
@@ -1741,7 +1750,7 @@ These files deploy the app to an AWS account, remove it, run it on a developer m
 #### `scripts/deploy.py`
 
 - **Language:** Python 3 (standard library only), driving the AWS CLI v2, pip, npm and git.
-- **What it does:** Deploys one stack in seven steps. Before any AWS change it parses and checks the flags, finds `aws`, `node` and `npm` (Node.js 20 or newer), resolves the caller identity, prints a summary, asks for a typed confirmation when public (unauthenticated) mode is requested, and checks that the Bedrock inference profile exists (`prepare`). It then packages the Lambda with Linux wheels for Python 3.13 plus `app/backend/app`, `app/backend/prompts`, `src` and `data`; creates or reuses the private, encrypted, tagged and versioned artifact bucket (a new bucket is waited for with `s3api wait bucket-exists` before it is configured); makes sure the WeasyPrint layer zip exists (`build_layer.ensure_layer`); runs `cloudformation package` and `cloudformation deploy` with the stack parameters; uploads the configuration files; reads the stack outputs; creates or re-invites the Cognito login user; builds the frontend against the stack's API and Cognito outputs and uploads it; and invalidates CloudFront. The upload right after `cloudformation deploy` sends `CONFIG_UPLOAD_FILES` from `data/` to the config bucket under `CONFIG_BASE_PREFIX` (`base/`); it never writes `config-overrides.json`.
+- **What it does:** Deploys one stack in seven steps. Before any AWS change it parses and checks the flags, finds `aws`, `node` and `npm` (Node.js 20 or newer), resolves the caller identity, prints a summary, asks for a typed confirmation when public (unauthenticated) mode is requested, and checks that the Bedrock inference profile exists (`prepare`). It then packages the Lambda with Linux wheels for Python 3.13 (`LAMBDA_WHEEL_PLATFORMS`: `manylinux2014_x86_64`, then `manylinux_2_28_x86_64` for a package with no such wheel) plus `app/backend/app`, `app/backend/prompts`, `src` and `data`; creates or reuses the private, encrypted, tagged and versioned artifact bucket (a new bucket is waited for with `s3api wait bucket-exists` before it is configured); makes sure the WeasyPrint layer zip exists (`build_layer.ensure_layer`); runs `cloudformation package` and `cloudformation deploy` with the stack parameters; uploads the configuration files; reads the stack outputs; creates or re-invites the Cognito login user; builds the frontend against the stack's API and Cognito outputs and uploads it; and invalidates CloudFront. The upload right after `cloudformation deploy` sends `CONFIG_UPLOAD_FILES` from `data/` to the config bucket under `CONFIG_BASE_PREFIX` (`base/`); it never writes `config-overrides.json`.
 - **Used by:** Entry point (`python scripts/deploy.py ...`). Tested by `tests/lifecycle/test_deploy.py`.
 - **Before you change it:**
   - No AWS mutation may happen before `prepare` returns. `tests/lifecycle/test_deploy.py` asserts this (`test_no_mutation_before_identity_and_bedrock_preflight`).
@@ -1796,6 +1805,16 @@ These files deploy the app to an AWS account, remove it, run it on a developer m
 - **Before you change it:**
   - It adds the repository root, `src` and `app/backend` to `sys.path` to import the backend. Keep the validation rules in `app/backend/app/config_validation.py`, not here, so the script and the app cannot disagree.
 
+#### `scripts/lock_requirements.py`
+
+- **Language:** Python 3 (standard library only), driving pip.
+- **What it does:** Generates `app/backend/requirements.txt` from `app/backend/requirements.in`. `resolve` runs `pip install --dry-run --report` with the platforms and Python version the deploy installs with, so it reports what a deploy would install without installing it. `main` writes the pinned list (`render_lock`), keeping the versions already in the lock unless `--upgrade` (everything) or `--upgrade-package` (named packages) frees them. `--check` changes nothing and exits 1, naming each difference (`describe_differences`), when the file is not what the requirements resolve to.
+- **Used by:** Run by hand from the repository root (`python3 scripts/lock_requirements.py`), and by `--check` in `.github/workflows/tests.yml`. Tested by `tests/lifecycle/test_lock_requirements.py`.
+- **Before you change it:**
+  - It must resolve with the same platforms and Python version as `deploy.py`; both import them from `scripts/mpa_lifecycle.py`.
+  - The runner is injected, as in the other scripts, so the tests run it with no pip or network.
+  - It writes `requirements.txt` with LF line endings on every system.
+
 ### Pull request description check (`.github/`)
 
 #### `.github/scripts/check_pr_description.py`
@@ -1814,6 +1833,24 @@ These files deploy the app to an AWS account, remove it, run it on a developer m
 - **Before you change it:**
   - A branch rule that requires the check names it by its job name, `Pull request description`. Renaming the job means updating that rule.
   - `actions/checkout` is pinned to a commit. Update the pin and its version comment together.
+
+#### `.github/workflows/tests.yml`
+
+- **Language:** GitHub Actions workflow (YAML).
+- **What it does:** The **Tests** workflow. On every pull request and every push to `main`, the `python` job runs `python -m pytest` and the `frontend` job runs `npm ci`, `tsc` and `vitest`, each on `ubuntu-latest` and `windows-latest` (Python 3.13, Node.js 20, `fail-fast` off, `AWS_DEFAULT_REGION` set). The Linux Python job installs Pango so the PDF render tests run. The `dependencies` job runs on Linux for pull requests, pushes and every Monday: `lock_requirements.py --check`, `pip-audit` on the lock and `npm audit` on the production packages.
+- **Used by:** GitHub.
+- **Before you change it:**
+  - Every action is pinned to a commit with its version in a comment. Update the pin and the comment together.
+  - Keep the commands in step with [Running the Tests](../testing/running-the-tests.md); that guide lists what a pull request runs.
+
+#### `.github/dependabot.yml`
+
+- **Language:** Dependabot configuration (YAML).
+- **What it does:** Opens a weekly pull request for each of pip (`/app/backend`), npm (`/app/frontend`) and GitHub Actions, grouping minor and patch updates into one pull request each.
+- **Used by:** GitHub.
+- **Before you change it:**
+  - The pip entry edits the pins in `requirements.txt`; the **Dependency checks** job then shows whether the result still resolves for the Lambda.
+  - The pull request description check lets Dependabot's pull requests through (`EXEMPT_AUTHORS`).
 
 ### AI eval sweep drivers (`tests/ai/`)
 

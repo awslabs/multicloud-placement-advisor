@@ -35,7 +35,7 @@ You need:
 
 ### Install the dependencies
 
-Python test dependencies are in `app/backend/requirements-dev.txt`, which also includes the runtime requirements (`-r requirements.txt`) and `uvicorn` for running locally: `pytest`, `httpx`, `hypothesis`, `pytest-cov`, `pypdf`, and `pyyaml` (the AI eval harness). Install them in a virtual environment:
+Python test dependencies are in `app/backend/requirements-dev.txt`, which also includes the runtime requirements (`-r requirements.txt`, the lock file; see [Managing Dependencies](../guides/managing-dependencies.md)) and `uvicorn` for running locally: `pytest`, `httpx`, `hypothesis`, `pytest-cov`, `pypdf`, and `pyyaml` (the AI eval harness). Install them in a virtual environment:
 
 ```bash
 python3 -m venv .venv
@@ -228,6 +228,20 @@ To add your own scenario, see [Writing a Scenario and Its Oracle](./writing-a-sc
 
 ---
 
+## What runs on a pull request
+
+The **Tests** workflow runs the commands on this page for you, on GitHub, for every pull request and every push to `main`:
+
+| Job | Where | What it runs |
+|---|---|---|
+| Python tests | Linux and Windows, Python 3.13 | `python -m pytest`, with `AWS_DEFAULT_REGION` set |
+| Frontend tests | Linux and Windows, Node.js 20 | `npm ci`, `npx tsc --noEmit -p tsconfig.json`, `npx vitest run` |
+| Dependency checks | Linux | The lock check and the two audits from [Before you release](#before-you-release) |
+
+The jobs run apart, so a failure on Windows does not hide the Linux result. The PDF render tests run on Linux, where the job installs Pango, and skip on Windows. The dependency checks also run every Monday. [Supported Platforms and Versions](../reference/supported-platforms.md) lists what is and is not tested.
+
+---
+
 ## Before you release
 
 Before you merge a change or deploy it, run every suite and check the production dependencies for known vulnerabilities. These commands work the same on Windows, macOS and Linux (on Windows, use `cd app\frontend` and `cd ..\..`).
@@ -249,17 +263,18 @@ Before you merge a change or deploy it, run every suite and check the production
    cd ../..
    ```
 
-3. **The dependency audits.** Each lists any production dependency with a known vulnerability and ends with an error when it finds one at the level given.
+3. **The dependency checks.** The first confirms the Python lock file is what `requirements.in` resolves to. The audits list any production dependency with a known vulnerability and end with an error when they find one at the level given.
 
    ```bash
+   python3 scripts/lock_requirements.py --check
    cd app/frontend
    npm audit --omit=dev --audit-level=moderate
    cd ../..
    python -m pip install pip-audit
-   pip-audit -r app/backend/requirements.txt
+   pip-audit --no-deps --disable-pip -r app/backend/requirements.txt
    ```
 
-   If an audit reports a vulnerability, upgrade the package it names, run the steps again, and record any you accept with the reason in the pull request.
+   If an audit reports a vulnerability, upgrade the package it names (`python3 scripts/lock_requirements.py --upgrade-package <name>` for a Python package), run the steps again, and record any you accept with the reason in the pull request.
 
 All three need network access for the installs and audits, and none calls AWS.
 

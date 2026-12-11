@@ -83,7 +83,7 @@ is given to others, include their `NOTICE` and `THIRD-PARTY-LICENSES.txt` files 
 
 | Package | Version | Licence | Source |
 |---|---|---|---|
-| annotated-doc | 0.0.6 | MIT | https://github.com/fastapi/annotated-doc |
+| annotated-doc | 0.0.7 | MIT | https://github.com/fastapi/annotated-doc |
 | annotated-types | 0.8.0 | MIT | https://github.com/annotated-types/annotated-types |
 | anyio | 4.14.2 | MIT | https://github.com/agronholm/anyio |
 | boto3 | 1.42.97 | Apache-2.0 | https://github.com/boto/boto3 |
@@ -92,20 +92,20 @@ is given to others, include their `NOTICE` and `THIRD-PARTY-LICENSES.txt` files 
 | cffi | 2.1.1 | MIT-0 | https://github.com/python-cffi/cffi |
 | cssselect2 | 0.10.1 | BSD License | https://doc.courtbouillon.org/cssselect2/ |
 | fastapi | 0.141.1 | MIT | https://github.com/fastapi/fastapi |
-| fonttools | 4.68.0 | MIT | http://github.com/fonttools/fonttools |
+| fonttools | 4.69.1 | MIT | http://github.com/fonttools/fonttools |
 | idna | 3.20 | BSD-3-Clause | https://github.com/kjd/idna |
 | Jinja2 | 3.1.6 | BSD License | https://github.com/pallets/jinja/ |
 | jmespath | 1.1.0 | MIT | https://github.com/jmespath/jmespath.py |
 | mangum | 0.21.0 | MIT License | https://github.com/Kludex/mangum |
 | MarkupSafe | 3.0.4 | BSD-3-Clause | https://github.com/pallets/markupsafe/ |
 | numpy | 2.2.6 | Copyright (c) 2005-2024, NumPy Developers. | https://numpy.org |
-| pillow | 12.2.0 | MIT-CMU | https://python-pillow.github.io |
+| pillow | 13.0.0 | MIT-CMU | https://python-pillow.github.io |
 | pycparser | 3.12 | BSD-3-Clause | https://github.com/eliben/pycparser |
 | pydantic | 2.13.4 | MIT | https://github.com/pydantic/pydantic |
 | pydantic-settings | 2.16.3 | MIT | https://github.com/pydantic/pydantic-settings |
 | pydantic_core | 2.46.4 | MIT | https://github.com/pydantic |
 | pydyf | 0.13.0 | BSD License | https://www.courtbouillon.org/pydyf |
-| pyphen | 0.18.1 | GNU General Public License v2 or later (GPLv2+); GNU Lesser General Public License v2 or later (LGPLv2+); Mozilla Public License 1.1 (MPL 1.1) | https://www.courtbouillon.org/pyphen |
+| pyphen | 0.19.0 | GPL-2.0-or-later OR LGPL-2.1-or-later OR MPL-1.1 | https://www.courtbouillon.org/pyphen |
 | python-dateutil | 2.9.0.post0 | Dual License | https://github.com/dateutil/dateutil |
 | python-dotenv | 1.2.4 | BSD-3-Clause | https://github.com/theskumar/python-dotenv |
 | s3transfer | 0.16.1 | Apache License 2.0 | https://github.com/boto/s3transfer |
@@ -374,7 +374,7 @@ bundles these into the built JavaScript and CSS.
 | h11 | 0.16.0 | MIT | https://github.com/python-hyper/h11 |
 | httpcore | 1.0.9 | BSD-3-Clause | https://www.encode.io/httpcore/ |
 | httpx | 0.28.1 | BSD-3-Clause | https://github.com/encode/httpx |
-| hypothesis | 6.170.15 | MPL-2.0 | https://hypothesis.works |
+| hypothesis | 6.170.17 | MPL-2.0 | https://hypothesis.works |
 | iniconfig | 2.3.1 | MIT | https://github.com/pytest-dev/iniconfig |
 | packaging | 26.3 | Apache-2.0 OR BSD-2-Clause | https://github.com/pypa/packaging |
 | pluggy | 1.7.0 | MIT | https://github.com/pytest-dev/pluggy |

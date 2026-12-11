@@ -48,7 +48,7 @@ To try the app on your own computer without deploying, see [Run locally](#run-lo
 | `uvicorn` | 0.38.0 pinned in `app/backend/requirements-dev.txt` | Local API server for [Run locally](#run-locally) only |
 | Pango | Current from Homebrew or your package manager | The audit PDF renderer's system library, for [Run locally](#run-locally) only (a deployment gets it from the Lambda layer). On macOS the run-local script installs it with Homebrew |
 | `pytest` | 9.1.1 pinned in `app/backend/requirements-dev.txt` | The Python tests, before you deploy a change |
-| `pip-audit` | Separately installed; unpinned | Audit of the deployed Python dependencies, before you deploy a change |
+| `pip-audit` | Separately installed; not pinned | Audit of the locked Python dependencies, before you deploy a change |
 
 Enable or obtain access to the selected Bedrock inference profile in the destination account and region. Use a dedicated least-privilege deployment role/profile rather than long-lived administrator credentials. Scope CloudFormation, S3, Lambda, API Gateway, CloudFront, KMS, IAM, Logs/CloudWatch, DynamoDB, Bedrock, Cognito, CodeBuild and STS permissions to the intended account, region, stack, and naming prefix where possible.
 
@@ -114,7 +114,7 @@ python3 scripts/deploy.py dev mcp-agent ap-northeast-1 \
   --user-email owner@example.com
 ```
 
-The deployment packages the Python 3.13 Lambda, creates or reuses the regional artifact bucket, makes sure the PDF renderer's library layer is in it (see below), packages and deploys CloudFormation, uploads the configuration files in `data/` to the config bucket, reads exact outputs, applies the requested Cognito user action, builds the SPA (the single-page web app) with regional API/Cognito values, uploads it, and invalidates the CloudFront cache.
+The deployment packages the Python 3.13 Lambda (installing the locked packages in `app/backend/requirements.txt`), creates or reuses the regional artifact bucket, makes sure the PDF renderer's library layer is in it (see below), packages and deploys CloudFormation, uploads the configuration files in `data/` to the config bucket, reads exact outputs, applies the requested Cognito user action, builds the SPA (the single-page web app) with regional API/Cognito values, uploads it, and invalidates the CloudFront cache.
 
 ### Deploying from Windows
 
@@ -137,7 +137,7 @@ Cleanup works the same way:
 py scripts\cleanup.py dev mcp-agent us-east-1
 ```
 
-The typed confirmations work in PowerShell and Windows Terminal. They refuse to run when input is not a terminal, as on macOS and Linux. The Lambda is always packaged with Linux wheels for the Python 3.13 runtime, whichever OS builds it.
+The typed confirmations work in PowerShell and Windows Terminal. They refuse to run when input is not a terminal, as on macOS and Linux. The Lambda is always packaged with Linux wheels for the Python 3.13 runtime, whichever OS builds it: `manylinux2014_x86_64` wheels first, and `manylinux_2_28_x86_64` for a package that publishes no `manylinux2014` wheel. [Managing Dependencies](./managing-dependencies.md) explains the lock file.
 
 ### Choose the AI model
 

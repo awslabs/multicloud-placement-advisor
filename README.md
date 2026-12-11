@@ -64,7 +64,7 @@ When you are done, [Remove a deployment](#remove-a-deployment) deletes everythin
 
 ## Install
 
-The app is installed and run with Python scripts that work the same on **Windows, macOS and Linux** (no Bash or WSL needed on Windows). You need:
+The app is installed and run with Python scripts that work the same on **Windows, macOS and Linux** (no Bash or WSL needed on Windows). [Supported Platforms and Versions](./docs/reference/supported-platforms.md) lists what a pull request tests. You need:
 
 - Python 3.13 or newer (the Lambda runtime is 3.13), Node.js 20 or newer with npm, and the AWS CLI v2
 - An AWS account and credentials with access to the AI model's inference profile in your region (see [Deploy to an AWS account](#deploy-to-an-aws-account); used by analysis in both modes)

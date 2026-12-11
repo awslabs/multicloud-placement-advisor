@@ -12,6 +12,7 @@ Start with the [project README](../README.md): what the tool does, and a quick s
 - [guides/managing-users.md](./guides/managing-users.md) — administrators: adding users, the user and model administrator roles, and removing access
 - [guides/customising-knowledge-files.md](./guides/customising-knowledge-files.md) — adding your organisation's lessons learnt and directed questions, required facts, and changing tier criteria
 - [guides/deployment.md](./guides/deployment.md) — deploy, clean up, and migrate the app in an AWS account you control, or run it locally
+- [guides/managing-dependencies.md](./guides/managing-dependencies.md) — where the Python and frontend packages are listed, how to add, upgrade or fix one, and what the automatic dependency checks do
 - [guides/using-the-api.md](./guides/using-the-api.md) — complete an assessment from a program: each API call's request and response, and what your client owns
 
 ## Explanation (how and why it works)
@@ -33,6 +34,7 @@ Start with the [project README](../README.md): what the tool does, and a quick s
 - [reference/code-reference.md](./reference/code-reference.md) — developers: every application code file, its language, what it does, what uses it and what to know before changing it
 - [reference/configuration-files.md](./reference/configuration-files.md) — how the app gets its configuration, every configuration file and its rules, and how to set your own defaults before deploying
 - [reference/audit-report.md](./reference/audit-report.md) — the PDF audit report: what it holds, and how to verify it against its embedded data
+- [reference/supported-platforms.md](./reference/supported-platforms.md) — the Python, Node.js and operating-system versions the app supports, and which of them a pull request tests
 - [reference/report-file.md](./reference/report-file.md) — the report file: every field of the JSON file Download Full Report saves, for reading it as a data source
 
 ## Testing (shipped proofs)

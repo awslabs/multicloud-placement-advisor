@@ -419,7 +419,9 @@ def test_lambda_is_packaged_with_linux_wheels_and_the_app_sources(tmp_path, monk
     deploy.package_lambda(runner, deploy.Tools(aws="aws", npm="npm", python="python"))
     pip = runner.calls[0]
     assert pip[:4] == ["python", "-m", "pip", "install"]
-    assert "manylinux2014_x86_64" in pip and "--only-binary=:all:" in pip and "3.13" in pip
+    platforms = [pip[i + 1] for i, arg in enumerate(pip) if arg == "--platform"]
+    assert platforms == ["manylinux2014_x86_64", "manylinux_2_28_x86_64"]  # the preferred platform first
+    assert "--only-binary=:all:" in pip and "3.13" in pip
     assert "--no-compile" in pip  # no .pyc for the build machine's Python in the Lambda package
     assert sorted(p.name for p in (tmp_path / "backend" / "package").iterdir()) == ["app", "data", "prompts", "src"]
 

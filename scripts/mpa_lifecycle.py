@@ -106,6 +106,14 @@ def model_tested_note(model: str) -> str:
     return "UNTESTED: not in the README's Models tested table; run the AI evals before relying on its results"
 
 
+# The Lambda's Python version and the wheel platforms its package is built for, most preferred first. pip takes a
+# manylinux2014 wheel when a package has one and falls back to manylinux_2_28 (Pillow publishes only those from 12.3.0);
+# the Lambda runs on Amazon Linux 2023. scripts/deploy.py installs with these and scripts/lock_requirements.py
+# resolves with them, so the lock lists what a deploy installs.
+LAMBDA_PYTHON_VERSION = "3.13"
+LAMBDA_WHEEL_PLATFORMS = ("manylinux2014_x86_64", "manylinux_2_28_x86_64")
+
+
 class LifecycleError(Exception):
     """A lifecycle script failure; the message is shown to the user as `ERROR: <message>`."""
 
