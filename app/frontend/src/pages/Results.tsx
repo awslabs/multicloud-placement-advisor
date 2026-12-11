@@ -519,10 +519,11 @@ const Results: FC = () => {
             </SpaceBetween>
           }
           description={
-            <SpaceBetween size="xs" direction="horizontal">
+            // The header renders its description inside a <p>, which may hold only inline elements, so a span lays these out.
+            <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 8 }}>
               <Badge color="blue">{displayProviderName(currentProvider)}</Badge>
               <span>{answerCount} {answerCount === 1 ? 'answer' : 'answers'} assessed</span>
-            </SpaceBetween>
+            </span>
           }
         >
           Workload Placement Analysis

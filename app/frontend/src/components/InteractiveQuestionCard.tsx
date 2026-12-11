@@ -186,11 +186,12 @@ export const InteractiveQuestionCard: React.FC<InteractiveQuestionCardProps> = (
     <Container
       header={
         <Header variant="h2" description={
-          <SpaceBetween size="xxs" direction="horizontal">
+          // The header renders its description inside a <p>, which may hold only inline elements, so a span lays these out.
+          <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 4 }}>
             <Badge color="blue">{question.id}</Badge>
             {question.shortLabel && <Box variant="small">{question.shortLabel}</Box>}
             {question.category && <Box variant="small" color="text-body-secondary">• {question.category}</Box>}
-          </SpaceBetween>
+          </span>
         }>
           {question.text}
         </Header>
