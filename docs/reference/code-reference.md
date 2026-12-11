@@ -61,7 +61,7 @@ graph TD
 
 ## Web app (`app/frontend/`)
 
-The web app is a single-page application written in TypeScript with React 18, built with Vite and styled with the Cloudscape design system plus one shared stylesheet. `main.tsx` mounts `App.tsx`, which sets up routing to one page component per step of the journey (Workload Context, Assessment, Review and Adjust, Results, Configure Model). The app calls the backend only through `app/frontend/src/api/client.ts`, convert data at the boundary with `app/frontend/src/utils/adapters.ts`, and pass state between steps in `sessionStorage`. Shared display logic lives in small pure modules under `app/frontend/src/utils/`, and reusable UI pieces under `app/frontend/src/components/`.
+The web app is a single-page application written in TypeScript with React 19, built with Vite and styled with the Cloudscape design system plus one shared stylesheet. `main.tsx` mounts `App.tsx`, which sets up routing to one page component per step of the journey (Workload Context, Assessment, Review and Adjust, Results, Configure Model). The app calls the backend only through `app/frontend/src/api/client.ts`, convert data at the boundary with `app/frontend/src/utils/adapters.ts`, and pass state between steps in `sessionStorage`. Shared display logic lives in small pure modules under `app/frontend/src/utils/`, and reusable UI pieces under `app/frontend/src/components/`.
 
 ### Build files (`app/frontend/`)
 

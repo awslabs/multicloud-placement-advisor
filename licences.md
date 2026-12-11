@@ -189,7 +189,7 @@ rewrites `LICENSES.txt`.
 | libxml2.so.2 | libxml2 | 2.10.4-1.amzn2023.0.22 | MIT |
 | libz.so.1 | zlib | 1.2.11-33.amzn2023.0.6 | zlib and Boost |
 
-### A4. npm packages bundled into the web app (160)
+### A4. npm packages bundled into the web app (159)
 
 The production dependency tree of `app/frontend/package.json` (`dependencies` and everything they pull in). Vite
 bundles these into the built JavaScript and CSS.
@@ -220,8 +220,7 @@ bundles these into the built JavaScript and CSS.
 | @types/hast | 3.0.5 | MIT |
 | @types/mdast | 4.0.4 | MIT |
 | @types/ms | 2.1.0 | MIT |
-| @types/prop-types | 15.7.15 | MIT |
-| @types/react | 18.3.31 | MIT |
+| @types/react | 19.3.3 | MIT |
 | @types/unist | 3.0.3 | MIT |
 | @types/unist | 2.0.11 | MIT |
 | @ungap/structured-clone | 1.3.3 | ISC |
@@ -325,8 +324,8 @@ bundles these into the built JavaScript and CSS.
 | parse-entities | 4.0.2 | MIT |
 | prop-types | 15.8.1 | MIT |
 | property-information | 7.2.0 | MIT |
-| react | 18.3.1 | MIT |
-| react-dom | 18.3.1 | MIT |
+| react | 19.3.1 | MIT |
+| react-dom | 19.3.1 | MIT |
 | react-is | 16.13.1 | MIT |
 | react-is | 18.3.1 | MIT |
 | react-markdown | 10.1.0 | MIT |
@@ -336,7 +335,7 @@ bundles these into the built JavaScript and CSS.
 | react-transition-group | 4.4.5 | BSD-3-Clause |
 | remark-parse | 11.0.0 | MIT |
 | remark-rehype | 11.1.2 | MIT |
-| scheduler | 0.23.2 | MIT |
+| scheduler | 0.28.0 | MIT |
 | set-cookie-parser | 2.7.3 | MIT |
 | space-separated-tokens | 2.0.2 | MIT |
 | stringify-entities | 4.0.4 | MIT |
@@ -421,7 +420,7 @@ platform-specific binary packages of Rolldown, Lightning CSS and TypeScript, whi
 | @types/chai | 5.2.3 | MIT |
 | @types/deep-eql | 4.0.2 | MIT |
 | @types/node | 26.6.11 | MIT |
-| @types/react-dom | 18.3.7 | MIT |
+| @types/react-dom | 19.3.0 | MIT |
 | @typescript/typescript-aix-ppc64 | 7.0.2 | Apache-2.0 |
 | @typescript/typescript-darwin-arm64 | 7.0.2 | Apache-2.0 |
 | @typescript/typescript-darwin-x64 | 7.0.2 | Apache-2.0 |
