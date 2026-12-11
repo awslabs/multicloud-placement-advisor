@@ -118,6 +118,23 @@ class LifecycleError(Exception):
     """A lifecycle script failure; the message is shown to the user as `ERROR: <message>`."""
 
 
+# The oldest Node.js the scripts accept. Vite 8 needs Node.js 20.19 or newer (or 22.12 or newer), and Node.js 20 has
+# reached its end of life, so the scripts require 22.12. The Tests workflow runs Node.js 22.
+NODE_MINIMUM = (22, 12)
+# What the scripts pass to `node -p`: the full version, such as 22.12.0.
+NODE_VERSION_EXPRESSION = "process.versions.node"
+
+
+def require_node_version(version: str) -> None:
+    """Raise LifecycleError unless `version` (from `node -p process.versions.node`) is NODE_MINIMUM or newer."""
+    found = version.strip()
+    parts = found.split(".")
+    if len(parts) < 2 or not parts[0].isdigit() or not parts[1].isdigit():
+        raise LifecycleError(f"Node.js returned an invalid version: {found}")
+    if (int(parts[0]), int(parts[1])) < NODE_MINIMUM:
+        raise LifecycleError(f"Node.js {NODE_MINIMUM[0]}.{NODE_MINIMUM[1]} or newer is required; found v{found}")
+
+
 class CommandResult(NamedTuple):
     """The outcome of one subprocess call."""
 

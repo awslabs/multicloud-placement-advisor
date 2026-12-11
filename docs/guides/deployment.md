@@ -121,7 +121,7 @@ The deployment packages the Python 3.13 Lambda (installing the locked packages i
 Install the prerequisites natively on Windows; no WSL or Bash is needed:
 
 - AWS CLI v2 (the Windows installer), configured with your profile.
-- Node.js 20 or newer (the LTS installer, which includes npm).
+- Node.js 22.12 or newer (the LTS installer, which includes npm).
 - Python 3.13 or newer from python.org, with "Add python.exe to PATH" selected.
 
 Then run the Python script from PowerShell or Windows Terminal, with the same arguments as on macOS and Linux:
@@ -328,7 +328,7 @@ The layer build's IAM role has no region suffix, so stacks with the same prefix 
 
 ## Run locally
 
-Running locally starts the same web interface and API on your machine. Use it to try the app or develop it. It needs Python 3.13 or newer, Node.js 20 or newer, Pango (the system library the audit PDF renderer uses), and AWS credentials that can call Amazon Bedrock in the chosen region. It creates nothing in AWS.
+Running locally starts the same web interface and API on your machine. Use it to try the app or develop it. It needs Python 3.13 or newer, Node.js 22.12 or newer, Pango (the system library the audit PDF renderer uses), and AWS credentials that can call Amazon Bedrock in the chosen region. It creates nothing in AWS.
 
 From the repository root, create and activate a virtual environment, then start the app. The script installs the Python and npm dependencies when they are missing; `--install` refreshes them, for example after pulling changes:
 
@@ -381,7 +381,7 @@ What is different from a deployment in an AWS account:
 
 | Problem | Check |
 |---|---|
-| `Node.js 20 or newer is required` | Install the current Node.js LTS and reopen the terminal |
+| `Node.js 22.12 or newer is required` | Install the current Node.js LTS and reopen the terminal |
 | `Python dependencies ... need installing; use a virtual environment` | Create and activate `.venv` as shown above, then run the script again |
 | A port is already in use | Stop the other process, or pass `--backend-port` / `--frontend-port` |
 | `Pango is required ... and was not found` | Install Pango with the command the message gives (Linux: your package manager; Windows: the GTK 3 runtime), then run the script again. On macOS the script installs it with Homebrew; without Homebrew, install Homebrew or Pango first |

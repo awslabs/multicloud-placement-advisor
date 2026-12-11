@@ -16,7 +16,7 @@ What the app runs on, and which of those combinations a pull request tests autom
 | Part | Supported | Tested on every pull request |
 |---|---|---|
 | Python | 3.13 or newer to run the tests and the scripts | 3.13, on Linux and Windows |
-| Node.js | 20 or newer | 20, on Linux and Windows |
+| Node.js | 22.12 or newer | 22, on Linux and Windows |
 | Linux | Yes | Yes |
 | Windows | Yes. The scripts need no Bash or WSL | Yes. The PDF render tests skip (see below) |
 | macOS | Yes | No |

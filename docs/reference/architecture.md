@@ -120,7 +120,7 @@ Every AI call in the app goes through one shared layer, the Bedrock Converse tra
 
 | Layer | Technology | Purpose |
 |-------|-----------|---------|
-| Frontend | React 18, TypeScript, Vite, Cloudscape Design System + custom CSS (versions in `app/frontend/package.json`; Node.js 20+) | Single-page assessment UI with dark mode (default) |
+| Frontend | React 18, TypeScript, Vite, Cloudscape Design System + custom CSS (versions in `app/frontend/package.json`; Node.js 22.12+) | Single-page assessment UI with dark mode (default) |
 | API | FastAPI + Mangum (versions in `app/backend/requirements.txt`) | REST API; runs as the Lambda handler, or under uvicorn locally |
 | Engine | Python 3.13 (on Lambda and locally), NumPy for the rank-acceptability draws | Scoring, gravity model, lead robustness, gravity spread, migration complexity |
 | PDF | WeasyPrint and Jinja2 (versions in `app/backend/requirements.txt`); Pango, HarfBuzz, fontconfig, GLib and the Liberation fonts in a Lambda layer | The audit PDF: PDF/A-3b, rendered in the API from an HTML template, with the report attached |

@@ -30,7 +30,7 @@ How to install what the tests need and run each test suite on Windows, macOS or 
 You need:
 
 - A copy of this repository on your computer. Run every command from its top-level folder (the repository root).
-- **Python 3.13 or newer** and **Node.js 20 or newer with npm**.
+- **Python 3.13 or newer** and **Node.js 22.12 or newer with npm**.
 - For the live AI evals only: an AWS account with Amazon Bedrock access. See [Running the live AI evals](#running-the-live-ai-evals).
 
 ### Install the dependencies
@@ -235,7 +235,7 @@ The **Tests** workflow runs the commands on this page for you, on GitHub, for ev
 | Job | Where | What it runs |
 |---|---|---|
 | Python tests | Linux and Windows, Python 3.13 | `python -m pytest`, with `AWS_DEFAULT_REGION` set |
-| Frontend tests | Linux and Windows, Node.js 20 | `npm ci`, `npx tsc --noEmit -p tsconfig.json`, `npx vitest run` |
+| Frontend tests | Linux and Windows, Node.js 22 | `npm ci`, `npx tsc --noEmit -p tsconfig.json`, `npx vitest run` |
 | Dependency checks | Linux | The lock check and the two audits from [Before you release](#before-you-release) |
 
 The jobs run apart, so a failure on Windows does not hide the Linux result. The PDF render tests run on Linux, where the job installs Pango, and skip on Windows. The dependency checks also run every Monday. [Supported Platforms and Versions](../reference/supported-platforms.md) lists what is and is not tested.

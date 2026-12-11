@@ -24,7 +24,7 @@ OUTPUTS = {
 
 def _with_stack(runner, missing=()):
     """A runner that answers node, describe-stacks outputs, and a missing artifact bucket (create path)."""
-    runner.on("node", out="20\n").on("s3api", "head-bucket", code=254)
+    runner.on("node", out="22.12.0\n").on("s3api", "head-bucket", code=254)
     for key, value in OUTPUTS.items():
         runner.on(
             f"Stacks[0].Outputs[?OutputKey=='{key}'].OutputValue | [0]",
@@ -89,11 +89,23 @@ def test_help_documents_the_flags_and_runs_nothing(runner, capsys):
     assert runner.calls == []
 
 
-def test_node_older_than_20_is_rejected(runner, capsys):
-    runner.on("node", out="18\n")
+@pytest.mark.parametrize("version", ["18.20.4", "20.19.0", "22.11.0"])
+def test_node_older_than_22_12_is_rejected(version, runner, capsys):
+    runner.on("node", out=f"{version}\n")
     assert _run([], runner) == 1
-    assert "Node.js 20 or newer is required" in capsys.readouterr().err
+    assert f"Node.js 22.12 or newer is required; found v{version}" in capsys.readouterr().err
     assert runner.aws_calls() == []
+
+
+@pytest.mark.parametrize("version", ["22.12.0", "22.20.1", "24.16.0"])
+def test_node_22_12_or_newer_is_accepted(version):
+    lifecycle.require_node_version(f"{version}\n")
+
+
+@pytest.mark.parametrize("version", ["", "v22", "22", "twenty.two"])
+def test_an_unreadable_node_version_is_rejected(version):
+    with pytest.raises(lifecycle.LifecycleError, match="Node.js returned an invalid version"):
+        lifecycle.require_node_version(version)
 
 
 # ---- safety ordering ---------------------------------------------------------------------------------
@@ -110,7 +122,7 @@ def test_no_mutation_before_identity_and_bedrock_preflight(runner, no_packaging)
 
 
 def test_failed_bedrock_preflight_changes_nothing(runner, no_packaging, capsys):
-    runner.on("node", out="20\n").on("bedrock", "get-inference-profile", code=255, err="AccessDenied")
+    runner.on("node", out="22.12.0\n").on("bedrock", "get-inference-profile", code=255, err="AccessDenied")
     assert _run([], runner) == 1
     assert "Bedrock inference profile 'us.anthropic.claude-sonnet-4-6' is unavailable" in capsys.readouterr().err
     assert no_packaging == [] and [c[:2] for c in runner.aws_calls()] == [
@@ -120,7 +132,7 @@ def test_failed_bedrock_preflight_changes_nothing(runner, no_packaging, capsys):
 
 
 def test_public_mode_without_a_terminal_fails_closed(runner, no_packaging, monkeypatch, capsys):
-    runner.on("node", out="20\n")
+    runner.on("node", out="22.12.0\n")
     monkeypatch.setattr("sys.stdin", __import__("io").StringIO(""))
     assert _run(["--allow-unauthenticated-public-access"], runner) == 1
     assert "interactive confirmation is required" in capsys.readouterr().err
@@ -128,7 +140,7 @@ def test_public_mode_without_a_terminal_fails_closed(runner, no_packaging, monke
 
 
 def test_public_mode_with_the_wrong_typed_confirmation_changes_nothing(runner, no_packaging, monkeypatch, capsys):
-    runner.on("node", out="20\n")
+    runner.on("node", out="22.12.0\n")
     monkeypatch.setattr("sys.stdin", TTYInput("yes\n"))
     assert _run(["--allow-unauthenticated-public-access"], runner) == 1
     assert "confirmation did not match; no AWS resources were changed" in capsys.readouterr().err
@@ -149,7 +161,7 @@ def test_new_artifact_bucket_is_created_private_and_encrypted(runner, no_packagi
 
 
 def test_existing_bucket_in_another_region_is_refused(runner, no_packaging, capsys):
-    runner.on("node", out="20\n").on("get-bucket-location", out="None\n")
+    runner.on("node", out="22.12.0\n").on("get-bucket-location", out="None\n")
     assert _run(["dev", "mcp-agent", "eu-west-1"], runner) == 1
     assert "is in 'us-east-1', not requested region 'eu-west-1'" in capsys.readouterr().err
     assert runner.index("cloudformation", "deploy") == -1
@@ -312,7 +324,7 @@ def test_a_new_deployment_bucket_is_tagged_with_its_stack(runner, no_packaging):
 
 
 def test_a_reused_bucket_gets_the_tag_and_keeps_its_other_tags(runner, no_packaging):
-    runner.on("node", out="20\n").on("get-bucket-location", out="None\n")
+    runner.on("node", out="22.12.0\n").on("get-bucket-location", out="None\n")
     runner.on("get-bucket-tagging", out=json.dumps({"TagSet": [{"Key": "team", "Value": "x"}]}))
     runner.on("--query", "VersionId", out="layer-version-1\n")
     for key, value in OUTPUTS.items():
@@ -327,7 +339,7 @@ def test_a_reused_bucket_gets_the_tag_and_keeps_its_other_tags(runner, no_packag
 
 
 def test_an_already_tagged_bucket_is_not_rewritten(runner, no_packaging):
-    runner.on("node", out="20\n").on("get-bucket-location", out="None\n")
+    runner.on("node", out="22.12.0\n").on("get-bucket-location", out="None\n")
     runner.on("get-bucket-tagging", out=json.dumps({"TagSet": [{"Key": "mpa:stack", "Value": "mcp-agent-dev"}]}))
     runner.on("--query", "VersionId", out="layer-version-1\n")
     for key, value in OUTPUTS.items():
