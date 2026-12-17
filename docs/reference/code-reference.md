@@ -85,7 +85,7 @@ The web app is a single-page application written in TypeScript with React 19, bu
 #### `app/frontend/vite.config.ts`
 
 - **Language:** TypeScript (Vite and Vitest config).
-- **What it does:** Enables the React plugin, sets the dev server port and writes the build to `dist/` without source maps. Its `test` block runs Vitest in `jsdom` and clears and restores mocks between tests.
+- **What it does:** Enables the React plugin, sets the dev server port and writes the build to `dist/` without source maps. Its `test` block runs Vitest in `jsdom`, clears and restores mocks between tests, and starts the test workers with `--no-experimental-webstorage`, so jsdom's `localStorage` is used and not the one Node.js 25 and newer define.
 - **Used by:** Loaded by Vite and Vitest.
 - **Before you change it:**
   - It imports `defineConfig` from `vitest/config` so one file configures both build and tests.
