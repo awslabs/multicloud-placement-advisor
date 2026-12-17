@@ -91,7 +91,7 @@ is given to others, include their `NOTICE` and `THIRD-PARTY-LICENSES.txt` files 
 | brotli | 1.2.1 | MIT | https://github.com/google/brotli |
 | cffi | 2.1.1 | MIT-0 | https://github.com/python-cffi/cffi |
 | cssselect2 | 0.10.1 | BSD License | https://doc.courtbouillon.org/cssselect2/ |
-| fastapi | 0.167.0 | MIT | https://github.com/fastapi/fastapi |
+| fastapi | 0.168.2 | MIT | https://github.com/fastapi/fastapi |
 | fonttools | 4.69.1 | MIT | http://github.com/fonttools/fonttools |
 | idna | 3.20 | BSD-3-Clause | https://github.com/kjd/idna |
 | Jinja2 | 3.1.6 | BSD License | https://github.com/pallets/jinja/ |
@@ -372,7 +372,7 @@ bundles these into the built JavaScript and CSS.
 | h11 | 0.16.0 | MIT | https://github.com/python-hyper/h11 |
 | httpcore | 1.0.9 | BSD-3-Clause | https://www.encode.io/httpcore/ |
 | httpx | 0.29.0 | BSD-3-Clause | https://github.com/encode/httpx |
-| hypothesis | 6.170.33 | MPL-2.0 | https://hypothesis.works |
+| hypothesis | 6.173.2 | MPL-2.0 | https://hypothesis.works |
 | iniconfig | 2.3.1 | MIT | https://github.com/pytest-dev/iniconfig |
 | packaging | 26.4 | Apache-2.0 OR BSD-2-Clause | https://github.com/pypa/packaging |
 | pluggy | 1.7.0 | MIT | https://github.com/pytest-dev/pluggy |
