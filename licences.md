@@ -28,7 +28,7 @@ The facts come from the components themselves:
 ## Licensing position
 
 All components are open source. All but the items below are under permissive licences (MIT, BSD, Apache-2.0, ISC,
-Zlib, PSF-2.0, 0BSD, MIT-CMU, CC0-1.0, public domain). The items below carry conditions to note.
+Zlib, PSF-2.0, 0BSD, MIT-CMU, CC0-1.0, BlueOak-1.0.0, public domain). The items below carry conditions to note.
 
 ### Weak copyleft, shipped
 
@@ -384,19 +384,14 @@ bundles these into the built JavaScript and CSS.
 | sortedcontainers | 2.4.0 | Apache 2.0 | http://www.grantjenks.com/docs/sortedcontainers/ |
 | uvicorn | 0.56.0 | BSD-3-Clause | https://uvicorn.dev/ |
 
-### B2. npm build and test packages (132)
+### B2. npm build and test packages (119)
 
 The `devDependencies` of `app/frontend/package.json` and everything they pull in. This includes the
 platform-specific binary packages of Rolldown, Lightning CSS and TypeScript, which install only on their own platform.
 
 | Package | Version | Licence |
 |---|---|---|
-| @asamuzakjp/css-color | 3.2.0 | MIT |
-| @csstools/color-helpers | 5.1.0 | MIT-0 |
-| @csstools/css-calc | 2.1.4 | MIT |
-| @csstools/css-color-parser | 3.1.0 | MIT |
-| @csstools/css-parser-algorithms | 3.0.5 | MIT |
-| @csstools/css-tokenizer | 3.0.4 | MIT |
+| @exodus/bytes | 1.16.0 | MIT |
 | @jridgewell/sourcemap-codec | 1.5.5 | MIT |
 | @oxc-project/types | 0.161.0 | MIT |
 | @rolldown/binding-android-arm-eabi | 1.4.0 | MIT |
@@ -449,26 +444,22 @@ platform-specific binary packages of Rolldown, Lightning CSS and TypeScript, whi
 | @vitest/snapshot | 4.1.12 | MIT |
 | @vitest/spy | 4.1.12 | MIT |
 | @vitest/utils | 4.1.12 | MIT |
-| agent-base | 7.1.4 | MIT |
-| agent-base | 7.1.4 | MIT |
 | assertion-error | 2.0.1 | MIT |
+| bcp-47 | 3.0.1 | MIT |
+| bcp-47-match | 3.0.0 | MIT |
 | chai | 6.3.0 | MIT |
 | convert-source-map | 2.0.0 | MIT |
-| cssstyle | 4.6.0 | MIT |
-| data-urls | 5.0.0 | MIT |
+| data-urls | 8.0.0 | MIT |
 | detect-libc | 2.1.2 | Apache-2.0 |
-| entities | 6.0.1 | BSD-2-Clause |
+| entities | 9.0.0 | BSD-2-Clause |
 | es-module-lexer | 2.3.2 | MIT |
 | estree-walker | 3.0.3 | MIT |
 | expect-type | 1.4.0 | Apache-2.0 |
 | fdir | 6.5.0 | MIT |
 | fsevents | 2.3.3 | MIT |
-| html-encoding-sniffer | 4.0.0 | MIT |
-| http-proxy-agent | 7.0.2 | MIT |
-| https-proxy-agent | 7.0.6 | MIT |
-| iconv-lite | 0.6.3 | MIT |
+| html-encoding-sniffer | 7.0.0 | MIT |
 | is-potential-custom-element-name | 1.0.1 | MIT |
-| jsdom | 26.1.0 | MIT |
+| jsdom | 31.3.0 | MIT |
 | lightningcss | 1.33.0 | MPL-2.0 |
 | lightningcss-android-arm64 | 1.33.0 | MPL-2.0 |
 | lightningcss-darwin-arm64 | 1.33.0 | MPL-2.0 |
@@ -481,46 +472,42 @@ platform-specific binary packages of Rolldown, Lightning CSS and TypeScript, whi
 | lightningcss-linux-x64-musl | 1.33.0 | MPL-2.0 |
 | lightningcss-win32-arm64-msvc | 1.33.0 | MPL-2.0 |
 | lightningcss-win32-x64-msvc | 1.33.0 | MPL-2.0 |
-| lru-cache | 10.4.3 | ISC |
+| lru-cache | 11.6.0 | BlueOak-1.0.0 |
 | magic-string | 0.30.21 | MIT |
 | nanoid | 3.3.20 | MIT |
 | napi-windows-process-start-time | 0.1.0 | MIT |
-| nwsapi | 2.2.24 | MIT |
 | obug | 2.1.4 | MIT |
-| parse5 | 7.3.0 | MIT |
+| parse5 | 8.1.1 | MIT |
+| parse5-parser-stream | 8.1.1 | MIT |
 | pathe | 2.0.3 | MIT |
 | picocolors | 1.1.1 | ISC |
 | picomatch | 4.0.7 | MIT |
 | postcss | 8.5.34 | MIT |
 | punycode | 2.3.1 | MIT |
 | rolldown | 1.4.0 | MIT |
-| rrweb-cssom | 0.8.0 | MIT |
-| safer-buffer | 2.1.2 | MIT |
 | saxes | 6.0.0 | ISC |
 | siginfo | 2.0.0 | ISC |
 | source-map-js | 1.3.0 | BSD-3-Clause |
 | stackback | 0.0.2 | MIT |
 | std-env | 4.2.0 | MIT |
-| symbol-tree | 3.2.4 | MIT |
 | tinybench | 2.9.0 | MIT |
 | tinyexec | 1.3.0 | MIT |
 | tinyglobby | 0.2.17 | MIT |
 | tinyrainbow | 3.2.0 | MIT |
-| tldts | 6.1.86 | MIT |
-| tldts-core | 6.1.86 | MIT |
-| tough-cookie | 5.1.2 | BSD-3-Clause |
-| tr46 | 5.1.1 | MIT |
+| tldts | 7.6.9 | MIT |
+| tldts-core | 7.6.9 | MIT |
+| tough-cookie | 6.1.1 | BSD-3-Clause |
+| tr46 | 7.0.0 | MIT |
 | typescript | 7.0.2 | Apache-2.0 |
+| undici | 8.14.1 | MIT |
 | undici-types | 8.9.0 | MIT |
 | vite | 8.4.2 | MIT |
 | vitest | 4.1.12 | MIT |
-| w3c-xmlserializer | 5.0.0 | MIT |
-| webidl-conversions | 7.0.0 | BSD-2-Clause |
-| whatwg-encoding | 3.1.1 | MIT |
-| whatwg-mimetype | 4.0.0 | MIT |
-| whatwg-url | 14.2.0 | MIT |
+| w3c-xmlserializer | 6.0.0 | MIT |
+| webidl-conversions | 8.0.1 | BSD-2-Clause |
+| whatwg-mimetype | 5.0.0 | MIT |
+| whatwg-url | 17.3.2 | MIT |
 | why-is-node-running | 2.3.0 | MIT |
-| ws | 8.23.2 | MIT |
 | xml-name-validator | 5.0.0 | Apache-2.0 |
 | xmlchars | 2.2.0 | MIT |
 

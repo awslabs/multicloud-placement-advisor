@@ -118,10 +118,11 @@ class LifecycleError(Exception):
     """A lifecycle script failure; the message is shown to the user as `ERROR: <message>`."""
 
 
-# The oldest Node.js the scripts accept. Vite 8 needs Node.js 20.19 or newer (or 22.12 or newer), and Node.js 20 has
-# reached its end of life, so the scripts require 22.12. The Tests workflow runs Node.js 22.
-NODE_MINIMUM = (22, 12)
-# What the scripts pass to `node -p`: the full version, such as 22.12.0.
+# The oldest Node.js the scripts accept. Vite 8 needs Node.js 20.19 or newer (or 22.12 or newer), and jsdom 31, which
+# the frontend tests run in, needs 22.22.2 or newer (or 24.15 or newer), so the scripts require 24.15, the current
+# long-term-support line. The Tests workflow runs Node.js 24.
+NODE_MINIMUM = (24, 15)
+# What the scripts pass to `node -p`: the full version, such as 24.15.0.
 NODE_VERSION_EXPRESSION = "process.versions.node"
 
 

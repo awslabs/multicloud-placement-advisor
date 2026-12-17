@@ -13,7 +13,7 @@ Config page (no config bucket), and nothing is created in AWS. Analysis still ca
 your AWS credentials, so the profile needs access to the model's inference profile in the region (--model,
 default anthropic.claude-sonnet-4-6).
 
-Dependencies it checks before starting: Python 3.13+, Node.js 22.12+ and npm; the Python and npm packages
+Dependencies it checks before starting: Python 3.13+, Node.js 24.15+ and npm; the Python and npm packages
 (installed into the virtual environment and node_modules when missing, or with --install); and Pango, the
 system library the audit PDF renderer (WeasyPrint) uses (installed with Homebrew on macOS when missing; on
 Linux and Windows the run stops with the install command).
@@ -117,7 +117,7 @@ def check_python() -> None:
 
 
 def check_node(node: str) -> None:
-    """Require Node.js 22.12 or newer (NODE_MINIMUM), which the web interface's dev server and build need."""
+    """Require Node.js 24.15 or newer (NODE_MINIMUM), which the web interface's dev server and build need."""
     result = subprocess.run([node, "-p", NODE_VERSION_EXPRESSION], capture_output=True, text=True, check=False)
     if result.returncode != 0:
         raise LifecycleError("unable to determine the Node.js version")

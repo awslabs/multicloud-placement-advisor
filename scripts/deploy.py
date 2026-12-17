@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Secure deployment entry point for the Multicloud Placement Advisor (cross-platform).
 
-Runs on Windows, macOS and Linux with Python 3.13+ and the AWS CLI v2, Node.js 22.12+ and npm. It guarantees:
+Runs on Windows, macOS and Linux with Python 3.13+ and the AWS CLI v2, Node.js 24.15+ and npm. It guarantees:
 
   * no AWS mutation happens before the caller identity is resolved, any typed confirmation is given and the
     Bedrock inference profile preflight passes;
@@ -191,7 +191,7 @@ class Tools:
 
 
 def check_tools(runner: Runner) -> Tools:
-    """Find aws, node and npm, and require Node.js 22.12 or newer (NODE_MINIMUM)."""
+    """Find aws, node and npm, and require Node.js 24.15 or newer (NODE_MINIMUM)."""
     aws, node, npm = find_executable("aws"), find_executable("node"), find_executable("npm")
     result = runner([node, "-p", NODE_VERSION_EXPRESSION], True, dict(os.environ))
     if result.returncode != 0:
