@@ -8,11 +8,11 @@
 pytest==9.2.0
 httpx==0.29.0
 # Local development server: python scripts/run_local.py (or python -m uvicorn app.main:app).
-uvicorn==0.56.0
-hypothesis==6.173.2
+uvicorn==0.57.0
+hypothesis==6.173.3
 pytest-cov==7.1.0
 # Reads the audit PDF's attachment and text in tests/backend/test_audit_report.py (render tests run only
 # where WeasyPrint's native libraries are installed).
-pypdf==7.3.1
+pypdf==7.4.0
 # The AI eval harness (tests/ai) reads its scenario and rubric files with PyYAML.
 pyyaml==6.0.4
