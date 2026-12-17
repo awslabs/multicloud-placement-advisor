@@ -199,7 +199,7 @@ bundles these into the built JavaScript and CSS.
 | @babel/runtime | 7.29.7 | MIT |
 | @cloudscape-design/collection-hooks | 1.0.100 | Apache-2.0 |
 | @cloudscape-design/component-toolkit | 1.0.0-beta.169 | Apache-2.0 |
-| @cloudscape-design/components | 3.0.1435 | Apache-2.0 |
+| @cloudscape-design/components | 3.0.1439 | Apache-2.0 |
 | @cloudscape-design/design-tokens | 3.0.120 | Apache-2.0 |
 | @cloudscape-design/global-styles | 1.0.73 | Apache-2.0 |
 | @cloudscape-design/test-utils-core | 1.0.84 | Apache-2.0 |
@@ -384,7 +384,7 @@ bundles these into the built JavaScript and CSS.
 | sortedcontainers | 2.4.0 | Apache 2.0 | http://www.grantjenks.com/docs/sortedcontainers/ |
 | uvicorn | 0.56.0 | BSD-3-Clause | https://uvicorn.dev/ |
 
-### B2. npm build and test packages (119)
+### B2. npm build and test packages (110)
 
 The `devDependencies` of `app/frontend/package.json` and everything they pull in. This includes the
 platform-specific binary packages of Rolldown, Lightning CSS and TypeScript, which install only on their own platform.
@@ -392,7 +392,9 @@ platform-specific binary packages of Rolldown, Lightning CSS and TypeScript, whi
 | Package | Version | Licence |
 |---|---|---|
 | @exodus/bytes | 1.16.0 | MIT |
-| @jridgewell/sourcemap-codec | 1.5.5 | MIT |
+| @jridgewell/resolve-uri | 3.1.3 | MIT |
+| @jridgewell/sourcemap-codec | 1.6.0 | MIT |
+| @jridgewell/trace-mapping | 0.3.31 | MIT |
 | @oxc-project/types | 0.161.0 | MIT |
 | @rolldown/binding-android-arm-eabi | 1.4.0 | MIT |
 | @rolldown/binding-android-arm64 | 1.4.0 | MIT |
@@ -411,10 +413,9 @@ platform-specific binary packages of Rolldown, Lightning CSS and TypeScript, whi
 | @rolldown/binding-win32-arm64-msvc | 1.4.0 | MIT |
 | @rolldown/binding-win32-x64-msvc | 1.4.0 | MIT |
 | @rolldown/pluginutils | 1.1.2 | MIT |
-| @standard-schema/spec | 1.1.0 | MIT |
 | @types/chai | 5.2.3 | MIT |
 | @types/deep-eql | 4.0.2 | MIT |
-| @types/node | 26.6.11 | MIT |
+| @types/node | 26.6.12 | MIT |
 | @types/react-dom | 19.3.0 | MIT |
 | @typescript/typescript-aix-ppc64 | 7.0.2 | Apache-2.0 |
 | @typescript/typescript-darwin-arm64 | 7.0.2 | Apache-2.0 |
@@ -437,18 +438,12 @@ platform-specific binary packages of Rolldown, Lightning CSS and TypeScript, whi
 | @typescript/typescript-win32-arm64 | 7.0.2 | Apache-2.0 |
 | @typescript/typescript-win32-x64 | 7.0.2 | Apache-2.0 |
 | @vitejs/plugin-react | 6.3.1 | MIT |
-| @vitest/expect | 4.1.12 | MIT |
-| @vitest/mocker | 4.1.12 | MIT |
-| @vitest/pretty-format | 4.1.12 | MIT |
-| @vitest/runner | 4.1.12 | MIT |
-| @vitest/snapshot | 4.1.12 | MIT |
-| @vitest/spy | 4.1.12 | MIT |
-| @vitest/utils | 4.1.12 | MIT |
+| @vitest/mocker | 5.1.2 | MIT |
+| @vitest/spy | 5.1.2 | MIT |
 | assertion-error | 2.0.1 | MIT |
 | bcp-47 | 3.0.1 | MIT |
 | bcp-47-match | 3.0.0 | MIT |
 | chai | 6.3.0 | MIT |
-| convert-source-map | 2.0.0 | MIT |
 | data-urls | 8.0.0 | MIT |
 | detect-libc | 2.1.2 | Apache-2.0 |
 | entities | 9.0.0 | BSD-2-Clause |
@@ -473,27 +468,23 @@ platform-specific binary packages of Rolldown, Lightning CSS and TypeScript, whi
 | lightningcss-win32-arm64-msvc | 1.33.0 | MPL-2.0 |
 | lightningcss-win32-x64-msvc | 1.33.0 | MPL-2.0 |
 | lru-cache | 11.6.0 | BlueOak-1.0.0 |
-| magic-string | 0.30.21 | MIT |
+| magic-string | 1.5.1 | MIT |
 | nanoid | 3.3.20 | MIT |
 | napi-windows-process-start-time | 0.1.0 | MIT |
-| obug | 2.1.4 | MIT |
+| obug | 3.0.0 | MIT |
 | parse5 | 8.1.1 | MIT |
 | parse5-parser-stream | 8.1.1 | MIT |
-| pathe | 2.0.3 | MIT |
 | picocolors | 1.1.1 | ISC |
 | picomatch | 4.0.7 | MIT |
 | postcss | 8.5.34 | MIT |
 | punycode | 2.3.1 | MIT |
 | rolldown | 1.4.0 | MIT |
 | saxes | 6.0.0 | ISC |
-| siginfo | 2.0.0 | ISC |
 | source-map-js | 1.3.0 | BSD-3-Clause |
-| stackback | 0.0.2 | MIT |
-| std-env | 4.2.0 | MIT |
-| tinybench | 2.9.0 | MIT |
-| tinyexec | 1.3.0 | MIT |
+| std-env | 4.3.0 | MIT |
+| tinybench | 6.2.5 | MIT |
+| tinyexec | 1.5.1 | MIT |
 | tinyglobby | 0.2.17 | MIT |
-| tinyrainbow | 3.2.0 | MIT |
 | tldts | 7.6.9 | MIT |
 | tldts-core | 7.6.9 | MIT |
 | tough-cookie | 6.1.1 | BSD-3-Clause |
@@ -502,12 +493,12 @@ platform-specific binary packages of Rolldown, Lightning CSS and TypeScript, whi
 | undici | 8.14.1 | MIT |
 | undici-types | 8.9.0 | MIT |
 | vite | 8.4.2 | MIT |
-| vitest | 4.1.12 | MIT |
+| vitest | 5.1.2 | MIT |
 | w3c-xmlserializer | 6.0.0 | MIT |
 | webidl-conversions | 8.0.1 | BSD-2-Clause |
 | whatwg-mimetype | 5.0.0 | MIT |
 | whatwg-url | 17.3.2 | MIT |
-| why-is-node-running | 2.3.0 | MIT |
+| why-is-node-running | 3.2.1 | MIT |
 | xml-name-validator | 5.0.0 | Apache-2.0 |
 | xmlchars | 2.2.0 | MIT |
 
