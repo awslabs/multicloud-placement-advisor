@@ -220,7 +220,7 @@ bundles these into the built JavaScript and CSS.
 | @types/hast | 3.0.5 | MIT |
 | @types/mdast | 4.0.4 | MIT |
 | @types/ms | 2.1.0 | MIT |
-| @types/react | 19.3.3 | MIT |
+| @types/react | 19.3.4 | MIT |
 | @types/unist | 3.0.3 | MIT |
 | @types/unist | 2.0.11 | MIT |
 | @ungap/structured-clone | 1.3.3 | ISC |
