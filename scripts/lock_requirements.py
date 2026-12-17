@@ -49,7 +49,9 @@ HEADER = (
     f"Python {LAMBDA_PYTHON_VERSION} on {' or '.join(LAMBDA_WHEEL_PLATFORMS)}.\n"
     "# To change a package, edit requirements.in and run: python3 scripts/lock_requirements.py\n"
 )
-PIN_PATTERN = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)==([^\s;#]+)\s*(?:#.*)?$")
+# `name==version`, also when the name carries extras, as in `fonttools[woff]==4.69.1`: Dependabot writes a package's
+# extras into the lock, and every package an extra adds is already pinned in the lock.
+PIN_PATTERN = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[A-Za-z0-9._,\s-]+\])?==([^\s;#]+)\s*(?:#.*)?$")
 PIP_ERROR_LINES = 8  # how much of pip's error output is shown when it cannot resolve
 
 
@@ -59,7 +61,7 @@ def canonical_name(name: str) -> str:
 
 
 def parse_pins(text: str) -> dict[str, str]:
-    """Return {package: version} from the `name==version` lines of a lock file; every other line is ignored."""
+    """Return {package: version} from the `name==version` lines of a lock file (extras are ignored); every other line is ignored."""
     pins: dict[str, str] = {}
     for line in text.splitlines():
         match = PIN_PATTERN.match(line.strip())

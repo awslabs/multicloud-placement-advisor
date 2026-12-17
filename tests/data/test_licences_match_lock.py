@@ -11,7 +11,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 BACKEND = REPO / "app" / "backend"
-PIN = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)==", re.MULTILINE)
+# A pin may carry extras, as in `fonttools[woff]==4.69.1`; the package is still `fonttools`.
+PIN = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[A-Za-z0-9._,\s-]+\])?==", re.MULTILINE)
 ROW = re.compile(r"^\|\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*\|\s*[0-9]", re.MULTILINE)
 
 
@@ -42,3 +43,9 @@ def test_every_pinned_test_package_is_in_licences():
     listed = _names(ROW, _section(licences, "### B1.", "### B2."))
     pinned = _names(PIN, (BACKEND / "requirements-dev.txt").read_text(encoding="utf-8"))
     assert pinned <= listed, f"not in licences.md B1: {sorted(pinned - listed)}"
+
+
+def test_a_pin_with_extras_names_the_same_package():
+    """`fonttools[woff]==4.69.1` is the package fonttools, so it needs the same licences.md row as `fonttools==4.69.1`."""
+    text = "alpha==1\nfonttools[woff]==4.69.1\nBeta_Two[a,b]==2\n"
+    assert _names(PIN, text) == {"alpha", "fonttools", "beta-two"}

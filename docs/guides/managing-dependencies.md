@@ -118,7 +118,7 @@ The same pull request runs the Python and frontend test suites on Linux and Wind
 
 ## Update pull requests
 
-Dependabot opens one pull request each week for each of Python, the frontend and the GitHub Actions the workflows use. Each groups the minor and patch updates, and a major update gets its own pull request. A Python update changes `requirements.txt`, so the **Dependency checks** job shows whether the new versions still resolve for the Lambda. When it fails, run `python3 scripts/lock_requirements.py --upgrade-package <name>` for the packages it names and push the result.
+Dependabot opens one pull request each week for each of Python, the frontend and the GitHub Actions the workflows use. Each groups the minor and patch updates, and a major update gets its own pull request. A Python update changes `requirements.txt`, so the **Dependency checks** job shows whether the new versions still resolve for the Lambda. Dependabot may write a package with its extras, such as `fonttools[woff]==4.69.1`; the checks read that as `fonttools`, because every package an extra adds is already in the lock. When it fails, run `python3 scripts/lock_requirements.py --upgrade-package <name>` for the packages it names and push the result.
 
 ---
 

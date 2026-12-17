@@ -56,6 +56,14 @@ def test_names_are_compared_the_way_pip_compares_them():
     assert lock.canonical_name("MarkupSafe") == "markupsafe"
 
 
+def test_a_pin_with_extras_is_read_as_its_package():
+    """Dependabot writes `fonttools[woff]==4.69.1`; the lock check compares it with the plain pin the script writes."""
+    text = "alpha==1.0\nfonttools[woff]==4.69.1\nBeta_Two[a, b]==2.1.0  # note\nbroken[==3\n"
+    assert lock.parse_pins(text) == {"alpha": "1.0", "fonttools": "4.69.1", "beta-two": "2.1.0"}
+    plain = lock.parse_pins("fonttools==4.69.1\n")
+    assert lock.describe_differences(lock.parse_pins("fonttools[woff]==4.69.1\n"), plain) == []
+
+
 def test_a_lock_file_is_read_from_its_pinned_lines_only():
     text = "# comment\nalpha==1.0\n\nBeta_Two==2.1.0  # note\n-r other.txt\ngamma>=3\n"
     assert lock.parse_pins(text) == {"alpha": "1.0", "beta-two": "2.1.0"}
