@@ -199,7 +199,7 @@ bundles these into the built JavaScript and CSS.
 | @babel/runtime | 7.29.7 | MIT |
 | @cloudscape-design/collection-hooks | 1.0.100 | Apache-2.0 |
 | @cloudscape-design/component-toolkit | 1.0.0-beta.169 | Apache-2.0 |
-| @cloudscape-design/components | 3.0.1439 | Apache-2.0 |
+| @cloudscape-design/components | 3.0.1440 | Apache-2.0 |
 | @cloudscape-design/design-tokens | 3.0.120 | Apache-2.0 |
 | @cloudscape-design/global-styles | 1.0.73 | Apache-2.0 |
 | @cloudscape-design/test-utils-core | 1.0.84 | Apache-2.0 |
@@ -476,7 +476,7 @@ platform-specific binary packages of Rolldown, Lightning CSS and TypeScript, whi
 | parse5-parser-stream | 8.1.1 | MIT |
 | picocolors | 1.1.1 | ISC |
 | picomatch | 4.0.7 | MIT |
-| postcss | 8.5.34 | MIT |
+| postcss | 8.5.35 | MIT |
 | punycode | 2.3.1 | MIT |
 | rolldown | 1.4.0 | MIT |
 | saxes | 6.0.0 | ISC |
@@ -492,7 +492,7 @@ platform-specific binary packages of Rolldown, Lightning CSS and TypeScript, whi
 | typescript | 7.0.2 | Apache-2.0 |
 | undici | 8.14.1 | MIT |
 | undici-types | 8.9.0 | MIT |
-| vite | 8.4.2 | MIT |
+| vite | 8.4.3 | MIT |
 | vitest | 5.1.2 | MIT |
 | w3c-xmlserializer | 6.0.0 | MIT |
 | webidl-conversions | 8.0.1 | BSD-2-Clause |
