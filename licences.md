@@ -372,17 +372,17 @@ bundles these into the built JavaScript and CSS.
 | h11 | 0.16.0 | MIT | https://github.com/python-hyper/h11 |
 | httpcore | 1.0.9 | BSD-3-Clause | https://www.encode.io/httpcore/ |
 | httpx | 0.29.0 | BSD-3-Clause | https://github.com/encode/httpx |
-| hypothesis | 6.173.2 | MPL-2.0 | https://hypothesis.works |
+| hypothesis | 6.173.3 | MPL-2.0 | https://hypothesis.works |
 | iniconfig | 2.3.1 | MIT | https://github.com/pytest-dev/iniconfig |
 | packaging | 26.4 | Apache-2.0 OR BSD-2-Clause | https://github.com/pypa/packaging |
 | pluggy | 1.7.0 | MIT | https://github.com/pytest-dev/pluggy |
 | Pygments | 2.21.0 | BSD-2-Clause | https://pygments.org |
-| pypdf | 7.3.1 | BSD-3-Clause | https://github.com/py-pdf/pypdf |
+| pypdf | 7.4.0 | BSD-3-Clause | https://github.com/py-pdf/pypdf |
 | pytest | 9.2.0 | MIT | https://docs.pytest.org/en/latest/ |
 | pytest-cov | 7.1.0 | MIT | https://github.com/pytest-dev/pytest-cov |
 | PyYAML | 6.0.4 | MIT | https://github.com/yaml/pyyaml |
 | sortedcontainers | 2.4.0 | Apache 2.0 | http://www.grantjenks.com/docs/sortedcontainers/ |
-| uvicorn | 0.56.0 | BSD-3-Clause | https://uvicorn.dev/ |
+| uvicorn | 0.57.0 | BSD-3-Clause | https://uvicorn.dev/ |
 
 ### B2. npm build and test packages (110)
 
