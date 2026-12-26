@@ -15,7 +15,7 @@ import { useNavigate } from 'react-router-dom';
 import type { AnalysisResponse, DriverRiskSource, ProviderRanking } from '../types';
 import { parseRiskSources, riskExplanation, risksForDriver } from '../utils/driverRisks';
 import type { StoredAnswer, WorkloadInfo, ReviewEditsWire } from '../types/contracts';
-import { resolveProviderLabel, getExportedAnalysisMetadata, isModelConfigSnapshot } from '../utils/adapters';
+import { resolveProviderLabel, getExportedAnalysisMetadata, isModelConfigSnapshot, normalizeCurrentProvider } from '../utils/adapters';
 import { buildScenarioFromSession, downloadBlob, downloadJson, scenarioFilename } from '../utils/scenarioFile';
 import { downloadAuditPdf, failureFromError } from '../api/client';
 import { gravityOverrideLines } from '../utils/overrideLabels';
@@ -32,6 +32,7 @@ import FindingTile from '../components/FindingTile';
 import FitText from '../components/FitText';
 import ReadinessPoints from '../components/ReadinessPoints';
 import GravitySpreadView from '../components/GravitySpreadView';
+import MigrationEconomics from '../components/MigrationEconomics';
 import RecordTable from '../components/RecordTable';
 import Header from '@cloudscape-design/components/header';
 import SpaceBetween from '@cloudscape-design/components/space-between';
@@ -425,6 +426,11 @@ const Results: FC = () => {
   /** The name shown for a provider id, honouring a custom ("Other") name the user typed on Workload Context. */
   const providerLabel = (value: string | null | undefined): string =>
     value ? resolveProviderLabel(value, workloadInfo?.providerLabels) : '';
+  // The cost comparison applies to a workload deployed on a provider, moving to another target provider.
+  const migrationSource = normalizeCurrentProvider(currentProvider);
+  const [firstMigrationDestination, ...otherMigrationDestinations] = providerViews.filter(provider =>
+    provider.isTarget && normalizeCurrentProvider(provider.id) !== migrationSource,
+  );
 
   /* ── gravity sources grouped by question for selected provider ── */
 
@@ -1275,6 +1281,12 @@ const Results: FC = () => {
         </SpaceBetween>
         )}
 
+        {migrationSource && migrationSource !== 'none' && migrationSource !== 'unknown' && firstMigrationDestination && (
+          <MigrationEconomics
+            source={providerLabel(currentProvider)}
+            destinations={[firstMigrationDestination, ...otherMigrationDestinations]}
+          />
+        )}
         <ChatDrawer results={results} isOpen={chatOpen} onClose={() => setChatOpen(false)} />
       </SpaceBetween>
       <JourneyBar phase="analysis" analysisProgress={analysisProgress} />
