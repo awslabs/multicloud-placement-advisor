@@ -7,7 +7,7 @@ Start with the [project README](../README.md): what the tool does, and a quick s
 ---
 
 ## Guides (how-to)
-- [guides/user-guide.md](./guides/user-guide.md) — the assessment journey: context, priorities, questions (with a live progress map), review & adjust, results and the Findings Summary, chat, saving/resuming scenarios, reports and the PDF audit report
+- [guides/user-guide.md](./guides/user-guide.md) — the assessment journey: context, priorities, questions (with a live progress map), review & adjust, results and the Findings Summary, comparing migration costs, chat, saving/resuming scenarios, reports and the PDF audit report
 - [guides/model-configuration.md](./guides/model-configuration.md) — administrators: viewing and tuning the scoring model (scoring parameters, drivers, synergies, factors, requirements and questions), and keeping it in your repository
 - [guides/managing-users.md](./guides/managing-users.md) — administrators: adding users, the user and model administrator roles, and removing access
 - [guides/customising-knowledge-files.md](./guides/customising-knowledge-files.md) — adding your organisation's lessons learnt and directed questions, required facts, and changing tier criteria

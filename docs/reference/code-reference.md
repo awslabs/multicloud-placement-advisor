@@ -325,6 +325,17 @@ The web app is a single-page application written in TypeScript with React 19, bu
   - It branches on contribution `source` values set by the backend (`not_linked`, `user`, `roc_unvalidated`, `tier_max_no`); the constants come from `app/frontend/src/utils/unvalidated.ts`. A new source needs a branch here.
   - Covered by `app/frontend/src/utils/linkAssessment.test.ts`.
 
+#### `app/frontend/src/utils/migrationEconomics.ts`
+
+- **Language:** TypeScript.
+- **What it does:** Parses the comparison's USD amounts (nonnegative, up to two cents, optional `$` and comma grouping) to integer cents and its month counts (whole numbers within `MAX_COMPARISON_MONTHS`), then compares staying, moving now and moving at expiry. `compareMigrationCosts` returns cumulative source, destination, unused commitment and migration costs per option, the exact lowest-cost option(s), savings against staying, break-even month (the first month at or after cutover at or below staying that stays so through the period), whether moving matches staying every month, the monthly unused commitment for moving now and the part due after the period.
+- **Used by:** `app/frontend/src/components/MigrationEconomics.tsx`.
+- **Before you change it:**
+  - It is display-only: it never reads assessment results or calls the API, so changes here cannot change scores, gravity or findings.
+  - Amounts stay within `Number.MAX_SAFE_INTEGER` by capping each monthly amount at `floor(MAX_SAFE_INTEGER / (2 × MAX_COMPARISON_MONTHS + 1))`; keep the cap in step when adding cost terms.
+  - Break-even is cumulative and must hold through the comparison period; a temporary dip below staying does not count.
+  - Covered by `app/frontend/src/utils/migrationEconomics.test.ts`.
+
 #### `app/frontend/src/utils/overrideLabels.ts`
 
 - **Language:** TypeScript.
@@ -666,6 +677,16 @@ The web app is a single-page application written in TypeScript with React 19, bu
 - **Before you change it:**
   - It only displays `provider_gravity.lead_robustness` from `src/engine/lead_robustness.py`; a new `TieReading.reason` needs a branch in `tieNarrative`.
   - On a tie the tied providers are listed first in name order so the bar order does not suggest a leader.
+
+#### `app/frontend/src/components/MigrationEconomics.tsx`
+
+- **Language:** TypeScript (React, TSX; Cloudscape).
+- **What it does:** The "When does moving clouds pay off?" card on Results. It collects a destination, monthly stay and move costs, a one-time migration cost, the months to compare and, for an active commitment, its expiry, the workload's monthly share, what other workloads can absorb and an optional post-expiry stay cost. It compares staying, moving now and moving at expiry (when expiry falls inside the period), shows each total, the lowest-cost option, savings against staying, break-even month, additional unused commitment, a cost breakdown table, and a Load example / Restore my inputs toggle. Entered values stay in component state and are never sent or saved.
+- **Used by:** `app/frontend/src/pages/Results.tsx`.
+- **Before you change it:**
+  - Its state resets when the page is left; it must not write migration inputs to `sessionStorage` or read them into a report.
+  - It is rendered only for a deployed current provider with another target provider (Results filters provider views, excluding `none`, `unknown` and the current provider).
+  - Calculations come from `app/frontend/src/utils/migrationEconomics.ts`; labels and error text are checked by `app/frontend/src/pages/Results.migrationEconomics.test.tsx`.
 
 #### `app/frontend/src/components/PrioritySlider.tsx`
 

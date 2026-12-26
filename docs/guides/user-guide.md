@@ -21,7 +21,7 @@ You don't need the mathematics to use the tool. If you want it, every number is 
 1. **Workload Context:** you describe the workload, choose the providers to compare, and set your priorities.
 2. **Assessment:** you answer the questions, and the AI checks each answer before you move on.
 3. **Review and Adjust:** you check every value the analysis proposes and change any you disagree with. You can come back to it from Results to change a decision.
-4. **Results:** you read readiness, provider gravity and the Findings Summary, and can save, export or ask the chat about them.
+4. **Results:** you read readiness, provider gravity and the Findings Summary, compare migration costs from your own estimates, and can save, export or ask the chat about them.
 
 ---
 
@@ -265,7 +265,7 @@ Choosing **Review & Adjust** doesn't record those questions as answered. If you 
 
 ## Understanding Your Results
 
-The Results page is headed **Workload Placement Analysis**. Read it from the top down: **Multicloud Readiness**, then **Provider Gravity Analysis**, then the **Findings Summary**.
+The Results page is headed **Workload Placement Analysis**. Read it from the top down: **Multicloud Readiness**, then **Provider Gravity Analysis**, then the **Findings Summary**. When the workload is deployed on a provider and has another target provider, the **When does moving clouds pay off?** comparison follows it.
 
 ### Multicloud Readiness
 
@@ -323,6 +323,16 @@ Every tile and its working is explained in [Findings Summary](../explanation/fin
 
 - **Look into a lead that is not firm.** Open **How solid is the lead?** to see which scores can move it and which answers it depends on.
 - **Use the findings with your own knowledge.** The tool shows where gravity sits, how firm the lead is, readiness and complexity. The placement decision is yours.
+
+### Compare migration costs
+
+On Results, for a workload deployed on a current provider with at least one other target provider, open **When does moving clouds pay off?** to compare the cash cost of staying, moving now, and moving when your commitment expires. Choose a destination and enter a monthly cost after moving and a one-time migration cost for it. Enter 0 when a cost does not apply. You can switch between destinations and return to the estimates you entered for each. **Load example** fills in illustrative costs for a portable media workload, and **Restore my inputs** returns to your earlier comparison.
+
+The comparison shows cumulative, undiscounted USD totals for staying and moving now. It also shows moving at expiry when an active commitment ends early enough for the move to happen inside the comparison period. For an active commitment, enter its months until expiry, the monthly commitment this workload uses (as part of its monthly cost to stay), and how much other workloads can absorb each month. Enter a different monthly cost to stay after expiry if the rate changes; leave it blank to use the same amount throughout. For moving now, the comparison shows the additional unused commitment left each month through expiry, and if the commitment runs past the comparison period, the unused amount due after the period is shown separately and excluded from the move-now total.
+
+Break-even is the first month at or after cutover when moving costs at most as much as staying and stays at most as much through the end of the comparison period; an option that matches staying every month says so. **How costs are calculated** lists the operation before the move, the operation after it, extra unused commitment, the one-time migration cost and the total for each option. Monthly costs are constant within each phase, and a move starts at the beginning of a month.
+
+This comparison is calculated in your browser from the separate cost inputs only. It does not change the assessment results, provider gravity or findings, calls no API, and is kept out of saved scenarios, the downloaded full report and the audit PDF. Inputs reset when you leave the page.
 
 ---
 
